@@ -1,0 +1,64 @@
+/* =========================================================
+✈️ Airport Metabox - استایل‌های خاص فرودگاه
+========================================================= */
+
+/* ═══ Airlines Section ═══ */
+.ns-airlines-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    padding: 0 14px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ns-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+@media (max-width: 1200px) {
+    .ns-airlines-header { display: none; }
+}
+
+/* ═══ Airport Terminals ═══ */
+.ns-terminal-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: var(--ns-bg-sec);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius);
+    margin-bottom: 10px;
+}
+
+.ns-terminal-item:hover {
+    border-color: var(--ns-primary);
+}
+
+.ns-terminal-number {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ns-primary-light-2);
+    color: var(--ns-primary-dark);
+    border-radius: var(--ns-radius-sm);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+/* ═══ Airport Facilities Grid ═══ */
+.ns-facilities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+/* ═══ Responsive ═══ */
+@media (max-width: 768px) {
+    .ns-terminal-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
