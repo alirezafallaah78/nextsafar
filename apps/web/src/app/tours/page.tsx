@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ToursPage() {
-  const tours = await getTours();
+  const tours = await getTours({ limit: 100 });
 
   return (
     <>
@@ -38,12 +38,6 @@ export default async function ToursPage() {
       />
 
       <div className="ns-container py-8 md:py-12">
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <h2 className="text-lg md:text-xl font-extrabold text-text-strong">
-            {faDigits(tours.length)} تور فعال
-          </h2>
-        </div>
-
         {tours.length > 0 ? (
           <ToursList tours={tours} />
         ) : (
@@ -51,7 +45,7 @@ export default async function ToursPage() {
             <Backpack className="w-16 h-16 text-text-subtle mx-auto mb-4" />
             <h2 className="text-lg font-bold text-text-strong mb-2">توری یافت نشد</h2>
             <p className="text-sm text-text-muted">
-              در حال حاضر هیچ تور فعالی وجود ندارد. به‌زودی تورهای جدید اضافه می‌شوند.
+              در حال حاضر {faDigits(0)} تور فعال وجود دارد. به‌زودی تورهای جدید اضافه می‌شوند.
             </p>
           </div>
         )}

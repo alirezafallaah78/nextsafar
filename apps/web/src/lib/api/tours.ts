@@ -1,145 +1,119 @@
+/**
+ * لایه داده تور — از بک‌اند NestJS
+ * BASE = NEXT_PUBLIC_API_URL (http://localhost:3000/api/v1)
+ */
 import { unstable_cache } from "next/cache";
+import type {
+  ApiTour,
+  ApiTourDate,
+  ApiToursResponse,
+} from "@/types/tour";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+const BACKEND =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
-interface ApiTourDate {
-  id: string;
-  startDate: string;
-  endDate: string;
-  totalCapacity: number;
-  remainingCapacity: number;
-  adultPrice: number;
-  childPrice: number;
-  infantPrice: number;
-  status: string;
+/* ═══ fetch با timeout + next cache ═══ */
+async function fetchJson<T>(
+  path: string,
+  query: URLSearchParams = new URLSearchParams(),
+): Promise<T | null> {
+  try {
+    const qs = query.toString();
+    const url = `${BACKEND}${path}${qs ? `?${qs}` : ""}`;
+    const res = await fetch(url, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) {
+      console.error(`[tours API] ${path} failed: ${res.status}`);
+      return null;
+    }
+    return (await res.json()) as T;
+  } catch (err) {
+    console.error(`[tours API] ${path} error:`, err);
+    return null;
+  }
 }
 
-interface ApiDestination {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-interface ApiCategory {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-interface ApiTour {
-  id: string;
-  title: string;
-  slug: string;
-  description?: string | null;
-  destination?: ApiDestination | null;
-  category?: ApiCategory | null;
-  durationDays?: number | null;
-  durationNights?: number | null;
-  transportType?: string | null;
-  images?: unknown;
-  dates?: ApiTourDate[];
-}
-
-export interface Tour {
-  id: string;
-  title: string;
-  slug: string;
-  description: string;
-  destinationName: string;
-  destinationSlug: string;
-  category: string;
-  categorySlug: string;
-  durationDays: number;
-  durationNights: number;
-  transportType: string;
-  image: string;
-  gallery: string[];
-  price: number;
-  priceFormatted: string;
-  nextDate?: string;
-}
-
-function formatPrice(price: number): string {
-  return price.toLocaleString("fa-IR") + " تومان";
-}
-
-function extractImages(images: unknown): string[] {
+/* ═══ استخراج آرایه URL تصاویر ═══ */
+export function extractTourImages(images: unknown): string[] {
   if (!Array.isArray(images)) return [];
   return images
-    .map((img) => {
-      if (typeof img === "string") return img;
-      if (img && typeof img === "object") {
-        return (img as { url?: string; src?: string }).url || (img as { src?: string }).src;
+    .map((f) => {
+      if (typeof f === "string") return f;
+      if (f && typeof f === "object") {
+        return (f as { url?: string; src?: string }).url || (f as { src?: string }).src;
       }
       return "";
     })
     .filter(Boolean);
 }
 
-function mapApiTour(api: ApiTour): Tour {
-  const gallery = extractImages(api.images);
-  const activeDates = (api.dates || []).filter(
-    (d) => d.status === "ACTIVE" && new Date(d.startDate) > new Date()
-  );
-  const nextDate = activeDates[0];
-  const price = nextDate?.adultPrice || 0;
+/* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال ═══ */
+export function minTourPrice(t: ApiTour): number {
+  const prices = (t.dates || [])
+    .map((d) => Number(d.adultPrice) || 0)
+    .filter((p) => p > 0);
+  return prices.length ? Math.min(...prices) : 0;
+}
 
+/* ═══ نزدیک‌ترین تاریخ فعال در آینده ═══ */
+export function nextTourDate(t: ApiTour): ApiTourDate | null {
+  const now = Date.now();
+  const upcoming = (t.dates || [])
+    .filter((d) => d.status === "ACTIVE" && new Date(d.startDate).getTime() > now)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return upcoming[0] || null;
+}
+
+/* ═══ خدمات شامل/غیرشامل ═══ */
+export function splitTourServices(t: ApiTour) {
+  const services = t.services || [];
   return {
-    id: api.id,
-    title: api.title,
-    slug: api.slug,
-    description: api.description || "",
-    destinationName: api.destination?.name || "",
-    destinationSlug: api.destination?.slug || "",
-    category: api.category?.name || "",
-    categorySlug: api.category?.slug || "",
-    durationDays: api.durationDays || 0,
-    durationNights: api.durationNights || 0,
-    transportType: api.transportType || "",
-    image: gallery[0] || "/images/placeholder.jpg",
-    gallery,
-    price,
-    priceFormatted: price > 0 ? formatPrice(price) : "استعلام قیمت",
-    nextDate: nextDate?.startDate,
+    included: services.filter((s) => s.isIncluded),
+    excluded: services.filter((s) => !s.isIncluded),
   };
 }
 
-/** دریافت لیست تورها از بک‌اند */
+/* ═══ دریافت لیست تورها (صفحه /tours) ═══ */
 export const getTours = unstable_cache(
-  async (): Promise<Tour[]> => {
-    try {
-      const res = await fetch(`${API_BASE}/tours?limit=100`, {
-        next: { revalidate: 60 },
-      });
-      if (!res.ok) return [];
-      const json = await res.json();
-      if (!json.success || !Array.isArray(json.data)) return [];
-      return json.data.map(mapApiTour);
-    } catch (error) {
-      console.error("Failed to fetch tours:", error);
-      return [];
-    }
+  async (params: {
+    limit?: number;
+    destination?: string;
+    search?: string;
+    minPrice?: number;
+    maxPrice?: number;
+  } = {}): Promise<ApiTour[]> => {
+    const sp = new URLSearchParams();
+    if (params.limit) sp.set("limit", String(params.limit));
+    if (params.destination) sp.set("destination", params.destination);
+    if (params.search) sp.set("search", params.search);
+    if (params.minPrice) sp.set("minPrice", String(params.minPrice));
+    if (params.maxPrice) sp.set("maxPrice", String(params.maxPrice));
+
+    const json = await fetchJson<ApiToursResponse>("/tours", sp);
+    if (!json?.success || !Array.isArray(json.data)) return [];
+    return json.data;
   },
   ["tours-list"],
-  { revalidate: 60, tags: ["tours"] }
+  { revalidate: 60, tags: ["tours"] },
 );
 
-/** دریافت یک تور بر اساس slug */
+/* ═══ دریافت یک تور (صفحه جزئیات) ═══ */
 export const getTourBySlug = unstable_cache(
-  async (slug: string): Promise<Tour | null> => {
-    try {
-      const res = await fetch(`${API_BASE}/tours/${slug}`, {
-        next: { revalidate: 60 },
-      });
-      if (!res.ok) return null;
-      const json = await res.json();
-      if (!json.success || !json.data) return null;
-      return mapApiTour(json.data);
-    } catch (error) {
-      console.error("Failed to fetch tour:", error);
-      return null;
-    }
+  async (slug: string): Promise<ApiTour | null> => {
+    const json = await fetchJson<{ success: boolean; data: ApiTour }>(
+      `/tours/${encodeURIComponent(slug)}`,
+    );
+    if (!json?.success) return null;
+    return json.data;
   },
   ["tour-detail"],
-  { revalidate: 60, tags: ["tours"] }
+  { revalidate: 60, tags: ["tours"] },
 );
+
+/* ═══ Helper برای generateStaticParams ═══ */
+export async function getAllTourSlugs(): Promise<string[]> {
+  const tours = await getTours({ limit: 100 });
+  return tours.map((t) => t.slug);
+}

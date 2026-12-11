@@ -1,29 +1,19 @@
 /**
- * تایپ‌های تور بر اساس مدل بک‌اند NestJS (Prisma)
- * این تایپ‌ها مستقیماً با خروجی /api/v1/tours سازگار هستند.
+ * تایپ‌های تور بر اساس خروجی بک‌اند NestJS
+ * API: GET /api/v1/tours
+ * API: GET /api/v1/tours/:slug
  */
-
-export interface ApiTourCategory {
-  name: string;
-  slug: string;
-}
-
-export interface ApiTourDestination {
-  name: string;
-  slug: string;
-}
 
 export interface ApiTourDate {
   id: string;
-  startDate: string;      // ISO date
+  startDate: string; // ISO date
   endDate: string;
+  totalCapacity: number;
+  remainingCapacity: number;
   adultPrice: number;
   childPrice: number;
   infantPrice: number;
-  singlePrice?: number | null;
-  totalCapacity: number;
-  remainingCapacity: number;
-  status: string;         // ACTIVE | ...
+  status: string; // ACTIVE | ...
 }
 
 export interface ApiTourService {
@@ -39,19 +29,16 @@ export interface ApiTourItinerary {
   order: number;
 }
 
-export interface ApiTourHotel {
+export interface ApiTourDestination {
   id: string;
-  slug: string;
   name: string;
-  featuredImage?: string | null;
+  slug: string;
 }
 
-export interface ApiTourHotelRelation {
+export interface ApiTourCategory {
   id: string;
-  hotel: ApiTourHotel;
-  relationType: string;   // MAIN | ...
-  priority: number;
-  notes?: string | null;
+  name: string;
+  slug: string;
 }
 
 export interface ApiTour {
@@ -63,16 +50,20 @@ export interface ApiTour {
   durationNights?: number | null;
   transportType?: string | null;
   images?: unknown;
-  category?: ApiTourCategory | null;
-  destination?: ApiTourDestination | null;
   dates?: ApiTourDate[];
   itineraries?: ApiTourItinerary[];
   services?: ApiTourService[];
-  hotelRelations?: ApiTourHotelRelation[];
+  destination?: ApiTourDestination | null;
+  category?: ApiTourCategory | null;
 }
 
 export interface ApiToursResponse {
   success: boolean;
   data: ApiTour[];
-  meta?: { page: number; per_page: number; total: number; total_pages: number };
+  meta?: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
 }
