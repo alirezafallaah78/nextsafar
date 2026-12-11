@@ -39,6 +39,7 @@ class Core {
 
         // Initialize featured hotel meta
         MetaBoxes\HotelFeaturedMeta::init();
+        MetaBoxes\HotelTripTypes::init();
 
         // MetaBox Hooks Registration
         MetaBoxes\GeoMetaBox::register_hooks();

@@ -120,7 +120,7 @@ export default function HotelsPage({ data }: Props) {
       bottomSections={
         <>
           <HotelGuideSection />
-          <HotelByTripType />
+          <HotelByTripType hotels={data.hotels} />
           <HotelFAQ />
         </>
       }

@@ -75,13 +75,13 @@ const HotelGridCard = memo(function HotelGridCard({
         featured={hotel.featured}
         variant="grid"
       >
-        <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="flex items-start justify-between gap-2 mb-1.5">
           <div className="min-w-0 flex-1">
             <h3 className="font-extrabold text-sm text-text-strong line-clamp-1 group-hover:text-primary transition-colors">
               {hotel.title}
             </h3>
             {hotel.title_en && (
-              <p className="text-[10px] text-text-subtle mt-0.5 line-clamp-1" dir="ltr">
+              <p className="text-[10px] text-text-subtle mt-1.5 line-clamp-1" dir="ltr">
                 {hotel.title_en}
               </p>
             )}

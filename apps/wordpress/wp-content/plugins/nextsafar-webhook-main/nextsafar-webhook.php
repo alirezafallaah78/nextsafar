@@ -142,6 +142,7 @@ require_once NEXTSAFAR_PATH . 'inc/metaboxes/visa-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/travelguide-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/travelnews-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/geo-metabox.php';
+require_once NEXTSAFAR_PATH . 'inc/metaboxes/hotel-trip-types.php';
 
 // ═══════════════════════════════════════════════════════════
 // 6. API CLIENTS

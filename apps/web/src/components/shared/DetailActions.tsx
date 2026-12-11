@@ -38,7 +38,7 @@ export default function DetailActions({ source, id, title, image, url, className
         type="button"
         aria-pressed={isFavorite}
         onClick={() => toggle(key, { source, title, image: image ?? null, url })}
-        className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+        className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold transition-all ${
           isFavorite
             ? "bg-danger text-white shadow-md hover:bg-danger-dark"
             : "border border-border text-text hover:border-danger/40 hover:text-danger hover:bg-danger/5"
@@ -51,7 +51,7 @@ export default function DetailActions({ source, id, title, image, url, className
       <button
         type="button"
         onClick={handleShare}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-xs font-bold text-text hover:border-primary-light hover:text-primary hover:bg-primary-lightest/30 transition-all"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border text-xs font-bold text-text hover:border-primary-light hover:text-primary hover:bg-primary-lightest/30 transition-all"
       >
         {copied ? <Check className="w-4 h-4 text-success" /> : <Share2 className="w-4 h-4" />}
         {copied ? "کپی شد" : "اشتراک‌گذاری"}

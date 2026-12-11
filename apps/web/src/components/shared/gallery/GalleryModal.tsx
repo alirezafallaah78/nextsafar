@@ -1,4 +1,5 @@
 // src/components/shared/gallery/GalleryModal.tsx
+
 "use client";
 
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -32,13 +33,33 @@ export default function GalleryModal({
   const [rawActiveIndex, setRawActiveIndex] = useState(initialIndex);
   const [isFavorite, setIsFavorite] = useState(false);
   const touchStartX = useRef<number>(0);
-
+  const thumbnailScrollerRef = useRef<HTMLDivElement>(null);
+  
   const activeIndex = useMemo(
     () => safeIndex(rawActiveIndex, images.length),
     [rawActiveIndex, images.length]
   );
 
   const currentImage = images[activeIndex];
+
+  /* ═══ Auto-scroll thumbnail to center ═══ */
+  useEffect(() => {
+    if (!thumbnailScrollerRef.current || view !== "single") return;
+    const scroller = thumbnailScrollerRef.current;
+    const thumb = scroller.children[activeIndex] as HTMLElement;
+    if (!thumb) return;
+
+    const scrollerWidth = scroller.clientWidth;
+    const thumbLeft = thumb.offsetLeft;
+    const thumbWidth = thumb.offsetWidth;
+
+    const scrollTo = thumbLeft - (scrollerWidth / 2) + (thumbWidth / 2);
+
+    scroller.scrollTo({
+      left: scrollTo,
+      behavior: 'smooth'
+    });
+  }, [activeIndex, view]);
 
   /* ═══ Body scroll lock ═══ */
   useEffect(() => {
@@ -55,6 +76,7 @@ export default function GalleryModal({
   /* ═══ Keyboard Navigation ═══ */
   useEffect(() => {
     if (!isOpen || images.length === 0) return;
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (view === "single") setView("grid");
@@ -65,6 +87,7 @@ export default function GalleryModal({
         setRawActiveIndex((prev) => (prev - 1 + images.length) % images.length);
       }
     };
+
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [isOpen, view, images.length, onClose]);
@@ -75,6 +98,7 @@ export default function GalleryModal({
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
+
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (view !== "single") return;
     const diff = touchStartX.current - e.changedTouches[0].clientX;
@@ -110,7 +134,6 @@ export default function GalleryModal({
   /* ═══ محتوای مودال ═══ */
   const modalContent = (
     <div className="fixed inset-0 z-[9999]">
-
       {/* ═══ Backdrop ═══ */}
       <div
         className="absolute inset-0 bg-gradient-to-br from-slate-900/75 via-slate-800/60 to-slate-900/75 backdrop-blur-xl animate-ns-fade"
@@ -120,21 +143,19 @@ export default function GalleryModal({
       {/* ═══ Container — موبایل fullscreen، دسکتاپ با margin ═══ */}
       <div className="absolute inset-0 md:inset-5 flex flex-col">
         <div className="w-full h-full bg-white overflow-hidden flex flex-col shadow-2xl md:rounded-xl">
-
           {/* ═══ Header ═══ */}
           <div className="flex items-center justify-between px-3 md:px-5 py-2.5 md:py-3 border-b border-border bg-white shrink-0">
-
             {/* ══ سمت راست (RTL) — Counter + Actions ══ */}
             <div className="flex items-center shrink-0 gap-1 md:gap-2">
               {/* Counter / Badge */}
               {view === "single" ? (
-                <div className="flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-full bg-bg-sec text-[10px] md:text-[11px] font-bold text-text">
+                <div className="flex items-center gap-1 px-2 md:px-2.5 py-2.5 rounded-lg bg-bg-sec text-[10px] md:text-[11px] font-bold text-text">
                   <span className="text-primary">{activeIndex + 1}</span>
                   <span className="text-text-subtle mx-0.5">از</span>
                   <span>{images.length}</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-full bg-bg-sec text-[10px] md:text-[11px] font-bold text-text">
+                <div className="flex items-center gap-1 px-2 md:px-2.5 py-2.5 rounded-lg bg-bg-sec text-[10px] md:text-[11px] font-bold text-text">
                   <Grid3x3 className="w-3 h-3" />
                   <span>{images.length} عکس</span>
                 </div>
@@ -185,7 +206,7 @@ export default function GalleryModal({
               {view === "single" && (
                 <button
                   onClick={() => setView("grid")}
-                  className="flex items-center gap-1.5 px-2 md:px-3 py-1.5 rounded-lg bg-bg-sec hover:bg-border transition"
+                  className="flex items-center gap-1.5 px-2 md:px-3 py-2.5 rounded-lg bg-bg-sec hover:bg-border transition"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 text-text-strong" />
                   <span className="text-[10px] md:text-xs font-bold text-text-strong hidden sm:inline">
@@ -193,14 +214,12 @@ export default function GalleryModal({
                   </span>
                 </button>
               )}
-
               <ModalCloseButton onClick={onClose} />
             </div>
           </div>
 
           {/* ═══ Body ═══ */}
           <div className="flex-1 overflow-hidden relative bg-bg-sec min-h-0">
-
             {/* Grid View */}
             {view === "grid" && (
               <div className="h-full overflow-y-auto p-2 md:p-5 lg:p-6">
@@ -223,7 +242,6 @@ export default function GalleryModal({
                           sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                           className="object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                           <div className="opacity-0 group-hover:opacity-100 transition-opacity">
                             <div className="w-9 h-9 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-xl">
@@ -231,11 +249,9 @@ export default function GalleryModal({
                             </div>
                           </div>
                         </div>
-
                         <div className="absolute top-1.5 right-1.5 md:top-2 md:right-2 px-1.5 md:px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white text-[9px] md:text-[10px] font-semibold">
                           {i + 1}
                         </div>
-
                         {img.caption && (
                           <div className="absolute bottom-0 inset-x-0 p-2 bg-gradient-to-t from-black/70 to-transparent">
                             <p className="text-white text-[9px] md:text-xs line-clamp-1">{img.caption}</p>
@@ -270,28 +286,30 @@ export default function GalleryModal({
                 {/* Navigation Arrows — فقط در دسکتاپ */}
                 <button
                   onClick={prevImage}
-                  className="hidden md:flex absolute right-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/95 hover:bg-white backdrop-blur-sm shadow-xl items-center justify-center text-text-strong transition-all hover:scale-110 z-10"
+                  className="hidden md:flex absolute right-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-lg bg-white/95 hover:bg-white backdrop-blur-sm shadow-xl items-center justify-center text-text-strong transition-all hover:scale-110 z-10"
                   aria-label="عکس قبلی"
                 >
                   <ChevronRight className="w-6 h-6" />
                 </button>
-
                 <button
                   onClick={nextImage}
-                  className="hidden md:flex absolute left-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/95 hover:bg-white backdrop-blur-sm shadow-xl items-center justify-center text-text-strong transition-all hover:scale-110 z-10"
+                  className="hidden md:flex absolute left-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-lg bg-white/95 hover:bg-white backdrop-blur-sm shadow-xl items-center justify-center text-text-strong transition-all hover:scale-110 z-10"
                   aria-label="عکس بعدی"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
 
-                {/* Thumbnail Strip */}
+                {/* ═══ Thumbnail Strip با Auto-scroll ═══ */}
                 <div className="absolute bottom-2 md:bottom-4 left-1/2 -translate-x-1/2 max-w-[95%] md:max-w-5xl z-10">
-                  <div className="flex gap-1 md:gap-2 overflow-x-auto px-2 py-1.5 md:py-2 rounded-xl md:rounded-2xl bg-black/40 backdrop-blur-md scrollbar-hide">
+                  <div 
+                    ref={thumbnailScrollerRef}
+                    className="flex gap-1 md:gap-2 overflow-x-auto px-2 py-1.5 md:py-2 rounded-xl md:rounded-2xl bg-black/40 backdrop-blur-md scrollbar-hide"
+                  >
                     {images.map((img, i) => (
                       <button
                         key={i}
                         onClick={() => setRawActiveIndex(i)}
-                        className={`relative w-10 h-10 md:w-14 md:h-14 rounded-md md:rounded-lg overflow-hidden shrink-0 transition-all ${
+                        className={`relative w-10 h-10 md:w-14 md:h-14 rounded-md md:rounded-lg overflow-hidden shrink-0 transition-all duration-300 ${
                           activeIndex === i
                             ? "ring-2 ring-white opacity-100 scale-105"
                             : "opacity-50 hover:opacity-80"

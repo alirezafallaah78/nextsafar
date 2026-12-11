@@ -38,6 +38,7 @@ interface NsMeta {
   amenities_extra?: string[];
   policies?: Record<string, string>;
   near_locations?: HotelNearLocation[];
+  trip_types?: string[];
   custom_sections?: Array<{ select: string; textarea: string }>;
   featured?: boolean;
 }
@@ -148,6 +149,7 @@ export function mapWpHotel(post: WpHotelPost): Hotel {
     rating_points: ns.rating_points,
     policies: ns.policies,
     near_locations: ns.near_locations,
+    trip_types: ns.trip_types ?? [],
     custom_sections: ns.custom_sections,
   };
 }

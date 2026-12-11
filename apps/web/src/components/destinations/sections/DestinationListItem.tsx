@@ -91,13 +91,13 @@ const DestinationListItem = memo(function DestinationListItem({
       >
         <div className="min-w-0">
           {/* عنوان و امتیاز */}
-          <div className="flex items-start justify-between gap-2 mb-1">
+          <div className="flex items-start justify-between gap-2 mb-1.5">
             <div className="min-w-0 flex-1">
               <h3 className="font-extrabold text-sm sm:text-base lg:text-lg text-text-strong line-clamp-1 group-hover:text-primary transition-colors">
                 {destination.title}
               </h3>
               {destination.title_en && (
-                <p className="text-[10px] sm:text-xs text-text-subtle mt-0.5 line-clamp-1" dir="ltr">
+                <p className="text-[10px] sm:text-xs text-text-subtle mt-1.5 line-clamp-1" dir="ltr">
                   {destination.title_en}
                 </p>
               )}

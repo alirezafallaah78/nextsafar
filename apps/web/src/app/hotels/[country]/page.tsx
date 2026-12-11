@@ -129,26 +129,18 @@ export default async function CountryOrHotelPage({ params }: Props) {
           showFeatures={true}
         />
 
-        {countryCities.length > 0 && (
-          <HotelCategoriesSection
-            title={`شهرهای ${country.name}`}
-            subtitle="شهر مورد نظر خود را انتخاب کنید"
-            regions={[]}
-            countries={[
-              {
-                id: country.id,
-                regionId: 0,
-                name: country.name,
-                slug: country.slug,
-                image: country.image,
-              },
-            ]}
-            cities={countryCities}
-            initialCountryId={country.id}
-            videoSrc="/videos/hotel-intro.mp4"
-            videoPoster="/images/categories/video-poster.jpg"
-          />
-        )}
+{countryCities.length > 0 && (
+  <HotelCategoriesSection
+    title={`شهرهای ${country.name}`}
+    subtitle="شهر مورد نظر خود را انتخاب کنید"
+    citiesOnly
+    countries={[{ id: country.id, name: country.name, slug: country.slug, image: country.image }]}
+    cities={countryCities}
+    initialCountryId={country.id}
+    videoSrc={["/videos/hotel-intro.webm", "/videos/hotel-intro.mp4"]}
+    videoPoster="/images/categories/hotel-poster.webp"
+  />
+)}
 
         <Suspense fallback={<ListingSkeleton />}>
           <HotelsPage data={{ hotels: countryHotels }} />

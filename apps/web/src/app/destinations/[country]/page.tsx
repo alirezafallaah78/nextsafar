@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DestinationsPage from "@/components/destinations/DestinationsPage";
+import DestinationCategoriesSection from "@/components/destinations/DestinationCategoriesSection";
 import DestinationDetailPage from "@/components/destinations/single/DestinationDetailPage";
 import {
   CategoryHero,
@@ -98,6 +99,19 @@ export default async function CountryOrDestinationPage({ params }: Props) {
           srTitle={`مقاصد گردشگری ${country.name} - بهترین جاذبه‌های ${country.name}`}
         />
         <CategoryHeroInfo {...heroInfoProps} showFeatures={false} />
+
+        {country.cities.length > 0 && (
+          <DestinationCategoriesSection
+            title={`شهرهای ${country.name}`}
+            subtitle="شهر مورد نظر خود را انتخاب کنید"
+            citiesOnly
+            countries={[{ id: country.id, name: country.name, slug: country.slug, image: country.image }]}
+            cities={country.cities}
+            initialCountryId={country.id}
+            videoSrc={["/videos/destination-intro.webm", "/videos/destination-intro.mp4"]}
+            videoPoster="/images/categories/destination-poster.webp"
+          />
+        )}
 
         <Suspense fallback={<ListingSkeleton />}>
           <DestinationsPage data={{ destinations: countryDestinations }} />

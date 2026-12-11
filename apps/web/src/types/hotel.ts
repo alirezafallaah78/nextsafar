@@ -64,6 +64,7 @@ export interface Hotel {
   rating_points?: Record<string, number>;
   policies?: Record<string, string>;
   near_locations?: HotelNearLocation[];
+  trip_types?: string[];
   custom_sections?: Array<{ select: string; textarea: string }>;
 }
 

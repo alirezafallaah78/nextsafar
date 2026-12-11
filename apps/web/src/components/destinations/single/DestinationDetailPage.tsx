@@ -78,6 +78,7 @@ export default function DestinationDetailPage({
                 <DestinationInfoSidebar
                   destination={destination}
                   mapDestinations={regionDestinations}
+                  similarDestinations={similarDestinations}
                 />
               </div>
 
@@ -125,6 +126,7 @@ export default function DestinationDetailPage({
             <DestinationInfoSidebar
               destination={destination}
               mapDestinations={regionDestinations}
+              similarDestinations={similarDestinations}
             />
           </aside>
         </div>

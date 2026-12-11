@@ -68,17 +68,10 @@ export default async function HotelsRoute() {
       <HotelCategoriesSection
         title="دسته‌بندی هتل‌ها"
         subtitle="کشور و شهر مورد نظر خود را انتخاب کنید"
-        regions={[]}
-        countries={countries.map((c) => ({
-          id: c.id,
-          regionId: 0,
-          name: c.name,
-          slug: c.slug,
-          image: c.image,
-        }))}
+        countries={countries.map((c) => ({ id: c.id, name: c.name, slug: c.slug, image: c.image }))}
         cities={cities}
-        videoSrc="/videos/hotel-intro.mp4"
-        videoPoster="/images/categories/video-poster.jpg"
+        videoSrc={["/videos/hotel-intro.webm", "/videos/hotel-intro.mp4"]}
+        videoPoster="/images/categories/hotel-poster.webp"
       />
 
       <Suspense fallback={<ListingSkeleton />}>
