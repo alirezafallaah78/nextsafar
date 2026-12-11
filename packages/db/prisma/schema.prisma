@@ -257,6 +257,26 @@ enum TourStatus {
   INACTIVE
 }
 
+enum TourCurrency {
+  IRR
+  USD
+  EUR
+  AED
+  TRY
+  GBP
+}
+enum TourRateType {
+  DOUBLE
+  SINGLE
+  EXTRA_BED
+  CHILD_NO_BED
+  INFANT
+}
+enum DestKind {
+  COUNTRY
+  CITY
+}
+
 model TourCategory {
   id    String @id @default(uuid())
   name  String @unique
@@ -265,10 +285,21 @@ model TourCategory {
 }
 
 model TourDestination {
-  id    String @id @default(uuid())
-  name  String @unique
-  slug  String @unique
-  tours Tour[]
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  parentId    String?
+  parent      TourDestination?  @relation("DestTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    TourDestination[] @relation("DestTree")
+  kind        DestKind @default(COUNTRY)
+  isDomestic  Boolean  @default(false)
+  image       String?
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  tours       Tour[]
+
+  @@index([parentId])
 }
 
 model Tour {
@@ -292,9 +323,14 @@ model Tour {
   services       TourService[]
   hotelRelations TourHotelRelation[]
   leads          Lead[]
+  shortDescription  String?
+  primaryCurrency   TourCurrency  @default(IRR)
+  secondaryCurrency TourCurrency?
+  discounts         Json          @default("{}")   // مثال: {"IRR":10,"USD":5}
 }
 
 model TourDate {
+  computedPrices Json @default("{}")
   id                String   @id @default(uuid())
   tourId            String
   startDate         DateTime
@@ -309,7 +345,7 @@ model TourDate {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   tour              Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
-
+  adjustments    TourDateHotelAdjustment[]
   @@index([tourId, startDate])
 }
 
@@ -335,6 +371,7 @@ model TourService {
 }
 
 model TourHotelRelation {
+  nights      Int @default(0)
   id           String  @id @default(uuid())
   tourId       String
   hotelId      String
@@ -343,8 +380,36 @@ model TourHotelRelation {
   notes        String?
   tour         Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
   hotel        Hotel   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
-
+  prices      TourHotelPrice[]
+  adjustments TourDateHotelAdjustment[]
   @@unique([tourId, hotelId])
+}
+
+model TourHotelPrice {
+  id             String       @id @default(uuid())
+  relationId     String
+  relation       TourHotelRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  currency       TourCurrency
+  doublePrice    Float        @default(0)
+  singlePrice    Float        @default(0)
+  extraBedPrice  Float        @default(0)
+  childNoBedPrice Float       @default(0)
+  infantPrice    Float        @default(0)
+
+  @@unique([relationId, currency])
+}
+
+model TourDateHotelAdjustment {
+  id         String       @id @default(uuid())
+  tourDateId String
+  tourDate   TourDate     @relation(fields: [tourDateId], references: [id], onDelete: Cascade)
+  relationId String
+  relation   TourHotelRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  currency   TourCurrency
+  rateType   TourRateType
+  delta      Float        @default(0)   // می‌تواند منفی باشد
+
+  @@unique([tourDateId, relationId, currency, rateType])
 }
 
 model Lead {

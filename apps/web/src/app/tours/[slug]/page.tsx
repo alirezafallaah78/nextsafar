@@ -12,6 +12,7 @@ import {
   splitTourServices,
 } from "@/lib/api/tours";
 import { faDigits } from "@/lib/api/hotels";
+import TourHotels from "@/components/tours/TourHotels";
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -183,6 +184,11 @@ export default async function TourDetailPage({ params }: Props) {
                   )}
                 </div>
               </section>
+            )}
+
+            {/* Hotels (از بک‌اند Core) */}
+            {tour.hotelRelations && tour.hotelRelations.length > 0 && (
+              <TourHotels relations={tour.hotelRelations} />
             )}
 
             {/* Gallery */}

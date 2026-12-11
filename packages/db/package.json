@@ -8,7 +8,8 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "db:clean": "tsx prisma/clean.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

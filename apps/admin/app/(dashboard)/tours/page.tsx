@@ -103,7 +103,7 @@ export default function ToursPage() {
             مدیریت تورهای آفلاین، تاریخ‌ها و قیمت‌ها
           </p>
         </div>
-        <Button asChild className="rounded-md bg-gradient-to-l from-primary to-primary-dark shadow-card-hover">
+        <Button asChild className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark">
           <Link href="/tours/new">
             <Plus className="ml-2 h-4 w-4" />
             تور جدید

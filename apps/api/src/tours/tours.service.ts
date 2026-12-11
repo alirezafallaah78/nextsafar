@@ -4,23 +4,31 @@ import { TourQueryDto } from './dto/tour-query.dto';
 import { TourLeadDto } from './dto/tour-lead.dto';
 import { Prisma } from '@prisma/client';
 
+const HOTEL_CARD_SELECT = {
+  id: true, slug: true, name: true, nameEn: true, city: true, country: true,
+  stars: true, rating: true, reviewsCount: true, featuredImage: true,
+  galleryImages: true, shortDescription: true, publishStatus: true,
+} as const;
+
 @Injectable()
 export class ToursService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(query: TourQueryDto) {
-    const page = query.page || 1;
-    const limit = query.limit || 20;
-    const skip = (page - 1) * limit;
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
 
-    const where: Prisma.TourWhereInput = { 
-      status: 'PUBLISHED' 
-    };
-    
+    const where: Prisma.TourWhereInput = { status: 'PUBLISHED' };
+
+    /* مقصد سلسله‌مراتبی: کشور شامل شهرهایش */
     if (query.destination) {
-      where.destination = { slug: query.destination };
+      const node = await this.prisma.tourDestination.findUnique({
+        where: { slug: query.destination }, include: { children: { select: { id: true } } },
+      });
+      where.destinationId = node ? { in: [node.id, ...node.children.map((c) => c.id)] } : '__none__';
     }
-    
+    if (query.category) where.category = { slug: query.category };
+
     if (query.search) {
       where.OR = [
         { title: { contains: query.search, mode: 'insensitive' } },
@@ -28,117 +36,86 @@ export class ToursService {
       ];
     }
 
-    if (query.minPrice || query.maxPrice) {
-      where.dates = {
-        some: {
-          status: 'ACTIVE',
-          adultPrice: {
-            ...(query.minPrice && { gte: query.minPrice }),
-            ...(query.maxPrice && { lte: query.maxPrice }),
-          },
-        },
-      };
-    }
-
+    const dateFilter: Prisma.TourDateWhereInput = { status: 'ACTIVE' };
+    const price: { gte?: number; lte?: number } = {};
+    if (query.minPrice) price.gte = Number(query.minPrice);
+    if (query.maxPrice) price.lte = Number(query.maxPrice);
+    if (Object.keys(price).length) dateFilter.adultPrice = price;
     if (query.startDateFrom || query.startDateTo) {
-      where.dates = {
-        some: {
-          status: 'ACTIVE',
-          startDate: {
-            ...(query.startDateFrom && { gte: new Date(query.startDateFrom) }),
-            ...(query.startDateTo && { lte: new Date(query.startDateTo) }),
-          },
-        },
+      dateFilter.startDate = {
+        ...(query.startDateFrom ? { gte: new Date(query.startDateFrom) } : {}),
+        ...(query.startDateTo ? { lte: new Date(query.startDateTo) } : {}),
       };
     }
+    if (Object.keys(dateFilter).length > 1) where.dates = { some: dateFilter };
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.tour.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        where, skip: (page - 1) * limit, take: limit, orderBy: { createdAt: 'desc' },
         include: {
-          destination: true,
+          destination: { include: { parent: { select: { id: true, name: true, slug: true } } } },
           category: true,
-          dates: {
-            where: {
-              status: 'ACTIVE',
-              startDate: { gte: new Date() },
-            },
-            orderBy: { startDate: 'asc' },
-            take: 3,
-          },
+          dates: { where: { status: 'ACTIVE', startDate: { gte: new Date() } }, orderBy: { startDate: 'asc' }, take: 3 },
+          hotelRelations: { orderBy: { priority: 'asc' }, include: { hotel: { select: HOTEL_CARD_SELECT }, prices: true } },
         },
       }),
       this.prisma.tour.count({ where }),
     ]);
 
-    return {
-      success: true,
-      data,
-      meta: {
-        page,
-        per_page: limit,
-        total,
-        total_pages: Math.ceil(total / limit),
-      },
-    };
+    return { success: true, data, meta: { page, per_page: limit, total, total_pages: Math.ceil(total / limit) } };
   }
 
   async findOneBySlug(slug: string) {
     const tour = await this.prisma.tour.findUnique({
       where: { slug },
       include: {
-        destination: true,
+        destination: { include: { parent: true } },
         category: true,
-        dates: {
-          where: { status: 'ACTIVE' },
-          orderBy: { startDate: 'asc' },
-        },
+        dates: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'asc' } },
         itineraries: { orderBy: { dayNumber: 'asc' } },
         services: true,
-        hotelRelations: {
-          include: { hotel: true },
-          orderBy: { priority: 'asc' },
-        },
+        hotelRelations: { orderBy: { priority: 'asc' }, include: { hotel: { select: HOTEL_CARD_SELECT }, prices: true } },
       },
     });
+    if (!tour) throw new NotFoundException(`Tour with slug ${slug} not found`);
+    return { success: true, data: tour };
+  }
 
-    if (!tour) {
-      throw new NotFoundException(`Tour with slug ${slug} not found`);
-    }
+  /* ═══ درخت مقاصد برای منو/فیلتر (عمومی) ═══ */
+  async getDestinationsTree() {
+    const [dests, counts] = await this.prisma.$transaction([
+      this.prisma.tourDestination.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
+      this.prisma.tour.groupBy({ by: ['destinationId'], where: { status: 'PUBLISHED', destinationId: { not: null } }, _count: { _all: true } }),
+    ]);
+    const countMap = new Map(counts.map((c) => [c.destinationId as string, c._count._all]));
+    const citiesOf = (id: string) => dests.filter((d) => d.parentId === id);
 
-    return {
-      success: true,
-      data: tour,
-    };
+    const countries = dests.filter((d) => !d.parentId).map((c) => {
+      const children = citiesOf(c.id).map((city) => ({ ...city, tourCount: countMap.get(city.id) ?? 0 }));
+      return { ...c, children, tourCount: (countMap.get(c.id) ?? 0) + children.reduce((s, x) => s + x.tourCount, 0) };
+    });
+    return { success: true, data: countries };
+  }
+
+  /* ═══ دسته‌بندی‌ها (عمومی) ═══ */
+  async getCategories() {
+    const data = await this.prisma.tourCategory.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { tours: true } } },
+    });
+    return { success: true, data };
   }
 
   async createLead(tourId: string, dto: TourLeadDto, source: string) {
     const tour = await this.prisma.tour.findUnique({ where: { id: tourId } });
-    if (!tour) {
-      throw new NotFoundException(`Tour with id ${tourId} not found`);
-    }
-
+    if (!tour) throw new NotFoundException(`Tour with id ${tourId} not found`);
     const lead = await this.prisma.lead.create({
       data: {
-        leadType: 'TOUR',
-        relatedTourId: tourId,
-        customerName: dto.customerName,
-        phone: dto.phone,
-        email: dto.email,
-        message: dto.message,
-        passengerCount: dto.passengerCount,
-        source,
-        status: 'NEW',
+        leadType: 'TOUR', relatedTourId: tourId, customerName: dto.customerName,
+        phone: dto.phone, email: dto.email, message: dto.message,
+        passengerCount: dto.passengerCount, source, status: 'NEW',
       },
     });
-
-    return {
-      success: true,
-      data: lead,
-      message: 'Lead created successfully',
-    };
+    return { success: true, data: lead, message: 'Lead created successfully' };
   }
 }

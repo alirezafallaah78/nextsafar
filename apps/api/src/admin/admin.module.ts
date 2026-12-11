@@ -5,10 +5,12 @@ import { AdminController } from './admin.controller';
 import { AdminService } from './services/admin.service';
 import { ReportsService } from '../reports/services/reports.service';
 import { QueueModule } from '../queue/queue.module';
+import { AdminTourCategoriesController, AdminTourDestinationsController } from './admin-tour-taxonomies.controller';
+import { TourTaxonomiesService } from './services/tour-taxonomies.service';
 
 @Module({
   imports: [QueueModule],
-  controllers: [AdminToursController, AdminController],
-  providers: [AdminToursService, AdminService, ReportsService],
+  controllers: [AdminToursController, AdminController, AdminTourCategoriesController, AdminTourDestinationsController],
+  providers: [AdminToursService, AdminService, ReportsService, TourTaxonomiesService],
 })
 export class AdminModule {}

@@ -4,32 +4,38 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
-  const roles = ['user', 'support', 'tour_agent', 'visa_agent', 'hotel_agent', 'finance', 'content', 'admin', 'super_admin'];
-  for (const roleName of roles) {
-    await prisma.role.upsert({
-      where: { name: roleName },
-      update: {},
-      create: { name: roleName, displayName: roleName.toUpperCase() },
-    });
-  }
-  const superAdminRole = await prisma.role.findUnique({ where: { name: 'super_admin' } });
-  if (!superAdminRole) throw new Error('Super admin role not found');
+  console.log('🌱 Minimal seed: roles + super admin only');
+
+  const roles = await Promise.all(
+    [
+      { name: 'user', displayName: 'کاربر' },
+      { name: 'support', displayName: 'پشتیبانی' },
+      { name: 'admin', displayName: 'مدیر' },
+      { name: 'super_admin', displayName: 'سوپر ادمین' },
+    ].map((r) => prisma.role.upsert({ where: { name: r.name }, update: {}, create: r })),
+  );
+
   const passwordHash = await bcrypt.hash('Admin@12345', 10);
-  await prisma.user.upsert({
+  const admin = await prisma.user.upsert({
     where: { mobile: '09120000000' },
     update: {},
     create: {
       mobile: '09120000000',
       firstName: 'Super',
       lastName: 'Admin',
+      email: 'admin@nextsafar.ir',
       passwordHash,
-      roles: { create: { roleId: superAdminRole.id } },
     },
   });
-  console.log('✅ Seeding completed. Super Admin created.');
+
+  const superRole = roles.find((r) => r.name === 'super_admin')!;
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: admin.id, roleId: superRole.id } },
+    update: {},
+    create: { userId: admin.id, roleId: superRole.id },
+  });
+
+  console.log('✅ Done. Login: 09120000000 / Admin@12345 (رمز را عوض کن)');
 }
 
-main()
-  .catch((e) => { console.error(e); process.exit(1); })
-  .finally(async () => await prisma.$disconnect());
+main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

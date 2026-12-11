@@ -166,6 +166,7 @@ require_once NEXTSAFAR_PATH . 'inc/api/services/class-image-manager.php';
 
 require_once NEXTSAFAR_PATH . 'inc/sync/class-geo-schema.php';
 require_once NEXTSAFAR_PATH . 'inc/sync/class-geo-sync.php';
+require_once NEXTSAFAR_PATH . 'inc/sync/class-core-webhook.php';
 require_once NEXTSAFAR_PATH . 'inc/sync/traits/class-place-enrich-trait.php';
 
 // ═══════════════════════════════════════════════════════════
@@ -362,14 +363,13 @@ add_action('plugins_loaded', function() {
 
     if (class_exists('NextSafar\API\HotelRest')) {
         \NextSafar\API\HotelRest::init();
+        \NextSafar\Sync\CoreWebhook::init();
     }
 
     if (class_exists('NextSafar\API\DestinationRest')) {
     \NextSafar\API\DestinationRest::init();
     }
 }, 10);
-
-
 
 // ═══════════════════════════════════════════════════════════
 // MENU ICONS (از icon-menu.php)

@@ -55,6 +55,7 @@ export interface ApiTour {
   services?: ApiTourService[];
   destination?: ApiTourDestination | null;
   category?: ApiTourCategory | null;
+  hotelRelations?: ApiTourHotelRelation[];
 }
 
 export interface ApiToursResponse {
@@ -66,4 +67,28 @@ export interface ApiToursResponse {
     total: number;
     total_pages: number;
   };
+}
+
+export interface ApiTourHotel {
+  id: string;
+  slug: string;
+  name: string;
+  nameEn?: string | null;
+  city?: string | null;
+  country?: string | null;
+  stars?: number | null;
+  rating?: number | null;
+  reviewsCount?: number | null;
+  featuredImage?: string | null;
+  galleryImages?: unknown;
+  shortDescription?: string | null;
+  publishStatus?: string;
+}
+
+export interface ApiTourHotelRelation {
+  id: string;
+  relationType: string;
+  priority: number;
+  notes?: string | null;
+  hotel: ApiTourHotel;
 }
