@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* ═══ ماژول گزارش‌ها — مطابق سند مرجع ═══ */
 
 export type ReportRange = "today" | "week" | "month" | "quarter" | "year" | "custom"
@@ -13,7 +14,7 @@ export const rangeOptions: { value: ReportRange; label: string }[] = [
 /* ─── محاسبات از داده‌های موجود ─── */
 import { listOrders, listPayments, listRefunds } from "./admin-orders"
 import { listLeads } from "./admin-leads"
-import { listTours, toViewModel } from "./admin-toursss"
+import { listTours, toViewModel } from "./tours-api"
 
 export interface SalesPoint {
   label: string

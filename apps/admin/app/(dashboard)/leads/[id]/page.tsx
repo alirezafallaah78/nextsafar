@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/hooks/use-toast"
 import { addLeadNote, getLead, leadStatusMap, leadTypeMap, updateLeadStatus, type LeadRecord } from "@/lib/admin-leads"
 import { createOrder } from "@/lib/admin-orders"
-import { listTours, toViewModel } from "@/lib/admin-toursss"
+import { listTours, toViewModel } from "@/lib/tours-api"
 import { faNum } from "@/lib/jalali"
 
 export default function LeadDetailPage() {

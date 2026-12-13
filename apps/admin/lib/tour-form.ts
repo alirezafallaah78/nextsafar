@@ -1,254 +1,128 @@
-import type { TourCurrency, TourStatus, RateType, TourPayload } from "./tours-api"
-import { parseJalaliDate, formatJalaliDate, calcNights } from "./jalali"
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Rates, TourCurrency, TourKind, SegmentKind, RateField } from "./tours-api";
 
-export const CURRENCIES: { value: TourCurrency; label: string }[] = [
-  { value: "IRR", label: "ریال" }, { value: "USD", label: "دلار" }, { value: "EUR", label: "یورو" },
-  { value: "AED", label: "درهم" }, { value: "TRY", label: "لیر" }, { value: "GBP", label: "پوند" },
-]
-export const currencyLabel = (c: string) => CURRENCIES.find((x) => x.value === c)?.label ?? c
+export const RATE_TYPES: { key: RateField; label: string; short: string }[] = [
+  { key: "doublePrice", label: "دو تخته", short: "دبل" },
+  { key: "singlePrice", label: "یک تخته", short: "سینگل" },
+  { key: "extraBedPrice", label: "تخت اضافه / نفر سوم", short: "اضافه" },
+  { key: "childNoBedPrice", label: "کودک بدون تخت", short: "کودک" },
+  { key: "infantPrice", label: "نوزاد", short: "نوزاد" },
+];
+export const PLACE_NIGHTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14];
 
-export interface FormRates { doublePrice: number; singlePrice: number; extraBedPrice: number; childNoBedPrice: number; infantPrice: number }
-export const RATE_TYPES: { key: RateType; field: keyof FormRates; label: string }[] = [
-  { key: "DOUBLE", field: "doublePrice", label: "دبل" },
-  { key: "SINGLE", field: "singlePrice", label: "سینگل" },
-  { key: "EXTRA_BED", field: "extraBedPrice", label: "تخت اضافه" },
-  { key: "CHILD_NO_BED", field: "childNoBedPrice", label: "کودک بدون تخت" },
-  { key: "INFANT", field: "infantPrice", label: "نوزاد" },
-]
-export const TRANSPORT_TYPES = ["هوایی", "زمینی", "ریلی", "دریایی", "ترکیبی"]
-export const STATUS_OPTIONS: { value: TourStatus; label: string }[] = [
-  { value: "DRAFT", label: "پیش‌نویس" }, { value: "READY", label: "آماده انتشار" },
-  { value: "PUBLISHED", label: "منتشر شده" }, { value: "SELLING", label: "در حال فروش" },
-  { value: "SOLD_OUT", label: "تکمیل ظرفیت" }, { value: "INACTIVE", label: "غیرفعال" },
-]
-export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-export type TourKind = "SINGLE" | "COMBINED" | "CRUISE"
-export const TOUR_KINDS: { value: TourKind; label: string }[] = [
-  { value: "SINGLE", label: "تور تکی" }, { value: "COMBINED", label: "تور ترکیبی" }, { value: "CRUISE", label: "کشتی کروز" },
-]
-export const PLACE_COUNTS = [2, 3, 4, 5, 6]
-export const PLACE_NIGHTS = [2, 3, 4, 5, 6, 7]
+export const emptyRates = (): Rates => ({ doublePrice: 0, singlePrice: 0, extraBedPrice: 0, childNoBedPrice: 0, infantPrice: 0 });
+export const uid = () => Math.random().toString(36).slice(2, 10);
 
-export interface FormHotel {
-  key: string; hotelId: string; name: string
-  city?: string | null; country?: string | null; stars?: number | null; image?: string | null
-  nights: number; prices: Partial<Record<TourCurrency, FormRates>>
-}
-export interface FormPlace { key: string; countryId: string; cityId: string; nights: number }
-export interface FormSlot { hotelId: string; name: string; city?: string | null; country?: string | null; stars?: number | null; image?: string | null }
-export interface FormPackage { key: string; label: string; slots: (FormSlot | null)[]; prices: Partial<Record<TourCurrency, FormRates>> }
-export interface FormAdjustment { unitKey: string; currency: TourCurrency; rateType: RateType; delta: number }
-export interface FormDate {
-  key: string; startDate: string; endDate: string
-  totalCapacity: number; remainingCapacity: number; status: string; adjustments: FormAdjustment[]
-}
+export interface FormHotel { key: string; hotelId: string; nights: number; priority?: number; name: string; city?: string | null; country?: string | null; stars?: number | null; image?: string | null; prices: Partial<Record<TourCurrency, Rates>> }
+export interface FormPlace { key: string; index?: number; countryId: string; cityId: string; nights: number; label?: string | null; destinationId?: string | null }
+export interface FormPackageSlot { hotelId: string; name: string; city?: string | null; country?: string | null; stars?: number | null; image?: string | null }
+export interface FormPackage { key: string; label: string; priority?: number; slots: (FormPackageSlot | null)[]; prices: Partial<Record<TourCurrency, Rates>> }
+export interface FormCabin { key: string; name: string; code?: string | null; vehicleCabinTypeId?: string | null; priority?: number; prices: Partial<Record<TourCurrency, Rates>> }
+export interface FormSegment { key: string; kind: SegmentKind; priority?: number; label?: string | null; destinationId?: string | null; destinationText?: string | null; hotelId?: string | null; hotel?: any; nights: number; originText?: string | null; roundTrip: boolean; prices?: Partial<Record<TourCurrency, Rates>> }
+export interface FormDate { key: string; id?: string; startDate: string; endDate: string; totalCapacity: number; remainingCapacity: number; status: string; adjustments: any[] }
+export interface FormItinerary { key: string; dayNumber: number; title: string; description: string; order?: number }
+export interface FormService { key: string; name: string; description: string; isIncluded: boolean }
+
 export interface TourFormV2 {
-  title: string; slug: string
-  tourKind: TourKind; placeCount: number
-  countryId: string; cityId: string; categoryId: string
-  transportType: string; status: TourStatus
-  primaryCurrency: TourCurrency; secondaryCurrency: TourCurrency | ""
-  shortDescription: string; description: string
-  hotels: FormHotel[]; places: FormPlace[]; packages: FormPackage[]
-  dates: FormDate[]; discounts: Partial<Record<TourCurrency, number>>
-  itineraries: { key: string; dayNumber: number; title: string; description: string }[]
-  services: { key: string; name: string; description: string; isIncluded: boolean }[]
+  id?: string; title: string; slug: string; tourKind: TourKind; status?: string;
+  description?: string | null; shortDescription?: string | null; categoryId?: string | null; destinationId?: string | null;
+  placeCount: number; vehicleId?: string | null; vehicleNights?: number | null; vehicle?: any;
+  durationDays?: number | null; durationNights?: number | null; transportType?: string | null; images?: any;
+  primaryCurrency: TourCurrency; secondaryCurrency?: TourCurrency | null; discounts: Partial<Record<TourCurrency, number>>;
+  hotels: FormHotel[]; places: FormPlace[]; packages: FormPackage[]; cabins: FormCabin[]; segments: FormSegment[];
+  dates: FormDate[]; itineraries: FormItinerary[]; services: FormService[];
 }
 
-export const uid = () => Math.random().toString(36).slice(2, 10)
-export const emptyRates = (): FormRates => ({ doublePrice: 0, singlePrice: 0, extraBedPrice: 0, childNoBedPrice: 0, infantPrice: 0 })
-export const emptyForm = (): TourFormV2 => ({
-  title: "", slug: "", tourKind: "SINGLE", placeCount: 2,
-  countryId: "", cityId: "", categoryId: "", transportType: "هوایی", status: "DRAFT",
-  primaryCurrency: "IRR", secondaryCurrency: "", shortDescription: "", description: "",
-  hotels: [], places: [], packages: [], dates: [], discounts: {}, itineraries: [], services: [],
-})
-export const activeCurrencies = (f: TourFormV2): TourCurrency[] => f.secondaryCurrency ? [f.primaryCurrency, f.secondaryCurrency] : [f.primaryCurrency]
-export const priceUnits = (f: TourFormV2): { key: string; prices: Partial<Record<TourCurrency, FormRates>> }[] =>
-  f.tourKind === "COMBINED" ? f.packages : f.hotels
+export const emptyTourForm = (primary: TourCurrency = "IRR"): TourFormV2 => ({
+  title: "", slug: "", tourKind: "SINGLE", status: "DRAFT",
+  description: null, shortDescription: null, categoryId: null, destinationId: null,
+  placeCount: 2, vehicleId: null, vehicleNights: null, vehicle: null,
+  durationDays: null, durationNights: null, transportType: null, images: null,
+  primaryCurrency: primary, secondaryCurrency: null, discounts: {},
+  hotels: [], places: [ { key: uid(), index: 1, countryId: "", cityId: "", nights: 2, label: null }, { key: uid(), index: 2, countryId: "", cityId: "", nights: 2, label: null } ],
+  packages: [], cabins: [], segments: [], dates: [], itineraries: [], services: [],
+});
+
+export const activeCurrencies = (f: TourFormV2): TourCurrency[] => f.secondaryCurrency ? [f.primaryCurrency, f.secondaryCurrency] : [f.primaryCurrency];
+
+export const priceUnits = (f: TourFormV2) => f.tourKind === "COMBINED" ? f.packages : f.tourKind === "SINGLE" ? f.hotels : f.cabins;
+
+export const tourMins = (f: TourFormV2): Record<TourCurrency, Record<string, number>> => {
+  const out = {} as Record<TourCurrency, Record<string, number>>;
+  const units = priceUnits(f); const segSum: Record<string, Record<string, number>> = {};
+  for (const cur of activeCurrencies(f)) {
+    segSum[cur] = { double: 0, single: 0, extraBed: 0, childNoBed: 0, infant: 0 };
+    for (const s of f.segments) {
+      const p = s.prices?.[cur]; if (!p) continue;
+      segSum[cur].double += p.doublePrice ?? 0; segSum[cur].single += p.singlePrice ?? 0;
+      segSum[cur].extraBed += p.extraBedPrice ?? 0; segSum[cur].childNoBed += p.childNoBedPrice ?? 0; segSum[cur].infant += p.infantPrice ?? 0;
+    }
+    out[cur] = { double: Infinity, single: Infinity, extraBed: Infinity, childNoBed: Infinity, infant: Infinity };
+    for (const u of units) {
+      const p = u.prices[cur]; if (!p) continue;
+      out[cur].double = Math.min(out[cur].double, (p.doublePrice ?? 0) + segSum[cur].double);
+      out[cur].single = Math.min(out[cur].single, (p.singlePrice ?? 0) + segSum[cur].single);
+      out[cur].extraBed = Math.min(out[cur].extraBed, (p.extraBedPrice ?? 0) + segSum[cur].extraBed);
+      out[cur].childNoBed = Math.min(out[cur].childNoBed, (p.childNoBedPrice ?? 0) + segSum[cur].childNoBed);
+      out[cur].infant = Math.min(out[cur].infant, (p.infantPrice ?? 0) + segSum[cur].infant);
+    }
+    for (const k of Object.keys(out[cur])) if (out[cur][k] === Infinity) out[cur][k] = 0;
+  }
+  return out;
+};
+
+export const fromPrice = (f: TourFormV2, cur: TourCurrency): number => {
+  const m = tourMins(f)[cur]?.double ?? 0; const d = f.discounts[cur] ?? 0;
+  return Math.round(m * (1 - d / 100));
+};
+
 export const nightsTotal = (f: TourFormV2) =>
-  f.tourKind === "COMBINED" ? f.places.reduce((s, p) => s + (p.nights || 0), 0) : f.hotels.reduce((s, h) => s + (h.nights || 0), 0)
+  f.tourKind === "COMBINED" ? f.places.reduce((s, p) => s + p.nights, 0)
+  : (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? (f.vehicleNights ?? 0) + f.segments.filter((s) => s.kind === "HOTEL").reduce((s, x) => s + x.nights, 0)
+  : f.durationNights ?? 0;
 
-export function ensureCombined(f: TourFormV2): TourFormV2 {
-  if (f.tourKind !== "COMBINED") return f
-  const n = f.placeCount || 2
-  const places = [...f.places]
-  while (places.length < n) places.push({ key: uid(), countryId: "", cityId: "", nights: 2 })
-  const packages = f.packages.map((p) => {
-    const slots = [...p.slots]
-    while (slots.length < n) slots.push(null)
-    return { ...p, slots: slots.slice(0, n) }
-  })
-  return { ...f, places: places.slice(0, n), packages }
-}
+export const ensureCombined = (f: TourFormV2): TourFormV2 => {
+  const n = Math.max(2, Math.min(6, f.placeCount || 2));
+  const places = f.places.length === n ? f.places : Array.from({ length: n }, (_, i) => f.places[i] ?? { key: uid(), index: i + 1, countryId: "", cityId: "", nights: 2, label: null });
+  const packages = f.packages.map((p) => p.slots.length === n ? p : { ...p, slots: Array.from({ length: n }, (_, i) => p.slots[i] ?? null) });
+  return { ...f, placeCount: n, places, packages };
+};
 
-export function dateMins(f: TourFormV2, date: FormDate | null): Record<string, Record<RateType, number>> {
-  const units = priceUnits(f)
-  const out: Record<string, Record<RateType, number>> = {}
-  for (const cur of activeCurrencies(f)) {
-    const withCur = units.filter((u) => u.prices[cur])
-    out[cur] = {} as Record<RateType, number>
-    for (const rt of RATE_TYPES) {
-      if (!withCur.length) { out[cur][rt.key] = 0; continue }
-      let min = Infinity
-      for (const u of withCur) {
-        const base = u.prices[cur]![rt.field] ?? 0
-        const delta = date?.adjustments.find((a) => a.unitKey === u.key && a.currency === cur && a.rateType === rt.key)?.delta ?? 0
-        min = Math.min(min, base + delta)
-      }
-      out[cur][rt.key] = Number.isFinite(min) ? Math.max(0, Math.round(min)) : 0
-    }
-  }
-  return out
-}
-export function tourMins(f: TourFormV2) {
-  if (!f.dates.length) return dateMins(f, null)
-  const per = f.dates.map((d) => dateMins(f, d))
-  const out: Record<string, Record<RateType, number>> = {}
-  for (const cur of activeCurrencies(f)) {
-    out[cur] = {} as Record<RateType, number>
-    for (const rt of RATE_TYPES) out[cur][rt.key] = Math.min(...per.map((p) => p[cur]?.[rt.key] ?? 0))
-  }
-  return out
-}
-export const fromPrice = (f: TourFormV2, cur: TourCurrency) =>
-  Math.round((tourMins(f)[cur]?.DOUBLE ?? 0) * (1 - (f.discounts[cur] ?? 0) / 100))
-
-export const latinSlug = (s: string) =>
-  s.toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "")
-
-export function buildPayload(f: TourFormV2): TourPayload {
-  if (!f.title.trim()) throw new Error("عنوان تور الزامی است")
-  if (!SLUG_RE.test(f.slug)) throw new Error("slug باید لاتین و kebab-case باشد")
-  const curs = activeCurrencies(f)
-  if (f.secondaryCurrency && f.secondaryCurrency === f.primaryCurrency) throw new Error("ارز دوم باید متفاوت باشد")
-
-  const priceMap = (prices: Partial<Record<TourCurrency, FormRates>>, label: string) => {
-    const out: any = {}
-    for (const c of curs) {
-      const r = prices[c]
-      if (!r || r.doublePrice <= 0) throw new Error(`نرخ دبل ${label} در ارز ${currencyLabel(c)} الزامی است`)
-      out[c] = r
-    }
-    return out
-  }
-
-  let hotels: any[] = [], places: any[] = [], packages: any[] = []
-  let nights = 0
-
-  if (f.tourKind === "COMBINED") {
-    if (f.places.length !== f.placeCount) throw new Error("تعداد مکان‌ها با تنظیمات پایه نمی‌خواند")
-    f.places.forEach((p, i) => { if (!p.countryId) throw new Error(`کشور مکان ${i + 1} را انتخاب کنید`) })
-    if (!f.packages.length) throw new Error("حداقل یک ردیف ترکیب هتل لازم است")
-    f.packages.forEach((pk, i) => {
-      pk.slots.forEach((s, j) => { if (!s?.hotelId) throw new Error(`هتل مکان ${j + 1} در ردیف ${i + 1} انتخاب نشده`) })
-    })
-    places = f.places.map((p) => ({ destinationId: p.cityId || p.countryId, nights: p.nights }))
-    packages = f.packages.map((pk, i) => ({
-      priority: i + 1, label: pk.label || undefined,
-      prices: priceMap(pk.prices, `ردیف ${i + 1}`),
-      items: pk.slots.map((s, j) => ({ placeIndex: j + 1, hotelId: s!.hotelId })),
-    }))
-    nights = f.places.reduce((s, p) => s + p.nights, 0)
-  } else {
-    if (!f.countryId) throw new Error("کشور مقصد را انتخاب کنید")
-    hotels = f.hotels.map((h, i) => ({ hotelId: h.hotelId, nights: 0, priority: i + 1, prices: priceMap(h.prices, `هتل ${i + 1}`) }))
-  }
-
-  const dates = f.dates.map((d, i) => {
-    const s = parseJalaliDate(d.startDate), e = parseJalaliDate(d.endDate)
-    if (!s || !e) throw new Error(`تاریخ ردیف ${i + 1} نامعتبر است (۱۴۰۵/۰۹/۲۴)`)
-    if (e < s) throw new Error(`تاریخ پایان ردیف ${i + 1} قبل از شروع است`)
-    if (!d.totalCapacity) throw new Error(`ظرفیت ردیف ${i + 1} باید حداقل ۱ باشد`)
-    const adjustments = d.adjustments.filter((a) => a.delta !== 0).map((a) => {
-      if (f.tourKind === "COMBINED") {
-        const idx = f.packages.findIndex((p) => p.key === a.unitKey)
-        return idx >= 0 ? { packageIndex: idx + 1, currency: a.currency, rateType: a.rateType, delta: a.delta } : null
-      }
-      const h = f.hotels.find((x) => x.key === a.unitKey)
-      return h ? { hotelId: h.hotelId, currency: a.currency, rateType: a.rateType, delta: a.delta } : null
-    }).filter(Boolean) as any[]
-    return { startDate: s.toISOString(), endDate: e.toISOString(), totalCapacity: d.totalCapacity, remainingCapacity: d.remainingCapacity ?? d.totalCapacity, status: d.status || "ACTIVE", adjustments }
-  })
-
-  if (!nights && dates.length) nights = calcNights(f.dates[0].startDate, f.dates[0].endDate) ?? 0
-  const discounts: Record<string, number> = {}
-  for (const c of curs) discounts[c] = Math.min(100, Math.max(0, f.discounts[c] ?? 0))
-
-  return {
-    title: f.title.trim(), slug: f.slug, tourKind: f.tourKind,
-    placeCount: f.tourKind === "COMBINED" ? f.placeCount : null,
-    description: f.description || undefined, shortDescription: f.shortDescription || undefined,
-    categoryId: f.categoryId || undefined,
-    destinationId: f.tourKind === "COMBINED" ? (f.places[0]?.cityId || f.places[0]?.countryId || undefined) : (f.cityId || f.countryId),
-    status: f.status, transportType: f.transportType || undefined,
-    durationNights: nights || undefined, durationDays: nights ? nights + 1 : undefined,
-    primaryCurrency: f.primaryCurrency, secondaryCurrency: f.secondaryCurrency || null,
-    discounts, hotels, places, packages, dates,
-    itineraries: f.itineraries.filter((x) => x.title.trim()).map((x, i) => ({ dayNumber: i + 1, title: x.title, description: x.description, order: i + 1 })),
-    services: f.services.filter((x) => x.name.trim()).map((x) => ({ name: x.name, description: x.description, isIncluded: x.isIncluded })),
-  }
-}
-
-export function formFromApi(t: any): TourFormV2 {
-  const f = emptyForm()
-  f.title = t.title ?? ""; f.slug = t.slug ?? ""
-  f.tourKind = t.tourKind ?? "SINGLE"; f.placeCount = t.placeCount ?? 2
-  f.description = t.description ?? ""; f.shortDescription = t.shortDescription ?? ""
-  f.categoryId = t.categoryId ?? t.category?.id ?? ""
-  f.transportType = t.transportType ?? "هوایی"; f.status = t.status ?? "DRAFT"
-  f.primaryCurrency = t.primaryCurrency ?? "IRR"; f.secondaryCurrency = t.secondaryCurrency ?? ""
-  f.discounts = t.discounts ?? {}
-  if (t.destination?.parent) { f.countryId = t.destination.parent.id; f.cityId = t.destination.id }
-  else { f.countryId = t.destination?.id ?? ""; f.cityId = "" }
-
-  const ratesFrom = (rows: any[]) => {
-    const p: Partial<Record<TourCurrency, FormRates>> = {}
-    for (const r of rows ?? []) p[r.currency as TourCurrency] = {
-      doublePrice: r.doublePrice ?? 0, singlePrice: r.singlePrice ?? 0, extraBedPrice: r.extraBedPrice ?? 0,
-      childNoBedPrice: r.childNoBedPrice ?? 0, infantPrice: r.infantPrice ?? 0,
-    }
-    return p
-  }
-  const slotFrom = (h: any): FormSlot => ({ hotelId: h.id, name: h.name, city: h.city, country: h.country, stars: h.stars, image: h.featuredImage })
-
-  f.hotels = (t.hotelRelations ?? []).map((rel: any) => ({
-    key: rel.id ?? uid(), hotelId: rel.hotelId, name: rel.hotel?.name ?? "هتل",
-    city: rel.hotel?.city, country: rel.hotel?.country, stars: rel.hotel?.stars,
-    image: rel.hotel?.featuredImage, nights: rel.nights ?? 0, prices: ratesFrom(rel.prices),
-  }))
-
-  const placeKeyById = new Map<string, string>()
-  f.places = (t.places ?? []).sort((a: any, b: any) => a.index - b.index).map((p: any) => {
-    const key = p.id ?? uid(); placeKeyById.set(p.id, key)
-    const d = p.destination
-    return { key, countryId: d?.parent?.id ?? d?.id ?? "", cityId: d?.parent ? d.id : "", nights: p.nights ?? 2 }
-  })
-
-  const pkgKeyById = new Map<string, string>()
-  f.packages = (t.hotelPackages ?? []).map((pk: any) => {
-    const key = pk.id ?? uid(); pkgKeyById.set(pk.id, key)
-    const slots: (FormSlot | null)[] = Array(f.placeCount || (t.places ?? []).length || 2).fill(null)
-    for (const it of pk.items ?? []) {
-      const idx = (t.places ?? []).findIndex((p: any) => p.id === it.placeId)
-      if (idx >= 0 && idx < slots.length) slots[idx] = slotFrom(it.hotel)
-    }
-    return { key, label: pk.label ?? "", slots, prices: ratesFrom(pk.prices) }
-  })
-
-  const relKey = new Map<string, string>(f.hotels.map((h) => [h.key, h.key]))
-  f.dates = (t.dates ?? []).map((d: any) => ({
-    key: d.id ?? uid(),
-    startDate: formatJalaliDate(new Date(d.startDate)), endDate: formatJalaliDate(new Date(d.endDate)),
-    totalCapacity: d.totalCapacity ?? 1, remainingCapacity: d.remainingCapacity ?? d.totalCapacity ?? 1,
-    status: d.status ?? "ACTIVE",
+// تبدیل فرم → payload بک‌اند
+export const buildPayload = (f: TourFormV2) => {
+  const mkPrices = (prices: Partial<Record<TourCurrency, Rates>>) => Object.fromEntries(Object.entries(prices).map(([c, r]) => [c, { doublePrice: r?.doublePrice ?? 0, singlePrice: r?.singlePrice ?? 0, extraBedPrice: r?.extraBedPrice ?? 0, childNoBedPrice: r?.childNoBedPrice ?? 0, infantPrice: r?.infantPrice ?? 0 }]));
+  const hotels = f.tourKind === "SINGLE" ? f.hotels.map((h, i) => ({ hotelId: h.hotelId, nights: h.nights, priority: h.priority ?? i + 1, prices: mkPrices(h.prices) })) : undefined;
+  const places = f.tourKind === "COMBINED" ? f.places.map((p) => ({ destinationId: p.cityId || p.countryId || undefined, nights: p.nights, label: p.label ?? undefined })) : undefined;
+  const packages = f.tourKind === "COMBINED" ? f.packages.map((pk, i) => ({
+    priority: pk.priority ?? i + 1, label: pk.label || undefined, prices: mkPrices(pk.prices),
+    items: pk.slots.map((s, j) => ({ placeIndex: j + 1, hotelId: s?.hotelId ?? "" })).filter((x) => x.hotelId),
+  })) : undefined;
+  const cabins = (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? f.cabins.map((c, i) => ({
+    name: c.name, code: c.code ?? undefined, vehicleCabinTypeId: c.vehicleCabinTypeId ?? undefined, priority: c.priority ?? i + 1, prices: mkPrices(c.prices),
+  })) : undefined;
+  const segments = f.segments.map((s, i) => ({
+    kind: s.kind, priority: s.priority ?? i + 1, label: s.label ?? undefined, destinationId: s.destinationId ?? undefined,
+    hotelId: s.hotelId ?? undefined, nights: s.kind === "HOTEL" ? s.nights : 0,
+    originText: s.originText ?? undefined, destinationText: s.destinationText ?? undefined, roundTrip: s.roundTrip,
+    prices: (s.prices && Object.keys(s.prices).length) ? mkPrices(s.prices) : undefined,
+  }));
+  const dates = f.dates.map((d) => ({
+    startDate: d.startDate, endDate: d.endDate, totalCapacity: d.totalCapacity, remainingCapacity: d.remainingCapacity, status: d.status,
     adjustments: (d.adjustments ?? []).map((a: any) => ({
-      unitKey: a.packageId ? (pkgKeyById.get(a.packageId) ?? "") : (relKey.get(a.relationId) ?? ""),
-      currency: a.currency, rateType: a.rateType, delta: a.delta ?? 0,
-    })).filter((a: FormAdjustment) => a.unitKey),
-  }))
-
-  f.itineraries = (t.itineraries ?? []).map((x: any) => ({ key: uid(), dayNumber: x.dayNumber, title: x.title ?? "", description: x.description ?? "" }))
-  f.services = (t.services ?? []).map((x: any) => ({ key: uid(), name: x.name ?? "", description: x.description ?? "", isIncluded: x.isIncluded ?? true }))
-  return ensureCombined(f)
-}
+      hotelId: a.hotelId, packageIndex: a.packageIndex, cabinIndex: a.cabinIndex, segmentIndex: a.segmentIndex,
+      currency: a.currency, rateType: a.rateType, delta: a.delta,
+    })),
+  }));
+  return {
+    title: f.title, slug: f.slug, tourKind: f.tourKind, status: f.status ?? "DRAFT",
+    description: f.description ?? undefined, shortDescription: f.shortDescription ?? undefined,
+    categoryId: f.categoryId ?? undefined, destinationId: f.destinationId ?? undefined,
+    placeCount: f.tourKind === "COMBINED" ? f.placeCount : undefined,
+    vehicleId: f.vehicleId ?? undefined, vehicleNights: (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? (f.vehicleNights ?? undefined) : undefined,
+    durationDays: f.durationDays ?? undefined, durationNights: f.durationNights ?? undefined, transportType: f.transportType ?? undefined,
+    images: f.images ?? undefined, primaryCurrency: f.primaryCurrency, secondaryCurrency: f.secondaryCurrency ?? undefined, discounts: f.discounts,
+    hotels, places, packages, cabins, segments, dates,
+    itineraries: f.itineraries.map((i, idx) => ({ dayNumber: i.dayNumber, title: i.title, description: i.description ?? "", order: i.order ?? idx + 1 })),
+    services: f.services.map((s) => ({ name: s.name, description: s.description ?? "", isIncluded: s.isIncluded ?? true })),
+  };
+};

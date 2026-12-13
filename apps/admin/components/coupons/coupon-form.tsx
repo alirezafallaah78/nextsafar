@@ -15,7 +15,7 @@ import { PersianDatePicker } from "@/components/ui/persian-date-picker"
 import { useToast } from "@/hooks/use-toast"
 import { useOperationLogger } from "@/hooks/use-operation-logger"
 import { createCoupon, updateCoupon, type CouponRecord, type CouponType } from "@/lib/admin-coupons"
-import { listTours, toViewModel } from "@/lib/admin-toursss"
+import { listTours, toViewModel } from "@/lib/tours-api"
 import { formatJalaliDate, parseJalaliDate } from "@/lib/jalali"
 
 type FormState = Omit<CouponRecord, "id" | "usedCount" | "createdAt">

@@ -6,7 +6,7 @@ import { Hotel, MapPin, Plane, Search, X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { navSections } from "@/config/nav"
-import { listTours, toViewModel, tourStatusMap } from "@/lib/admin-toursss"
+import { listTours, toViewModel, tourStatusMap } from "@/lib/tours-api"
 import api from "@/lib/api"
 import { cn } from "@/lib/utils"
 

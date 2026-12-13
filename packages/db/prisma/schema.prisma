@@ -309,6 +309,7 @@ enum VehicleCabinCategory {
 }
 
 model Vehicle {
+  tours            Tour[]
   id               String             @id @default(uuid())
   kind             VehicleKind
   name             String
@@ -334,6 +335,7 @@ model Vehicle {
 }
 
 model VehicleCabinType {
+  tourCabins   TourCabinCategory[]
   id           String               @id @default(uuid())
   vehicleId    String
   vehicle      Vehicle              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
@@ -379,10 +381,11 @@ model TourDestination {
 }
 
 model Tour {
+  vehicleId         String?
+  vehicleNights     Int?
+  vehicle           Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   cabinCategories   TourCabinCategory[]
   cruiseSegments    TourCruiseSegment[]
-  shipName          String?
-  cruiseNights      Int?
   places            TourPlace[]
   hotelPackages     TourHotelPackage[]
   tourKind          TourKind            @default(SINGLE)
@@ -486,6 +489,8 @@ model TourHotelPrice {
 }
 
 model TourDateHotelAdjustment {
+  segmentId  String?
+  segment    TourCruiseSegment? @relation(fields: [segmentId], references: [id], onDelete: Cascade)
   id         String             @id @default(uuid())
   tourDateId String
   tourDate   TourDate           @relation(fields: [tourDateId], references: [id], onDelete: Cascade)
@@ -502,6 +507,7 @@ model TourDateHotelAdjustment {
   @@unique([tourDateId, relationId, currency, rateType])
   @@unique([tourDateId, packageId, currency, rateType])
   @@unique([tourDateId, cabinId, currency, rateType])
+  @@unique([tourDateId, segmentId, currency, rateType])
 }
 
 model Lead {
@@ -923,6 +929,7 @@ enum TourKind {
   SINGLE
   COMBINED
   CRUISE
+  TRAIN
 }
 
 model TourPlace {
@@ -985,18 +992,22 @@ model TourHotelPackageItem {
 enum CruiseSegmentKind {
   HOTEL
   FLIGHT
+  TRAIN
+  TRANSFER
 }
 
 model TourCabinCategory {
-  id          String                    @id @default(uuid())
-  tourId      String
-  tour        Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  name        String
-  code        String?
-  priority    Int                       @default(0)
-  prices      TourCabinPrice[]
-  adjustments TourDateHotelAdjustment[]
-  createdAt   DateTime                  @default(now())
+  vehicleCabinTypeId String?
+  vehicleCabinType   VehicleCabinType?         @relation(fields: [vehicleCabinTypeId], references: [id], onDelete: SetNull)
+  id                 String                    @id @default(uuid())
+  tourId             String
+  tour               Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  name               String
+  code               String?
+  priority           Int                       @default(0)
+  prices             TourCabinPrice[]
+  adjustments        TourDateHotelAdjustment[]
+  createdAt          DateTime                  @default(now())
 
   @@index([tourId])
 }
@@ -1016,22 +1027,23 @@ model TourCabinPrice {
 }
 
 model TourCruiseSegment {
-  id              String                   @id @default(uuid())
+  adjustments     TourDateHotelAdjustment[]
+  id              String                    @id @default(uuid())
   tourId          String
-  tour            Tour                     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  tour            Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
   kind            CruiseSegmentKind
-  priority        Int                      @default(0)
+  priority        Int                       @default(0)
   label           String?
   destinationId   String?
-  destination     TourDestination?         @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  destination     TourDestination?          @relation(fields: [destinationId], references: [id], onDelete: SetNull)
   hotelId         String?
-  hotel           Hotel?                   @relation(fields: [hotelId], references: [id], onDelete: SetNull)
-  nights          Int                      @default(0)
+  hotel           Hotel?                    @relation(fields: [hotelId], references: [id], onDelete: SetNull)
+  nights          Int                       @default(0)
   originText      String?
   destinationText String?
-  roundTrip       Boolean                  @default(true)
+  roundTrip       Boolean                   @default(true)
   prices          TourCruiseSegmentPrice[]
-  createdAt       DateTime                 @default(now())
+  createdAt       DateTime                  @default(now())
 
   @@index([tourId])
 }
