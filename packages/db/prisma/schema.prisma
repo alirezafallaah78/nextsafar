@@ -281,6 +281,76 @@ enum DestKind {
   CITY
 }
 
+// ==========================================
+// FLEET CATALOG (Ships & Trains) — owned by Node Core
+// Hotels remain WordPress-sourced; NOT defined here.
+// ==========================================
+
+enum VehicleKind {
+  SHIP
+  TRAIN
+}
+
+enum VehicleCabinCategory {
+  // Ship
+  INSIDE
+  OCEANVIEW
+  BALCONY
+  SUITE
+  // Train
+  COMPARTMENT_2
+  COMPARTMENT_4
+  COMPARTMENT_6
+  SALON
+  VIP
+  SLEEPER_SUITE
+  // shared
+  OTHER
+}
+
+model Vehicle {
+  id               String             @id @default(uuid())
+  kind             VehicleKind
+  name             String
+  nameEn           String?
+  slug             String             @unique
+  operator         String?
+  stars            Int?
+  capacity         Int?
+  featuredImage    String?
+  galleryImages    Json?
+  shortDescription String?
+  fullDescription  String?
+  amenities        Json?
+  specs            Json?
+  isActive         Boolean            @default(true)
+  sortOrder        Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  cabinTypes       VehicleCabinType[]
+
+  @@index([kind, isActive])
+  @@index([name])
+}
+
+model VehicleCabinType {
+  id           String               @id @default(uuid())
+  vehicleId    String
+  vehicle      Vehicle              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  name         String
+  code         String?
+  category     VehicleCabinCategory @default(OTHER)
+  maxOccupancy Int?
+  description  String?
+  images       Json?
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([vehicleId, code])
+  @@index([vehicleId])
+}
+
 model TourCategory {
   id    String @id @default(uuid())
   name  String @unique

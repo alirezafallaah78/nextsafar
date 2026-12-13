@@ -14,8 +14,10 @@ import { AdminModule } from './admin/admin.module';
 import { UsersModule } from './users/users.module';
 import { PassengersModule } from './passengers/passengers.module';
 
+import { FleetModule } from './fleet/fleet.module';
+
 @Module({
-  imports: [
+  imports: [FleetModule, 
     ConfigModule.forRoot({
       isGlobal: true,
     }),

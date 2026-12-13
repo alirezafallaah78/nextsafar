@@ -11,6 +11,9 @@ import {
 } from '@nestjs/common';
 import { AdminToursService } from './services/admin-tours.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+
 import {
   CreateAdminTourDto,
   UpdateAdminTourDto,
@@ -20,7 +23,8 @@ import {
 } from './dto/admin-tour.dto';
 
 @Controller('admin/tours')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'super_admin')
 export class AdminToursController {
   constructor(private readonly adminToursService: AdminToursService) {}
 

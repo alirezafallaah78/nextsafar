@@ -55,3 +55,9 @@ Thumbs.db
 
 # MinIO local data
 minio-data/
+
+*.bak-*
+*.tsbuildinfo
+apps/api/vitest.config*.js
+apps/api/vitest.config*.js.map
+apps/api/vitest.config*.d.ts

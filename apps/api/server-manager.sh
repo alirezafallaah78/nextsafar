@@ -1,6 +1,6 @@
 #!/bin/bash
 
-API_DIR="/var/www/Nextsafar/apps/api"
+API_DIR="/var/www/nextsafar/apps/api"
 LOG_FILE="/tmp/nest-api.log"
 PID_FILE="/tmp/nest-api.pid"
 
