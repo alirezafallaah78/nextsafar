@@ -1,0 +1,94 @@
+/**
+ * تایپ‌های تور بر اساس خروجی بک‌اند NestJS
+ * API: GET /api/v1/tours
+ * API: GET /api/v1/tours/:slug
+ */
+
+export interface ApiTourDate {
+  id: string;
+  startDate: string; // ISO date
+  endDate: string;
+  totalCapacity: number;
+  remainingCapacity: number;
+  adultPrice: number;
+  childPrice: number;
+  infantPrice: number;
+  status: string; // ACTIVE | ...
+}
+
+export interface ApiTourService {
+  name: string;
+  description?: string | null;
+  isIncluded: boolean;
+}
+
+export interface ApiTourItinerary {
+  dayNumber: number;
+  title: string;
+  description: string;
+  order: number;
+}
+
+export interface ApiTourDestination {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface ApiTourCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface ApiTour {
+  id: string;
+  title: string;
+  slug: string;
+  description?: string | null;
+  durationDays?: number | null;
+  durationNights?: number | null;
+  transportType?: string | null;
+  images?: unknown;
+  dates?: ApiTourDate[];
+  itineraries?: ApiTourItinerary[];
+  services?: ApiTourService[];
+  destination?: ApiTourDestination | null;
+  category?: ApiTourCategory | null;
+  hotelRelations?: ApiTourHotelRelation[];
+}
+
+export interface ApiToursResponse {
+  success: boolean;
+  data: ApiTour[];
+  meta?: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+export interface ApiTourHotel {
+  id: string;
+  slug: string;
+  name: string;
+  nameEn?: string | null;
+  city?: string | null;
+  country?: string | null;
+  stars?: number | null;
+  rating?: number | null;
+  reviewsCount?: number | null;
+  featuredImage?: string | null;
+  galleryImages?: unknown;
+  shortDescription?: string | null;
+  publishStatus?: string;
+}
+
+export interface ApiTourHotelRelation {
+  id: string;
+  relationType: string;
+  priority: number;
+  notes?: string | null;
+  hotel: ApiTourHotel;
+}

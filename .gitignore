@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+!apps/*/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+/tmp/*.log
+
+# Editor directories and files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+
+# Docker volumes (داده‌های لوکال)
+apps/wordpress/db-data/
+apps/wordpress/wp-content/languages/
+/data/
+*.sql
+
+# Prisma
+packages/db/prisma/migrations/
+
+# OS
+Thumbs.db
+
+# Misc
+.turbo/
+.eslintcache
+
+# MinIO local data
+minio-data/
