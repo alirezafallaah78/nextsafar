@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 interface PanelProps {
-  title: string
+  title?: string
   description?: string
   action?: React.ReactNode
   children: React.ReactNode

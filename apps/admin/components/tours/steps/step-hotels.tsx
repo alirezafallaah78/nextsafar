@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDown, ArrowUp, BedDouble, GripVertical, MapPin, Plus, Star, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, BedDouble, Car, GripVertical, MapPin, Plane, Plus, Ship, Star, Train, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,9 +11,10 @@ import { MoneyInput } from "@/components/ui/money-input"
 import { Panel } from "@/components/dashboard/panel"
 import { faNum } from "@/lib/jalali"
 import { listDestinations, type TourDestination } from "@/lib/tour-taxonomies"
-import { currencyLabels, type TourCurrency } from "@/lib/tours-api"
+import { currencyLabels, getVehicle, type TourCurrency, type Vehicle, type VehicleDetail } from "@/lib/tours-api"
 import type { AdminHotelRecord } from "@/lib/admin-hotels"
 import { HotelPicker } from "../hotel-picker"
+import { VehiclePicker } from "../vehicle-picker"
 import {
   PLACE_NIGHTS, RATE_TYPES, activeCurrencies, currencyLabel, emptyRates, ensureCombined,
   nightsTotal, uid, type FormHotel, type FormPackage, type TourFormV2,
@@ -31,7 +32,9 @@ export function StepHotels({ data, onChange }: Props) {
 
   return data.tourKind === "COMBINED"
     ? <CombinedHotels data={ensureCombined(data)} onChange={onChange} />
-    : <SingleHotels data={data} onChange={onChange} />
+    : (data.tourKind === "CRUISE" || data.tourKind === "TRAIN")
+      ? <VehicleHotels data={data} onChange={onChange} />
+      : <SingleHotels data={data} onChange={onChange} />
 }
 
 /* ═══════════ تور تکی ═══════════ */
@@ -147,7 +150,7 @@ function CombinedHotels({ data, onChange }: Props) {
                 <Select value={p.cityId} onChange={(e) => patchPlace(p.key, { cityId: e.target.value })} disabled={!p.countryId}>
                   <option value="">— کل کشور —</option>{citiesOf(p.countryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select></div>
-              <div className="space-y-1.5"><Label className="text-xs font-bold text-muted-foreground">شب (۲ تا ۷)</Label>
+              <div className="space-y-1.5"><Label className="text-xs font-bold text-muted-foreground">شب (۱ تا ۱۴)</Label>
                 <Select value={String(p.nights)} onChange={(e) => patchPlace(p.key, { nights: Number(e.target.value) })}>
                   {PLACE_NIGHTS.map((n) => <option key={n} value={n}>{faNum(n)} شب</option>)}
                 </Select></div>
@@ -215,6 +218,172 @@ function CombinedHotels({ data, onChange }: Props) {
                 </div>
 
                 <RateRows curs={curs} prices={pk.prices} onRate={(cur, f, v) => patchPkg(pk.key, { prices: { ...pk.prices, [cur]: { ...(pk.prices[cur] ?? emptyRates()), [f]: v } } })} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </div>
+  )
+}
+
+/* ═══════════ تور کروز / قطار ═══════════ */
+function VehicleHotels({ data, onChange }: Props) {
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false)
+  const [vehicleDetail, setVehicleDetail] = useState<VehicleDetail | null>(null)
+  const [segHotelPick, setSegHotelPick] = useState<string | null>(null)
+  const curs = activeCurrencies(data)
+
+  useEffect(() => {
+    if (data.vehicleId && (!vehicleDetail || vehicleDetail.id !== data.vehicleId)) {
+      getVehicle(data.vehicleId).then(setVehicleDetail).catch(() => setVehicleDetail(null))
+    }
+  }, [data.vehicleId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onPickVehicle = (v: Vehicle) => {
+    onChange({ ...data, vehicleId: v.id, vehicle: v, vehicleNights: data.vehicleNights ?? 1 })
+    getVehicle(v.id).then((detail) => {
+      setVehicleDetail(detail)
+      const cabins = detail.cabinTypes.map((ct, i) => ({
+        key: `cabin-${i + 1}`,
+        name: ct.name,
+        code: ct.code ?? null,
+        vehicleCabinTypeId: ct.id,
+        priority: i + 1,
+        prices: Object.fromEntries(curs.map((c) => [c, emptyRates()])),
+      }))
+      onChange({ ...data, vehicleId: v.id, vehicle: v, vehicleNights: data.vehicleNights ?? 1, cabins })
+    })
+  }
+
+  const addCabin = () => {
+    const prices: Partial<Record<TourCurrency, ReturnType<typeof emptyRates>>> = {}
+    for (const c of curs) prices[c] = emptyRates()
+    onChange({ ...data, cabins: [...data.cabins, { key: uid(), name: "", code: null, priority: data.cabins.length + 1, prices }] })
+  }
+
+  const patchCabin = (key: string, p: any) => {
+    onChange({ ...data, cabins: data.cabins.map((c) => c.key === key ? { ...c, ...p } : c) })
+  }
+
+  const addSegment = (kind: "HOTEL" | "FLIGHT" | "TRAIN" | "TRANSFER") => {
+    const seg: any = {
+      key: uid(), kind, priority: data.segments.length + 1, label: null,
+      destinationId: null, destinationText: null, hotelId: null, hotel: null, nights: kind === "HOTEL" ? 1 : 0,
+      originText: null, roundTrip: true,
+      prices: (kind !== "TRANSFER") ? Object.fromEntries(curs.map((c) => [c, emptyRates()])) : undefined,
+    }
+    onChange({ ...data, segments: [...data.segments, seg] })
+  }
+
+  const patchSegment = (key: string, p: any) => {
+    onChange({ ...data, segments: data.segments.map((s) => s.key === key ? { ...s, ...p } : s) })
+  }
+
+  return (
+    <div className="space-y-6">
+      <Panel title="انتخاب وسیله نقلیه" description={data.tourKind === "CRUISE" ? "کشتی کروز را انتخاب کنید" : "قطار را انتخاب کنید"}>
+        <VehiclePicker open={vehiclePickerOpen} onClose={() => setVehiclePickerOpen(false)} onPick={onPickVehicle} excludeId={data.vehicleId} />
+        {data.vehicle ? (
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
+            {data.vehicle.featuredImage ? <img src={data.vehicle.featuredImage} alt="" className="h-16 w-24 rounded object-cover" /> : <Ship className="h-16 w-24 text-muted-foreground" />}
+            <div className="flex-1">
+              <p className="font-bold">{data.vehicle.name}</p>
+              <p className="text-sm text-muted-foreground">{data.vehicle.operator ?? ""}</p>
+            </div>
+            <Button variant="outline" onClick={() => setVehiclePickerOpen(true)}>تغییر</Button>
+          </div>
+        ) : (
+          <Button onClick={() => setVehiclePickerOpen(true)}><Plus className="ml-2 h-4 w-4" />انتخاب {data.tourKind === "CRUISE" ? "کشتی" : "قطار"}</Button>
+        )}
+        {data.vehicle && (
+          <div className="mt-3 space-y-1.5">
+            <Label>تعداد شب {data.tourKind === "CRUISE" ? "کروز" : "قطار"} *</Label>
+            <Input type="number" min={1} max={60} value={data.vehicleNights ?? 1}
+              onChange={(e) => onChange({ ...data, vehicleNights: Number(e.target.value) })} className="w-32" />
+          </div>
+        )}
+      </Panel>
+
+      {data.vehicle && (
+        <Panel title="انواع اتاق/کوپه" description="تایپ‌های کابین از کاتالوگ لود شده‌اند — نرخ‌های ۵گانه per ارز را وارد کنید"
+          action={<Button onClick={addCabin}><Plus className="ml-2 h-4 w-4" />افزودن دستی</Button>}>
+          {data.cabins.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">کابینی تعریف نشده — ابتدا وسیله را انتخاب کنید یا «افزودن دستی» را بزنید.</p>
+          ) : (
+            <div className="space-y-4">
+              {data.cabins.map((c, i) => (
+                <div key={c.key} className="rounded-lg border border-border bg-card p-4">
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
+                    <Input value={c.name} onChange={(e) => patchCabin(c.key, { name: e.target.value })} placeholder="نام کابین" className="h-8 flex-1" />
+                    {c.code && <Badge variant="secondary">{c.code}</Badge>}
+                    <Button variant="ghost" size="icon" onClick={() => onChange({ ...data, cabins: data.cabins.filter((x) => x.key !== c.key) })}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                  <RateRows curs={curs} prices={c.prices} onRate={(cur, f, v) => patchCabin(c.key, { prices: { ...c.prices, [cur]: { ...(c.prices[cur] ?? emptyRates()), [f]: v } } })} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+      )}
+
+      <Panel title="بخش‌های افزودنی (هتل/پرواز/قطار/ترانسفر)" description="هتل قبل/بعد/بین کروز، پرواز رفت‌وبرگشت، قطار دیگر، ترانسفر"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => addSegment("HOTEL")}><BedDouble className="ml-2 h-4 w-4" />هتل</Button>
+            <Button variant="outline" onClick={() => addSegment("FLIGHT")}><Plane className="ml-2 h-4 w-4" />پرواز</Button>
+            <Button variant="outline" onClick={() => addSegment("TRAIN")}><Train className="ml-2 h-4 w-4" />قطار</Button>
+            <Button variant="outline" onClick={() => addSegment("TRANSFER")}><Car className="ml-2 h-4 w-4" />ترانسفر</Button>
+          </div>
+        }>
+        <HotelPicker open={!!segHotelPick} onClose={() => setSegHotelPick(null)} title="انتخاب هتل برای بخش"
+          onPick={(h) => {
+            if (!segHotelPick) return
+            const seg = data.segments.find((s) => s.key === segHotelPick)
+            if (seg) patchSegment(seg.key, { hotelId: h.id, hotel: { id: h.id, name: h.name, city: h.city, country: h.country, stars: h.stars, featuredImage: h.featuredImage } })
+            setSegHotelPick(null)
+          }} />
+
+        {data.segments.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">بخشی تعریف نشده — از دکمه‌های بالا اضافه کنید.</p>
+        ) : (
+          <div className="space-y-4">
+            {data.segments.map((s, i) => (
+              <div key={s.key} className="rounded-lg border border-border bg-card p-4">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
+                  <Badge variant={s.kind === "HOTEL" ? "success" : s.kind === "FLIGHT" ? "info" : s.kind === "TRAIN" ? "warning" : "secondary"}>{s.kind}</Badge>
+                  <Input value={s.label ?? ""} onChange={(e) => patchSegment(s.key, { label: e.target.value })} placeholder="عنوان اختیاری" className="h-8 flex-1" />
+                  <Button variant="ghost" size="icon" onClick={() => onChange({ ...data, segments: data.segments.filter((x) => x.key !== s.key) })}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+                {s.kind === "HOTEL" ? (
+                  <div className="space-y-3">
+                    {s.hotel ? (
+                      <div className="flex items-center gap-2 rounded-md border border-border bg-muted/30 p-2">
+                        {s.hotel.featuredImage ? <img src={s.hotel.featuredImage} alt="" className="h-10 w-14 rounded object-cover" /> : <BedDouble className="h-10 w-14 text-muted-foreground" />}
+                        <div className="flex-1"><p className="text-sm font-bold">{s.hotel.name}</p><p className="text-xs text-muted-foreground">{[s.hotel.city, s.hotel.country].filter(Boolean).join("، ")}</p></div>
+                        <Button variant="ghost" size="sm" onClick={() => setSegHotelPick(s.key)}>تغییر</Button>
+                      </div>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => setSegHotelPick(s.key)}><Plus className="ml-1.5 h-3.5 w-3.5" />انتخاب هتل</Button>
+                    )}
+                    <div className="space-y-1.5">
+                      <Label>تعداد شب</Label>
+                      <Input type="number" min={1} max={30} value={s.nights} onChange={(e) => patchSegment(s.key, { nights: Number(e.target.value) })} className="w-32" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="space-y-1.5"><Label>مبدأ *</Label><Input placeholder="مثل تهران" value={s.originText ?? ""} onChange={(e) => patchSegment(s.key, { originText: e.target.value })} /></div>
+                    <div className="space-y-1.5"><Label>مقصد *</Label><Input placeholder="مثل استانبول" value={s.destinationText ?? ""} onChange={(e) => patchSegment(s.key, { destinationText: e.target.value })} /></div>
+                  </div>
+                )}
+                {s.prices && (
+                  <div className="mt-3">
+                    <RateRows curs={curs} prices={s.prices} onRate={(cur, f, v) => patchSegment(s.key, { prices: { ...s.prices, [cur]: { ...(s.prices?.[cur] ?? emptyRates()), [f]: v } } })} />
+                  </div>
+                )}
               </div>
             ))}
           </div>

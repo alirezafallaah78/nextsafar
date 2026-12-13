@@ -2,7 +2,7 @@
 API="${1:-http://localhost:3000/api/v1}"
 MOBILE="${2:?شماره ادمین مثل 0912xxxxxxx}"
 PASSW="${3:?رمز}"
-LOGIN_PATH="${LOGIN_PATH:-/auth/login}"; LOGIN_FIELD="${LOGIN_FIELD:-mobile}"
+LOGIN_PATH="${LOGIN_PATH:-/auth/login}"
 PASS=0; FAIL=0
 ok(){ echo "✅ $1"; PASS=$((PASS+1)); }
 bad(){ echo "❌ $1"; FAIL=$((FAIL+1)); }
@@ -14,10 +14,9 @@ echo "── ۱) مسیر و گارد ──"
 C=$(code "$API/admin/fleet/vehicles"); expect "بدون توکن → 401" 401 "$C"
 
 echo "── ۲) لاگین ──"
-C=$(code -X POST "$API$LOGIN_PATH" -H 'Content-Type: application/json' -d "{\"$LOGIN_FIELD\":\"$MOBILE\",\"password\":\"$PASSW\"}")
+C=$(code -X POST "$API$LOGIN_PATH" -H 'Content-Type: application/json' -d "{\"mobile\":\"$MOBILE\",\"password\":\"$PASSW\"}")
 if [ "$C" != "200" ] && [ "$C" != "201" ]; then bad "لاگین (HTTP $C)"; head -c 400 /tmp/fb; echo; exit 1; fi
-TOKEN=$(jpath data.accessToken </tmp/fb); [ -z "$TOKEN" ] && TOKEN=$(jpath data.token </tmp/fb)
-[ -z "$TOKEN" ] && TOKEN=$(jpath data.access_token </tmp/fb); [ -z "$TOKEN" ] && TOKEN=$(jpath accessToken </tmp/fb)
+TOKEN=$(jpath data.access_token </tmp/fb)
 [ -z "$TOKEN" ] && { bad "توکن پیدا نشد"; head -c 400 /tmp/fb; exit 1; }
 ok "لاگین موفق"; AUTH="Authorization: Bearer $TOKEN"
 
@@ -38,7 +37,7 @@ C=$(code "$API/admin/fleet/vehicles/$SHIP_ID" -H "$AUTH"); expect "جزئیات"
 N=$(jpath data.cabinTypes.length </tmp/fb); [ "$N" = "4" ] && ok "۴ تایپ کابین" || bad "تعداد کابین: $N"
 
 echo "── ۵) ویرایش + حفظ ID کابین (upsert) ──"
-C=$(code -X PATCH "$API/admin/fleet/vehicles/$SHIP_ID" -H "$AUTH" -H 'Content-Type: application/json' -d "{\"kind\":\"SHIP\",\"name\":\"سلستیل کریستال\",\"slug\":\"$SLUG\",\"stars\":5,\"cabinTypes\":[{\"id\":\"$CABIN1\",\"name\":\"داخلی\",\"code\":\"IA\",\"category\":\"INSIDE\",\"maxOccupancy\":4},{\"name\":\"سوئیت رویال\",\"code\":\"SR\",\"category\":\"SUITE\",\"maxOccupancy\":2}]}")
+C=$(code -X PATCH "$API/admin/fleet/vehicles/$SHIP_ID" -H "$AUTH" -H 'Content-Type: application/json' -d "{\"kind\":\"SHIP\",\"name\":\"سلستیل کریستال\",\"slug\":\"$SLUG\",\"stars\":5,\"cabinTypes\":[{\"id\":\"$CABIN1\",\"name\":\"داخلی\",\"code\":\"IA\",\"category\":\"INSIDE\",\"maxOccupancy":4},{\"name\":\"سوئیت رویال\",\"code\":\"SR\",\"category\":\"SUITE\",\"maxOccupancy\":2}]}")
 expect "ویرایش" 200 "$C"
 [ "$(jpath data.cabinTypes.0.id </tmp/fb)" = "$CABIN1" ] && ok "ID کابین حفظ شد" || bad "ID کابین عوض شد!"
 N=$(jpath data.cabinTypes.length </tmp/fb); [ "$N" = "2" ] && ok "کابین‌های حذف‌شده پاک شدند" || bad "تعداد: $N (انتظار ۲)"

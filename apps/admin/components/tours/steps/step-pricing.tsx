@@ -2,11 +2,10 @@
 
 import { Percent } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+
 import { Panel } from "@/components/dashboard/panel"
 import { faNum } from "@/lib/jalali"
 import { RATE_TYPES, activeCurrencies, currencyLabel, fromPrice, priceUnits, tourMins, type TourFormV2 } from "@/lib/tour-form"
-
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
 export function StepPricing({ data, onChange }: Props) {

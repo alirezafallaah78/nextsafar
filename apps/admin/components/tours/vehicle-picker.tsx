@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Ship, Train, Search, X, Star } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { listVehicles, type Vehicle } from "@/lib/tours-api";
+import { useEffect, useState } from "react"
+import { Ship, Train, Search, X, Star } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { listVehicles, type Vehicle } from "@/lib/tours-api"
 
 interface Props { open: boolean; onClose: () => void; onPick: (v: Vehicle) => void; excludeId?: string | null; title?: string }
 
