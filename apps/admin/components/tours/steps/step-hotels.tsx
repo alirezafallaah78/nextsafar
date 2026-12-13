@@ -17,7 +17,7 @@ import { HotelPicker } from "../hotel-picker"
 import { VehiclePicker } from "../vehicle-picker"
 import {
   PLACE_NIGHTS, RATE_TYPES, activeCurrencies, currencyLabel, emptyRates, ensureCombined,
-  nightsTotal, uid, type FormHotel, type FormPackage, type TourFormV2,
+  nightsTotal, uid, type FormCabin, type FormHotel, type FormPackage, type FormSegment, type TourFormV2,
 } from "@/lib/tour-form"
 
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
@@ -30,11 +30,9 @@ export function StepHotels({ data, onChange }: Props) {
     }
   }, [data.tourKind, data.placeCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return data.tourKind === "COMBINED"
-    ? <CombinedHotels data={ensureCombined(data)} onChange={onChange} />
-    : (data.tourKind === "CRUISE" || data.tourKind === "TRAIN")
-      ? <VehicleHotels data={data} onChange={onChange} />
-      : <SingleHotels data={data} onChange={onChange} />
+  if (data.tourKind === "COMBINED") return <CombinedHotels data={ensureCombined(data)} onChange={onChange} />
+  if (data.tourKind === "CRUISE" || data.tourKind === "TRAIN") return <VehicleHotels data={data} onChange={onChange} />
+  return <SingleHotels data={data} onChange={onChange} />
 }
 
 /* ═══════════ تور تکی ═══════════ */
@@ -267,7 +265,7 @@ function VehicleHotels({ data, onChange }: Props) {
   }
 
   const addSegment = (kind: "HOTEL" | "FLIGHT" | "TRAIN" | "TRANSFER") => {
-    const seg: any = {
+    const seg: FormSegment = {
       key: uid(), kind, priority: data.segments.length + 1, label: null,
       destinationId: null, destinationText: null, hotelId: null, hotel: null, nights: kind === "HOTEL" ? 1 : 0,
       originText: null, roundTrip: true,
