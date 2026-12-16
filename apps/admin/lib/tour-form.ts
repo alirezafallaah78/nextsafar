@@ -39,7 +39,7 @@ export const emptyTourForm = (primary: TourCurrency = "IRR"): TourFormV2 => ({
   title: "", slug: "", tourKind: "SINGLE", status: "DRAFT",
   description: null, shortDescription: null, categoryId: null, destinationId: null,
   placeCount: 2, vehicleId: null, vehicleNights: null, vehicle: null,
-  durationDays: null, durationNights: null, transportType: null, images: null,
+  durationDays: null, durationNights: null, transportType: null, images: [],
   primaryCurrency: primary, secondaryCurrency: null, discounts: {},
   hotels: [], places: [ { key: uid(), index: 1, countryId: "", cityId: "", nights: 2, label: null }, { key: uid(), index: 2, countryId: "", cityId: "", nights: 2, label: null } ],
   packages: [], cabins: [], segments: [], dates: [], itineraries: [], services: [],
@@ -180,7 +180,7 @@ export const formFromApi = (t: any): TourFormV2 => {
   const dest = t?.destination;
   const countryId = dest?.parent?.id ?? dest?.id ?? "";
   const cityId = dest?.parent ? dest.id : "";
-  return { ...vm, countryId, cityId };
+  return { ...vm, countryId, cityId, images: Array.isArray(vm.images) ? vm.images : [] };
 };
 
 

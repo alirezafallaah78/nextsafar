@@ -15,9 +15,10 @@ import { UsersModule } from './users/users.module';
 import { PassengersModule } from './passengers/passengers.module';
 
 import { FleetModule } from './fleet/fleet.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
-  imports: [FleetModule, 
+  imports: [FleetModule, MediaModule, 
     ConfigModule.forRoot({
       isGlobal: true,
     }),

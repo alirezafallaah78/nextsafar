@@ -6,10 +6,12 @@ export enum AdminDestKind { COUNTRY = 'COUNTRY', CITY = 'CITY' }
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class CreateTourCategoryDto {
+  @IsOptional() @IsString() image?: string;
   @IsString() name: string;
   @IsString() @Matches(SLUG_RE, { message: 'slug باید لاتین و kebab-case باشد' }) slug: string;
 }
 export class UpdateTourCategoryDto {
+  @IsOptional() @IsString() image?: string;
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() @Matches(SLUG_RE) slug?: string;
 }

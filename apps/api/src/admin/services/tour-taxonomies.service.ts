@@ -20,7 +20,7 @@ export class TourTaxonomiesService {
 
   async createCategory(dto: CreateTourCategoryDto) {
     await this.assertSlugFree('tourCategory', dto.slug);
-    const data = await this.prisma.tourCategory.create({ data: { name: dto.name, slug: dto.slug } });
+    const data = await this.prisma.tourCategory.create({ data: { name: dto.name, slug: dto.slug, image: dto.image ?? null } });
     return { success: true, data };
   }
 
@@ -29,7 +29,7 @@ export class TourTaxonomiesService {
     if (!existing) throw new NotFoundException('دسته‌بندی یافت نشد');
     if (dto.slug && dto.slug !== existing.slug) await this.assertSlugFree('tourCategory', dto.slug, id);
     const data = await this.prisma.tourCategory.update({
-      where: { id }, data: { name: dto.name ?? existing.name, slug: dto.slug ?? existing.slug },
+      where: { id }, data: { name: dto.name ?? existing.name, slug: dto.slug ?? existing.slug, image: dto.image ?? existing.image },
     });
     return { success: true, data };
   }

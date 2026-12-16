@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Panel } from "@/components/dashboard/panel"
 import { useToast } from "@/hooks/use-toast"
 import { faNum } from "@/lib/jalali"
+import { ImageField } from "@/components/media/media-fields"
 import { apiError } from "@/lib/tours-api"
 import {
   SLUG_RE, createCategory, createDestination, deleteCategory, deleteDestination,
@@ -30,12 +31,12 @@ export default function TourTaxonomiesPage() {
   const [destinations, setDestinations] = useState<TourDestination[]>([])
   const [loading, setLoading] = useState(true)
 
-  const [catForm, setCatForm] = useState({ name: "", slug: "" })
-  const [editCat, setEditCat] = useState<{ id: string; name: string; slug: string } | null>(null)
+  const [catForm, setCatForm] = useState({ name: "", slug: "", image: "" as string | null })
+  const [editCat, setEditCat] = useState<{ id: string; name: string; slug: string; image: string | null } | null>(null)
 
-  const [countryForm, setCountryForm] = useState({ name: "", slug: "", isDomestic: false })
-  const [cityForms, setCityForms] = useState<Record<string, { name: string; slug: string }>>({})
-  const [editDest, setEditDest] = useState<{ id: string; name: string; slug: string; isDomestic: boolean } | null>(null)
+  const [countryForm, setCountryForm] = useState({ name: "", slug: "", isDomestic: false, image: "" as string | null })
+  const [cityForms, setCityForms] = useState<Record<string, { name: string; slug: string; image: string | null }>>({})
+  const [editDest, setEditDest] = useState<{ id: string; name: string; slug: string; isDomestic: boolean; image: string | null } | null>(null)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
   const [busy, setBusy] = useState(false)
@@ -67,13 +68,13 @@ export default function TourTaxonomiesPage() {
   const addCategory = async () => {
     if (!catForm.name.trim() || !validSlug(catForm.slug)) return
     setBusy(true)
-    try { await createCategory({ name: catForm.name.trim(), slug: catForm.slug }); setCatForm({ name: "", slug: "" }); ok("دسته‌بندی ساخته شد"); load() }
+    try { await createCategory({ name: catForm.name.trim(), slug: catForm.slug, image: catForm.image || null }); setCatForm({ name: "", slug: "", image: "" }); ok("دسته‌بندی ساخته شد"); load() }
     catch (e) { fail(e) } finally { setBusy(false) }
   }
   const saveCategory = async () => {
     if (!editCat || !validSlug(editCat.slug)) return
     setBusy(true)
-    try { await updateCategory(editCat.id, { name: editCat.name, slug: editCat.slug }); setEditCat(null); ok("ذخیره شد"); load() }
+    try { await updateCategory(editCat.id, { name: editCat.name, slug: editCat.slug, image: editCat.image }); setEditCat(null); ok("ذخیره شد"); load() }
     catch (e) { fail(e) } finally { setBusy(false) }
   }
 
@@ -82,8 +83,8 @@ export default function TourTaxonomiesPage() {
     if (!countryForm.name.trim() || !validSlug(countryForm.slug)) return
     setBusy(true)
     try {
-      await createDestination({ name: countryForm.name.trim(), slug: countryForm.slug, kind: "COUNTRY", isDomestic: countryForm.isDomestic })
-      setCountryForm({ name: "", slug: "", isDomestic: false }); ok("کشور ساخته شد"); load()
+      await createDestination({ name: countryForm.name.trim(), slug: countryForm.slug, kind: "COUNTRY", isDomestic: countryForm.isDomestic, image: countryForm.image || null })
+      setCountryForm({ name: "", slug: "", isDomestic: false, image: "" }); ok("کشور ساخته شد"); load()
     } catch (e) { fail(e) } finally { setBusy(false) }
   }
   const addCity = async (countryId: string) => {
@@ -91,15 +92,15 @@ export default function TourTaxonomiesPage() {
     if (!f?.name.trim() || !validSlug(f.slug)) return
     setBusy(true)
     try {
-      await createDestination({ name: f.name.trim(), slug: f.slug, kind: "CITY", parentId: countryId })
-      setCityForms((s) => ({ ...s, [countryId]: { name: "", slug: "" } }))
+      await createDestination({ name: f.name.trim(), slug: f.slug, kind: "CITY", parentId: countryId, image: f.image || null })
+      setCityForms((s) => ({ ...s, [countryId]: { name: "", slug: "", image: "" } }))
       setExpanded((s) => new Set(s).add(countryId)); ok("شهر اضافه شد"); load()
     } catch (e) { fail(e) } finally { setBusy(false) }
   }
   const saveDest = async () => {
     if (!editDest || !validSlug(editDest.slug)) return
     setBusy(true)
-    try { await updateDestination(editDest.id, { name: editDest.name, slug: editDest.slug, isDomestic: editDest.isDomestic }); setEditDest(null); ok("ذخیره شد"); load() }
+    try { await updateDestination(editDest.id, { name: editDest.name, slug: editDest.slug, isDomestic: editDest.isDomestic, image: editDest.image }); setEditDest(null); ok("ذخیره شد"); load() }
     catch (e) { fail(e) } finally { setBusy(false) }
   }
 
@@ -142,6 +143,7 @@ export default function TourTaxonomiesPage() {
             <Plus className="ml-2 h-4 w-4" />افزودن
           </Button>
         </div>
+        <div className="mb-4"><ImageField label="عکس دسته‌بندی" value={catForm.image} onChange={(v) => setCatForm((s) => ({ ...s, image: v }))} /></div>
 
         {categories.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">هنوز دسته‌بندی‌ای ساخته نشده.</p>
@@ -153,19 +155,20 @@ export default function TourTaxonomiesPage() {
                   <div className="flex flex-1 flex-wrap items-center gap-2">
                     <Input className="w-40" value={editCat.name} onChange={(e) => setEditCat({ ...editCat, name: e.target.value })} />
                     <Input className="w-40" dir="ltr" value={editCat.slug} onChange={(e) => setEditCat({ ...editCat, slug: e.target.value.trim() })} />
+                    <ImageField value={editCat.image} onChange={(v) => setEditCat({ ...editCat, image: v })} />
                     <Button size="sm" onClick={saveCategory} disabled={busy} className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark">ذخیره</Button>
                     <Button size="sm" variant="ghost" onClick={() => setEditCat(null)}><X className="h-4 w-4" /></Button>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
-                      <Tag className="h-4 w-4 text-primary" />
+                      {c.image ? <img src={c.image} alt="" className="h-8 w-8 rounded object-cover" /> : <Tag className="h-4 w-4 text-primary" />}
                       <span className="text-sm font-bold text-foreground">{c.name}</span>
                       <span className="font-mono text-xs text-muted-foreground" dir="ltr">{c.slug}</span>
                       <Badge variant="secondary">{faNum(c._count?.tours ?? 0)} تور</Badge>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditCat({ id: c.id, name: c.name, slug: c.slug })}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditCat({ id: c.id, name: c.name, slug: c.slug, image: c.image ?? null })}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => setDeleteTarget({ kind: "category", id: c.id, name: c.name })}><Trash2 className="h-4 w-4" /></Button>
                     </div>
@@ -196,6 +199,7 @@ export default function TourTaxonomiesPage() {
             <Plus className="ml-2 h-4 w-4" />افزودن کشور
           </Button>
         </div>
+        <div className="mb-4"><ImageField label="عکس کشور" value={countryForm.image} onChange={(v) => setCountryForm((s) => ({ ...s, image: v }))} /></div>
 
         {countries.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">هنوز کشوری ساخته نشده.</p>
@@ -204,7 +208,7 @@ export default function TourTaxonomiesPage() {
             {countries.map((country) => {
               const cities = citiesOf(country.id)
               const open = expanded.has(country.id)
-              const cf = cityForms[country.id] ?? { name: "", slug: "" }
+              const cf = cityForms[country.id] ?? { name: "", slug: "", image: "" }
               return (
                 <div key={country.id} className="rounded-lg border border-border bg-card">
                   <div className="flex items-center justify-between gap-3 p-3">
@@ -215,6 +219,7 @@ export default function TourTaxonomiesPage() {
                         <label className="flex items-center gap-1.5 text-xs font-bold">
                           <input type="checkbox" checked={editDest.isDomestic} onChange={(e) => setEditDest({ ...editDest, isDomestic: e.target.checked })} />داخلی
                         </label>
+                        <ImageField value={editDest.image} onChange={(v) => setEditDest({ ...editDest, image: v })} />
                         <Button size="sm" onClick={saveDest} disabled={busy} className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark">ذخیره</Button>
                         <Button size="sm" variant="ghost" onClick={() => setEditDest(null)}><X className="h-4 w-4" /></Button>
                       </div>
@@ -230,7 +235,7 @@ export default function TourTaxonomiesPage() {
                           <Badge variant="outline">{faNum(country._count?.tours ?? 0)} تور مستقیم</Badge>
                         </button>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditDest({ id: country.id, name: country.name, slug: country.slug, isDomestic: country.isDomestic })}><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditDest({ id: country.id, name: country.name, slug: country.slug, isDomestic: country.isDomestic, image: country.image ?? null })}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => setDeleteTarget({ kind: "destination", id: country.id, name: country.name })}><Trash2 className="h-4 w-4" /></Button>
                         </div>
@@ -248,6 +253,7 @@ export default function TourTaxonomiesPage() {
                                 <div className="flex flex-1 flex-wrap items-center gap-2">
                                   <Input className="w-36" value={editDest.name} onChange={(e) => setEditDest({ ...editDest, name: e.target.value })} />
                                   <Input className="w-36" dir="ltr" value={editDest.slug} onChange={(e) => setEditDest({ ...editDest, slug: e.target.value.trim() })} />
+                                  <ImageField value={editDest.image} onChange={(v) => setEditDest({ ...editDest, image: v })} />
                                   <Button size="sm" onClick={saveDest} disabled={busy} className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark">ذخیره</Button>
                                   <Button size="sm" variant="ghost" onClick={() => setEditDest(null)}><X className="h-4 w-4" /></Button>
                                 </div>
@@ -260,7 +266,7 @@ export default function TourTaxonomiesPage() {
                                     <Badge variant="secondary">{faNum(city._count?.tours ?? 0)} تور</Badge>
                                   </div>
                                   <div className="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditDest({ id: city.id, name: city.name, slug: city.slug, isDomestic: city.isDomestic })}><Pencil className="h-3.5 w-3.5" /></Button>
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditDest({ id: city.id, name: city.name, slug: city.slug, isDomestic: city.isDomestic, image: city.image ?? null })}><Pencil className="h-3.5 w-3.5" /></Button>
                                     <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
                                       onClick={() => setDeleteTarget({ kind: "destination", id: city.id, name: city.name })}><Trash2 className="h-3.5 w-3.5" /></Button>
                                   </div>
@@ -279,6 +285,7 @@ export default function TourTaxonomiesPage() {
                           <Plus className="ml-1.5 h-3.5 w-3.5" />افزودن شهر
                         </Button>
                       </div>
+                      <div className="mt-2"><ImageField label="عکس شهر" value={cf.image} onChange={(v) => setCityForms((s) => ({ ...s, [country.id]: { ...cf, image: v } }))} /></div>
                     </div>
                   )}
                 </div>

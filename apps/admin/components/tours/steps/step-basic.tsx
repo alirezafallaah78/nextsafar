@@ -11,6 +11,7 @@ import { listCategories, listDestinations, type TourCategory, type TourDestinati
 import { CURRENCIES, PLACE_COUNTS, STATUS_OPTIONS, TOUR_KINDS, TRANSPORT_TYPES, latinSlug, type TourFormV2 } from "@/lib/tour-form"
 import type { TourCurrency } from "@/lib/tours-api"
 import { apiError } from "@/lib/tours-api"
+import { GalleryField } from "@/components/media/media-fields"
 
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
@@ -127,6 +128,10 @@ export function StepBasic({ data, onChange }: Props) {
               className="w-full rounded-md border border-input bg-background p-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30" />
           </div>
         </div>
+      </Panel>
+
+      <Panel title="تصاویر تور" description="کاور + گالری — اولین تصویر کاور است و در فرانت نمایش داده می‌شود">
+        <GalleryField value={data.images as string[]} onChange={(v) => set({ images: v })} />
       </Panel>
 
       <Panel title="ارز تور" description="ارز اصلی الزامی است؛ در صورت نیاز ارز دوم را فعال کنید (نرخ‌ها دو ردیفی می‌شوند)">

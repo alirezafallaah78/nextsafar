@@ -39,6 +39,7 @@ export interface ApiTourCategory {
   id: string;
   name: string;
   slug: string;
+  image?: string | null;
 }
 
 export interface ApiTour {

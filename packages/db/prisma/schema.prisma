@@ -368,6 +368,7 @@ model TourCategory {
   id    String @id @default(uuid())
   name  String @unique
   slug  String @unique
+  image String?
   tours Tour[]
 }
 

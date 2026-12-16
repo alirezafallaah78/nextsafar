@@ -28,12 +28,14 @@ export default function ToursList({ tours }: Props) {
   const [cat, setCat] = useState<string>("all");
 
   const categories = useMemo(() => {
-    const m = new Map<string, number>();
+    const m = new Map<string, { count: number; image?: string | null }>();
     tours.forEach((t) => {
       const name = t.category?.name;
-      if (name) m.set(name, (m.get(name) || 0) + 1);
+      if (!name) return;
+      const cur = m.get(name) ?? { count: 0, image: t.category?.image };
+      m.set(name, { count: cur.count + 1, image: cur.image ?? t.category?.image });
     });
-    return Array.from(m, ([name, count]) => ({ name, count }));
+    return Array.from(m, ([name, v]) => ({ name, count: v.count, image: v.image }));
   }, [tours]);
 
   const filtered = useMemo(() => {
@@ -68,6 +70,7 @@ export default function ToursList({ tours }: Props) {
           </button>
           {categories.map((c) => (
             <button key={c.name} onClick={() => setCat(c.name)} className={chip(cat === c.name)}>
+              {c.image && <Image src={c.image} alt="" width={16} height={16} className="rounded-full object-cover" />}
               {c.name}
               <span className={`px-1.5 rounded-md text-[10px] font-black ${cat === c.name ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
                 {faDigits(c.count)}
