@@ -60,6 +60,14 @@ export class FleetService {
     if (!allowed.has(category)) throw new BadRequestException(`دسته «${category}» برای ${kind === 'SHIP' ? 'کشتی' : 'قطار'} مجاز نیست`);
   }
 
+  private codeFor(category: VehicleCabinCategory, kind: VehicleKind): string {
+    const map: Record<string, string> = {
+      INSIDE: "INS", OCEANVIEW: "OCV", BALCONY: "BAL", SUITE: "SUIT", OTHER: "OTH",
+      COMPARTMENT_2: "C2", COMPARTMENT_4: "C4", COMPARTMENT_6: "C6", SALON: "SAL", VIP: "VIP", SLEEPER_SUITE: "SLP",
+    };
+    return map[category] ?? "OTH";
+  }
+
   async listCabins(vehicleId: string) {
     await this.getVehicleOrThrow(vehicleId);
     const data = await this.prisma.vehicleCabinType.findMany({ where: { vehicleId }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
@@ -71,7 +79,7 @@ export class FleetService {
     this.assertCategory(v.kind, category);
     if (!dto.name?.trim()) throw new BadRequestException('نام تایپ کابین الزامی است');
     const data = await this.prisma.vehicleCabinType.create({ data: {
-      vehicleId, name: dto.name.trim(), code: dto.code?.trim() || null, category,
+      vehicleId, name: dto.name.trim(), code: dto.code?.trim() || this.codeFor(category, v.kind), category,
       maxOccupancy: dto.maxOccupancy ?? null, description: dto.description ?? null,
       images: dto.images ?? Prisma.JsonNull, sortOrder: dto.sortOrder ?? 0,
     } });
@@ -83,7 +91,7 @@ export class FleetService {
     const category = (dto.category ?? c.category) as VehicleCabinCategory;
     this.assertCategory(c.vehicle.kind, category);
     const data = await this.prisma.vehicleCabinType.update({ where: { id: cabinId }, data: {
-      name: dto.name?.trim() || c.name, code: dto.code?.trim() || null, category,
+      name: dto.name?.trim() || c.name, code: dto.code?.trim() || this.codeFor(category, c.vehicle.kind), category,
       maxOccupancy: dto.maxOccupancy ?? c.maxOccupancy, description: dto.description ?? c.description,
       images: dto.images ?? c.images, sortOrder: dto.sortOrder ?? c.sortOrder,
     } });
