@@ -22,7 +22,7 @@ export interface FormCabin { key: string; name: string; code?: string | null; ve
 export interface FormSegment { key: string; kind: SegmentKind; priority?: number; label?: string | null; destinationId?: string | null; destinationText?: string | null; hotelId?: string | null; hotel?: any; nights: number; originText?: string | null; roundTrip: boolean; prices?: Partial<Record<TourCurrency, Rates>> }
 export interface FormDate { key: string; id?: string; startDate: string; endDate: string; totalCapacity: number; remainingCapacity: number; status: string; adjustments: any[] }
 export interface FormItinerary { key: string; dayNumber: number; title: string; description: string; order?: number }
-export interface FormService { key?: string; id?: string; name: string; description: string; isIncluded: boolean }
+export interface FormService { key?: string; id?: string; name: string; description: string; isIncluded: boolean; airline?: string }
 
 export interface TourFormV2 {
   id?: string; title: string; slug: string; tourKind: TourKind; status?: string;
@@ -125,7 +125,7 @@ export const buildPayload = (f: TourFormV2) => {
     images: f.images ?? undefined, primaryCurrency: f.primaryCurrency, secondaryCurrency: f.secondaryCurrency ?? undefined, discounts: f.discounts,
     hotels, places, packages, cabins, segments, dates,
     itineraries: f.itineraries.map((i, idx) => ({ dayNumber: i.dayNumber, title: i.title, description: i.description ?? "", order: i.order ?? idx + 1 })),
-    services: f.services.map((s) => ({ name: s.name, description: s.description ?? "", isIncluded: s.isIncluded ?? true })),
+    services: f.services.map((s) => ({ name: s.name, description: [s.description, s.airline ? `ایرلاین: ${s.airline}` : ""].filter(Boolean).join(" — "), isIncluded: s.isIncluded ?? true })),
   };
 };
 

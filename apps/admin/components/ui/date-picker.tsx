@@ -1,288 +1,221 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react"
 import { createPortal } from "react-dom"
-import { Calendar } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Calendar, Repeat } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { jalaliMonths } from "@/lib/jalali"
 
 interface DatePickerProps {
+  /** مقدار canonical همیشه ISO میلادی "YYYY-MM-DD" است ("" = خالی) */
   value: string
   onChange: (value: string) => void
   placeholder?: string
   disabled?: boolean
   className?: string
+  /** حداقل تاریخ مجاز (ISO) — روزهای قبل از آن غیرفعال می‌شوند */
+  minDate?: string
+  defaultCalendar?: "jalali" | "gregorian"
 }
 
-// تبدیل تاریخ میلادی به شمسی
+const gregorianMonths = ["ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"]
+const weekDays = ["ش","ی","د","س","چ","پ","ج"]
+const pad2 = (n: number) => String(n).padStart(2, "0")
+const isoFromGreg = (y: number, m: number, d: number) => `${y}-${pad2(m)}-${pad2(d)}`
+
 function gregorianToJalali(gy: number, gm: number, gd: number): [number, number, number] {
-  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-  let gy2 = gm > 2 ? gy + 1 : gy
-  let days = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) + gd + g_d_m[gm - 1]
-  let jy = -1595 + 33 * Math.floor(days / 12053)
-  days %= 12053
-  jy += 4 * Math.floor(days / 1461)
-  days %= 1461
-  if (days > 365) {
-    jy += Math.floor((days - 1) / 365)
-    days = (days - 1) % 365
-  }
-  let jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30)
-  let jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30)
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334]
+  const gy2 = gm > 2 ? gy + 1 : gy
+  let days = 355666 + 365*gy + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) + gd + g_d_m[gm-1]
+  let jy = -1595 + 33*Math.floor(days/12053); days %= 12053
+  jy += 4*Math.floor(days/1461); days %= 1461
+  if (days > 365) { jy += Math.floor((days-1)/365); days = (days-1)%365 }
+  const jm = days < 186 ? 1 + Math.floor(days/31) : 7 + Math.floor((days-186)/30)
+  const jd = 1 + (days < 186 ? days%31 : (days-186)%30)
   return [jy, jm, jd]
 }
-
-// تبدیل تاریخ شمسی به میلادی
 function jalaliToGregorian(jy: number, jm: number, jd: number): [number, number, number] {
   jy += 1595
-  let days = -355668 + 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + jd + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186)
-  let gy = 400 * Math.floor(days / 146097)
-  days %= 146097
-  if (days > 36524) {
-    gy += 100 * Math.floor(--days / 36524)
-    days %= 36524
-    if (days >= 365) days++
-  }
-  gy += 4 * Math.floor(days / 1461)
-  days %= 1461
-  if (days > 365) {
-    gy += Math.floor((days - 1) / 365)
-    days = (days - 1) % 365
-  }
+  let days = -355668 + 365*jy + Math.floor(jy/33)*8 + Math.floor(((jy%33)+3)/4) + jd + (jm<7 ? (jm-1)*31 : (jm-7)*30+186)
+  let gy = 400*Math.floor(days/146097); days %= 146097
+  if (days > 36524) { gy += 100*Math.floor(--days/36524); days %= 36524; if (days >= 365) days++ }
+  gy += 4*Math.floor(days/1461); days %= 1461
+  if (days > 365) { gy += Math.floor((days-1)/365); days = (days-1)%365 }
   let gd = days + 1
-  const sal_a = [0, 31, (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  const sal_a = [0,31,(gy%4===0 && gy%100!==0)||gy%400===0?29:28,31,30,31,30,31,31,30,31,30,31]
   let gm = 0
   for (gm = 0; gm < 13 && gd > sal_a[gm]; gm++) gd -= sal_a[gm]
   return [gy, gm, gd]
 }
+const toEnglishDigits = (s: string) => s.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d).toString()).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d).toString())
+const toPersianDigits = (s: string) => s.replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[parseInt(d)])
+const isValidJalali = (y: number, m: number, d: number) => y>=1 && y<=3000 && m>=1 && m<=12 && d>=1 && d <= (m<=6?31:m<=11?30:(y%4===3?30:29))
 
-// تبدیل اعداد فارسی/عربی به انگلیسی
-function toEnglishDigits(str: string): string {
-  return str.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d).toString())
-            .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d).toString())
+function parseIso(value: string): { y: number; m: number; d: number } | null {
+  if (!value) return null
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!m) return null
+  const y = +m[1], mo = +m[2], d = +m[3]
+  const dt = new Date(y, mo-1, d)
+  if (dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==d) return null
+  return { y, m: mo, d }
 }
+const todayIso = () => { const n = new Date(); return isoFromGreg(n.getFullYear(), n.getMonth()+1, n.getDate()) }
 
-// تبدیل اعداد انگلیسی به فارسی
-function toPersianDigits(str: string): string {
-  return str.replace(/[0-9]/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[parseInt(d)])
-}
-
-// اعتبارسنجی تاریخ شمسی
-function isValidJalaliDate(jy: number, jm: number, jd: number): boolean {
-  if (jy < 1 || jy > 3000) return false
-  if (jm < 1 || jm > 12) return false
-  if (jd < 1) return false
-  
-  const daysInMonth = jm <= 6 ? 31 : jm <= 11 ? 30 : (jy % 4 === 3 ? 30 : 29)
-  return jd <= daysInMonth
-}
-
-export function DatePicker({ value, onChange, placeholder = "۱۴۰۵/۰۱/۰۱", disabled, className }: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder = "انتخاب تاریخ", disabled, className, minDate, defaultCalendar = "jalali" }: DatePickerProps) {
+  const [mode, setMode] = useState<"jalali"|"gregorian">(defaultCalendar)
   const [open, setOpen] = useState(false)
-  const [inputValue, setInputValue] = useState(value)
-  const [viewDate, setViewDate] = useState(() => {
-    if (value) {
-      const parts = toEnglishDigits(value).split("/")
-      if (parts.length === 3) {
-        const [y, m, d] = parts.map(Number)
-        if (isValidJalaliDate(y, m, d)) {
-          return { year: y, month: m, day: d }
-        }
-      }
-    }
-    const [jy, jm, jd] = gregorianToJalali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate())
-    return { year: jy, month: jm, day: jd }
-  })
-  const [position, setPosition] = useState({ top: 0, left: 0 })
+  const [inputValue, setInputValue] = useState("")
+  const [view, setView] = useState<{ year: number; month: number }>({ year: 1405, month: 1 })
+  const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 })
   const inputRef = useRef<HTMLInputElement>(null)
   const calendarRef = useRef<HTMLDivElement>(null)
+  const CAL_W = 288, CAL_H = 340
 
-  // محاسبه موقعیت تقویم
-  useEffect(() => {
-    if (open && inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect()
-      setPosition({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX
-      })
+  const displayFromIso = useCallback((iso: string, m: "jalali"|"gregorian") => {
+    const p = parseIso(iso); if (!p) return ""
+    if (m === "gregorian") return iso
+    const [jy, jm, jd] = gregorianToJalali(p.y, p.m, p.d)
+    return toPersianDigits(`${jy}/${pad2(jm)}/${pad2(jd)}`)
+  }, [])
+
+  const syncFromValue = useCallback((iso: string, m: "jalali"|"gregorian") => {
+    setInputValue(displayFromIso(iso, m))
+    const p = parseIso(iso)
+    if (p) {
+      if (m === "gregorian") setView({ year: p.y, month: p.m })
+      else { const [jy, jm] = gregorianToJalali(p.y, p.m, p.d); setView({ year: jy, month: jm }) }
+    } else {
+      const t = parseIso(todayIso())!
+      if (m === "gregorian") setView({ year: t.y, month: t.m })
+      else { const [jy, jm] = gregorianToJalali(t.y, t.m, t.d); setView({ year: jy, month: jm }) }
     }
-  }, [open])
+  }, [displayFromIso])
 
-  // بستن تقویم با کلیک بیرون
+  useEffect(() => { syncFromValue(value, mode) }, [value, mode, syncFromValue])
+
+  // موقعیت‌دهی صحیح برای fixed (بدون scrollY) + به‌روزرسانی هنگام scroll/resize
+  const updatePosition = useCallback(() => {
+    const el = inputRef.current; if (!el) return
+    const r = el.getBoundingClientRect()
+    let top = r.bottom + 4
+    if (top + CAL_H > window.innerHeight - 8) top = Math.max(8, r.top - CAL_H - 4)
+    let left = r.left
+    left = Math.min(Math.max(8, left), window.innerWidth - CAL_W - 8)
+    setPos({ top, left })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    updatePosition()
+    window.addEventListener("scroll", updatePosition, true)
+    window.addEventListener("resize", updatePosition)
+    return () => { window.removeEventListener("scroll", updatePosition, true); window.removeEventListener("resize", updatePosition) }
+  }, [open, updatePosition])
+
   useEffect(() => {
     if (!open) return
-    
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        inputRef.current &&
-        !inputRef.current.contains(e.target as Node) &&
-        calendarRef.current &&
-        !calendarRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false)
-      }
+    const onDown = (e: MouseEvent) => {
+      if (inputRef.current?.contains(e.target as Node) || calendarRef.current?.contains(e.target as Node)) return
+      setOpen(false)
     }
-
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    document.addEventListener("mousedown", onDown)
+    return () => document.removeEventListener("mousedown", onDown)
   }, [open])
 
-  useEffect(() => {
-    setInputValue(value)
-    if (value) {
-      const parts = toEnglishDigits(value).split("/")
-      if (parts.length === 3) {
-        const [y, m, d] = parts.map(Number)
-        if (isValidJalaliDate(y, m, d)) {
-          setViewDate({ year: y, month: m, day: d })
+  const isDisabledDay = (iso: string) => !!minDate && iso < minDate
+
+  const selectIso = (iso: string) => {
+    if (isDisabledDay(iso)) return
+    onChange(iso)
+    setInputValue(displayFromIso(iso, mode))
+    setOpen(false)
+  }
+
+  const dayIso = (day: number) => {
+    if (mode === "gregorian") return isoFromGreg(view.year, view.month, day)
+    const [gy, gm, gd] = jalaliToGregorian(view.year, view.month, day)
+    return isoFromGreg(gy, gm, gd)
+  }
+
+  const daysInMonth = mode === "gregorian"
+    ? new Date(view.year, view.month, 0).getDate()
+    : (view.month <= 6 ? 31 : view.month <= 11 ? 30 : (view.year % 4 === 3 ? 30 : 29))
+
+  const startOffset = (() => {
+    const dow = mode === "gregorian"
+      ? new Date(view.year, view.month - 1, 1).getDay()
+      : (() => { const [gy, gm, gd] = jalaliToGregorian(view.year, view.month, 1); return new Date(gy, gm-1, gd).getDay() })()
+    return (dow + 1) % 7 // هفته از شنبه
+  })()
+
+  const prevMonth = () => setView(v => v.month === 1 ? { year: v.year-1, month: 12 } : { ...v, month: v.month-1 })
+  const nextMonth = () => setView(v => v.month === 12 ? { year: v.year+1, month: 1 } : { ...v, month: v.month+1 })
+  const toggleMode = () => setMode(m => m === "jalali" ? "gregorian" : "jalali")
+
+  const tIso = todayIso()
+  const selectedIso = parseIso(value) ? value : ""
+  const title = mode === "jalali"
+    ? `${jalaliMonths[view.month-1]} ${toPersianDigits(String(view.year))}`
+    : `${gregorianMonths[view.month-1]} ${view.year}`
+
+  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value
+    setInputValue(raw)
+    const clean = toEnglishDigits(raw).trim()
+    if (mode === "gregorian") {
+      const p = parseIso(clean)
+      if (p && !isDisabledDay(clean)) onChange(clean)
+    } else {
+      const parts = clean.split("/")
+      if (parts.length === 3 && parts.every(x => x.length > 0)) {
+        const [jy, jm, jd] = parts.map(Number)
+        if (isValidJalali(jy, jm, jd)) {
+          const [gy, gm, gd] = jalaliToGregorian(jy, jm, jd)
+          const iso = isoFromGreg(gy, gm, gd)
+          if (!isDisabledDay(iso)) onChange(iso)
         }
       }
     }
-  }, [value])
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value
-    setInputValue(val)
-    const cleaned = toEnglishDigits(val).replace(/[^\d/]/g, "")
-    const parts = cleaned.split("/")
-    if (parts.length === 3 && parts.every((p) => p.length > 0)) {
-      const [y, m, d] = parts.map(Number)
-      if (isValidJalaliDate(y, m, d)) {
-        const formatted = `${toPersianDigits(y.toString())}/${toPersianDigits(m.toString().padStart(2, "0"))}/${toPersianDigits(d.toString().padStart(2, "0"))}`
-        onChange(formatted)
-      }
-    }
   }
 
-  const prevMonth = () => {
-    setViewDate((prev) => {
-      if (prev.month === 1) return { year: prev.year - 1, month: 12, day: prev.day }
-      return { ...prev, month: prev.month - 1 }
-    })
-  }
-
-  const nextMonth = () => {
-    setViewDate((prev) => {
-      if (prev.month === 12) return { year: prev.year + 1, month: 1, day: prev.day }
-      return { ...prev, month: prev.month + 1 }
-    })
-  }
-
-  const selectDay = (day: number) => {
-    const newView = { ...viewDate, day }
-    setViewDate(newView)
-    const formatted = `${toPersianDigits(newView.year.toString())}/${toPersianDigits(newView.month.toString().padStart(2, "0"))}/${toPersianDigits(day.toString().padStart(2, "0"))}`
-    onChange(formatted)
-    setInputValue(formatted)
-    setOpen(false)
-  }
-
-  const goToToday = () => {
-    const [jy, jm, jd] = gregorianToJalali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate())
-    const newView = { year: jy, month: jm, day: jd }
-    setViewDate(newView)
-    const formatted = `${toPersianDigits(jy.toString())}/${toPersianDigits(jm.toString().padStart(2, "0"))}/${toPersianDigits(jd.toString().padStart(2, "0"))}`
-    onChange(formatted)
-    setInputValue(formatted)
-    setOpen(false)
-  }
-
-  // محاسبه روزهای ماه
-  const daysInMonth = viewDate.month <= 6 ? 31 : viewDate.month <= 11 ? 30 : (viewDate.year % 4 === 3 ? 30 : 29)
-  
-  // محاسبه روز هفته اولین روز ماه
-  const [gy, gm, gd] = jalaliToGregorian(viewDate.year, viewDate.month, 1)
-  const firstDayOfWeek = new Date(gy, gm - 1, gd).getDay() // 0=Sunday
-  
-  // تبدیل به شنبه شروع (شنبه = 6 در JS، اما ما شنبه را 0 می‌خواهیم)
-  const startOffset = (firstDayOfWeek + 1) % 7
-
-  // روزهای ماه
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1)
-
-  // تاریخ امروز
-  const [todayY, todayM, todayD] = gregorianToJalali(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate())
-
-  // تاریخ انتخاب‌شده
-  let selectedY = 0, selectedM = 0, selectedD = 0
-  if (value) {
-    const parts = toEnglishDigits(value).split("/")
-    if (parts.length === 3) {
-      selectedY = Number(parts[0])
-      selectedM = Number(parts[1])
-      selectedD = Number(parts[2])
-    }
-  }
-
-  const weekDays = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
-
-  // تقویم Portal
   const calendar = open && createPortal(
-    <div
-      ref={calendarRef}
-      className="fixed z-[9999] w-[280px] rounded-lg border border-border bg-card shadow-xl p-3"
-      style={{
-        top: `${position.top}px`,
-        left: `${position.left}px`
-      }}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <Button variant="ghost" size="sm" onClick={prevMonth} className="h-7 w-7 p-0">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        </Button>
-        <div className="text-sm font-bold">
-          {jalaliMonths[viewDate.month - 1]} {toPersianDigits(viewDate.year.toString())}
-        </div>
-        <Button variant="ghost" size="sm" onClick={nextMonth} className="h-7 w-7 p-0">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </Button>
+    <div ref={calendarRef} dir="rtl" className="fixed z-[9999] rounded-lg border border-border bg-card shadow-xl p-3"
+      style={{ top: pos.top, left: pos.left, width: CAL_W }}>
+      <div className="flex items-center justify-between mb-2 gap-1">
+        <button type="button" onClick={prevMonth} className="h-7 w-7 rounded-md hover:bg-accent flex items-center justify-center" aria-label="ماه قبل">‹</button>
+        <div className="text-sm font-bold text-foreground flex-1 text-center">{title}</div>
+        <button type="button" onClick={nextMonth} className="h-7 w-7 rounded-md hover:bg-accent flex items-center justify-center" aria-label="ماه بعد">›</button>
+        <button type="button" onClick={toggleMode} title="تغییر تقویم"
+          className="h-7 px-2 rounded-md border border-primary/30 bg-primary/5 text-[11px] font-bold text-primary hover:bg-primary/10 flex items-center gap-1">
+          <Repeat className="h-3 w-3" />{mode === "jalali" ? "میلادی" : "شمسی"}
+        </button>
       </div>
-
-      <div className="grid grid-cols-7 gap-1 mb-2">
-        {weekDays.map((d) => (
-          <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">
-            {d}
-          </div>
-        ))}
+      <div className="grid grid-cols-7 gap-1 mb-1">
+        {weekDays.map(d => <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>)}
       </div>
-
       <div className="grid grid-cols-7 gap-1">
-        {Array.from({ length: startOffset }, (_, i) => (
-          <div key={`empty-${i}`} className="aspect-square" />
-        ))}
-        {days.map((day) => {
-          const isToday = viewDate.year === todayY && viewDate.month === todayM && day === todayD
-          const isSelected = viewDate.year === selectedY && viewDate.month === selectedM && day === selectedD
-
+        {Array.from({ length: startOffset }, (_, i) => <div key={`e${i}`} className="aspect-square" />)}
+        {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+          const iso = dayIso(day)
+          const dis = isDisabledDay(iso)
+          const isSel = iso === selectedIso
+          const isToday = iso === tIso
           return (
-            <button
-              key={day}
-              onClick={() => selectDay(day)}
-              className={`
-                aspect-square rounded-md text-sm font-medium transition-colors
-                ${isSelected ? "bg-primary text-primary-foreground" : ""}
-                ${!isSelected && isToday ? "bg-primary/10 text-primary" : ""}
-                ${!isSelected && !isToday ? "hover:bg-accent" : ""}
-              `}
-            >
-              {toPersianDigits(day.toString())}
+            <button key={day} type="button" disabled={dis} onClick={() => selectIso(iso)}
+              className={cn("aspect-square rounded-md text-sm font-medium transition-colors",
+                isSel ? "bg-primary text-primary-foreground" : !dis && isToday ? "bg-primary/10 text-primary" : "",
+                dis ? "text-muted-foreground/30 cursor-not-allowed" : !isSel ? "hover:bg-accent text-foreground" : "")}>
+              {mode === "jalali" ? toPersianDigits(String(day)) : day}
             </button>
           )
         })}
       </div>
-
       <div className="mt-3 pt-3 border-t border-border flex gap-2">
-        <Button variant="outline" size="sm" className="flex-1" onClick={goToToday}>
-          امروز
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          بستن
-        </Button>
+        <button type="button" disabled={isDisabledDay(tIso)} onClick={() => selectIso(tIso)}
+          className="flex-1 h-8 rounded-md border border-border text-xs font-bold hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed">امروز</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-8 px-3 rounded-md text-xs text-muted-foreground hover:bg-accent">بستن</button>
       </div>
     </div>,
     document.body
@@ -290,21 +223,19 @@ export function DatePicker({ value, onChange, placeholder = "۱۴۰۵/۰۱/۰۱"
 
   return (
     <div className="relative">
-      <div className="relative">
-        <Input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          onClick={() => !disabled && setOpen(!open)}
-          onFocus={() => !disabled && setOpen(true)}
-          placeholder={placeholder}
-          disabled={disabled}
-          className={`${className} pr-10 cursor-pointer`}
-          dir="ltr"
-        />
-        <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-      </div>
+      <Input
+        ref={inputRef}
+        type="text"
+        value={inputValue}
+        onChange={handleInput}
+        onClick={() => !disabled && setOpen(o => !o)}
+        onFocus={() => !disabled && setOpen(true)}
+        placeholder={placeholder}
+        disabled={disabled}
+        dir="ltr"
+        className={cn(className, "pl-10 cursor-pointer")}
+      />
+      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
       {calendar}
     </div>
   )
