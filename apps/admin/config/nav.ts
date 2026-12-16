@@ -19,6 +19,8 @@ import {
   ScrollText,
   LogIn,
   FolderTree,
+  Ship,
+  Train,
 } from "lucide-react"
 
 export interface NavItem {
@@ -49,6 +51,8 @@ export const navSections: NavSection[] = [
         href: "/tours",
         icon: Plane,
         children: [
+          { title: "کشتی‌های کروز", href: "/tours/ships", icon: Ship },
+          { title: "قطارها", href: "/tours/trains", icon: Train },
           { title: "دسته‌بندی‌ها و مقاصد", href: "/tours/taxonomies", icon: FolderTree },
         ],
       },

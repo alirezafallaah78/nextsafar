@@ -324,6 +324,12 @@ model Vehicle {
   fullDescription  String?
   amenities        Json?
   specs            Json?
+  seoTitle         String?
+  seoDescription   String?
+  seoImage         String?
+  focusKeyword     String?
+  ogImage          String?
+  canonical        String?
   isActive         Boolean            @default(true)
   sortOrder        Int                @default(0)
   createdAt        DateTime           @default(now())
@@ -1061,4 +1067,3 @@ model TourCruiseSegmentPrice {
 
   @@unique([segmentId, currency])
 }
-

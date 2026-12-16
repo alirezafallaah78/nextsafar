@@ -85,6 +85,14 @@ export class FleetService {
     return { success: true, message: 'Vehicle deleted' };
   }
 
+  async findAllPublic(q: QueryVehicleDto) { return this.findAll({ ...q, isActive: true }); }
+
+  async findBySlug(slug: string) {
+    const data = await this.prisma.vehicle.findFirst({ where: { slug, isActive: true }, include: FULL_INCLUDE });
+    if (!data) throw new NotFoundException('Vehicle not found');
+    return { success: true, data };
+  }
+
   private normalize(dto: CreateVehicleDto) {
     const kind = dto.kind as VehicleKind;
     const allowed = kind === 'SHIP' ? SHIP_CATEGORIES : TRAIN_CATEGORIES;
@@ -109,7 +117,7 @@ export class FleetService {
       stars: dto.stars ?? null, capacity: dto.capacity ?? null, featuredImage: dto.featuredImage ?? null,
       galleryImages: dto.galleryImages ?? Prisma.JsonNull, shortDescription: dto.shortDescription ?? null,
       fullDescription: dto.fullDescription ?? null, amenities: dto.amenities ?? Prisma.JsonNull,
-      specs: dto.specs ?? Prisma.JsonNull, isActive: dto.isActive ?? true, sortOrder: dto.sortOrder ?? 0,
+      specs: dto.specs ?? Prisma.JsonNull, seoTitle: dto.seoTitle ?? null, seoDescription: dto.seoDescription ?? null, seoImage: dto.seoImage ?? null, focusKeyword: dto.focusKeyword ?? null, ogImage: dto.ogImage ?? null, canonical: dto.canonical ?? null, isActive: dto.isActive ?? true, sortOrder: dto.sortOrder ?? 0,
       cabinTypes,
     };
   }

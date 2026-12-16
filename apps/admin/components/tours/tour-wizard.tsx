@@ -43,7 +43,9 @@ export function TourWizard({ mode, tourId }: Props) {
     basic: !!form.title.trim() && SLUG_RE.test(form.slug) && !!form.countryId,
     hotels: form.tourKind === "COMBINED"
       ? form.packages.length > 0 && form.packages.every((p) => p.slots.every(Boolean) && (p.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0)
-      : form.hotels.length > 0 && form.hotels.every((h) => (h.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0),
+      : (form.tourKind === "CRUISE" || form.tourKind === "TRAIN")
+        ? !!form.vehicleId && form.cabins.length > 0 && form.cabins.every((c) => (c.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0)
+        : form.hotels.length > 0 && form.hotels.every((h) => (h.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0),
     dates: form.dates.length > 0,
     pricing: priceUnits(form).length > 0,
     itinerary: form.itineraries.some((x) => x.title.trim()),

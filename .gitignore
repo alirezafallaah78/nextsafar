@@ -44,7 +44,6 @@ apps/wordpress/wp-content/languages/
 *.sql
 
 # Prisma
-packages/db/prisma/migrations/
 
 # OS
 Thumbs.db
@@ -61,3 +60,6 @@ minio-data/
 apps/api/vitest.config*.js
 apps/api/vitest.config*.js.map
 apps/api/vitest.config*.d.ts
+# Prisma migrations MUST be tracked
+!packages/db/prisma/migrations/
+!packages/db/prisma/migrations/**
