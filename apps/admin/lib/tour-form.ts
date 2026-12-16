@@ -22,7 +22,7 @@ export interface FormCabin { key: string; name: string; code?: string | null; ve
 export interface FormSegment { key: string; kind: SegmentKind; priority?: number; label?: string | null; destinationId?: string | null; destinationText?: string | null; hotelId?: string | null; hotel?: any; nights: number; originText?: string | null; roundTrip: boolean; prices?: Partial<Record<TourCurrency, Rates>> }
 export interface FormDate { key: string; id?: string; startDate: string; endDate: string; totalCapacity: number; remainingCapacity: number; status: string; adjustments: any[] }
 export interface FormItinerary { key: string; dayNumber: number; title: string; description: string; order?: number }
-export interface FormService { key: string; name: string; description: string; isIncluded: boolean }
+export interface FormService { key?: string; name: string; description: string; isIncluded: boolean }
 
 export interface TourFormV2 {
   id?: string; title: string; slug: string; tourKind: TourKind; status?: string;
@@ -177,3 +177,11 @@ export const formFromApi = (t: any): TourFormV2 => {
   const cityId = dest?.parent ? dest.id : "";
   return { ...vm, countryId, cityId };
 };
+
+// افزودن فیلد id به FormService (اگر وجود ندارد)
+export interface FormService {
+  id: string
+  name: string
+  description: string
+  isIncluded: boolean
+}

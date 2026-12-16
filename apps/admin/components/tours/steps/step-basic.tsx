@@ -8,13 +8,14 @@ import { Select } from "@/components/ui/select"
 import { Panel } from "@/components/dashboard/panel"
 import { useToast } from "@/hooks/use-toast"
 import { listCategories, listDestinations, type TourCategory, type TourDestination } from "@/lib/tour-taxonomies"
-import { CURRENCIES, PLACE_COUNTS, STATUS_OPTIONS, TOUR_KINDS, TRANSPORT_TYPES, latinSlug, type TourFormV2 } from "@/lib/tour-form"
+import { CURRENCIES, PLACE_COUNTS, STATUS_OPTIONS, TOUR_KINDS, TRANSPORT_TYPES, latinSlug, type TourFormV2 } from "@/lib/tour-data"
 import type { TourCurrency } from "@/lib/tours-api"
 import { apiError } from "@/lib/tours-api"
 
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
-export function StepBasic({ data, onChange }: Props) {
+export function StepBasic({ data, onChange }): Props) {
+  if (!data) return null
   const { toast } = useToast()
   const [cats, setCats] = useState<TourCategory[]>([])
   const [dests, setDests] = useState<TourDestination[]>([])

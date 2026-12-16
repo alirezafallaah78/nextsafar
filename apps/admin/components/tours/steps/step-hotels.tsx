@@ -18,11 +18,12 @@ import { VehiclePicker } from "../vehicle-picker"
 import {
   PLACE_NIGHTS, RATE_TYPES, activeCurrencies, currencyLabel, emptyRates, ensureCombined,
   nightsTotal, uid, type FormCabin, type FormHotel, type FormPackage, type FormSegment, type TourFormV2,
-} from "@/lib/tour-form"
+} from "@/lib/tour-data"
 
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
-export function StepHotels({ data, onChange }: Props) {
+export function StepHotels({ data, onChange }): Props) {
+  if (!data) return null
   useEffect(() => {
     if (data.tourKind === "COMBINED") {
       const n = ensureCombined(data)

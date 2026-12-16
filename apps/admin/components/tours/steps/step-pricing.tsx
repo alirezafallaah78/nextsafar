@@ -5,10 +5,11 @@ import { Input } from "@/components/ui/input"
 
 import { Panel } from "@/components/dashboard/panel"
 import { faNum } from "@/lib/jalali"
-import { RATE_TYPES, activeCurrencies, currencyLabel, fromPrice, priceUnits, tourMins, type TourFormV2 } from "@/lib/tour-form"
+import { RATE_TYPES, activeCurrencies, currencyLabel, fromPrice, priceUnits, tourMins, type TourFormV2 } from "@/lib/tour-data"
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
-export function StepPricing({ data, onChange }: Props) {
+export function StepPricing({ data, onChange }): Props) {
+  if (!data) return null
   const curs = activeCurrencies(data)
   const mins = tourMins(data)
 

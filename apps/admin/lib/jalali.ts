@@ -102,3 +102,11 @@ export function faPrice(value: number | string | null | undefined): string {
   const num = toSafeNumber(value)
   return `${faNum(num)} ریال`
 }
+
+/**
+ * نام ماه‌های شمسی
+ */
+export const jalaliMonths = [
+  "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+  "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+]
