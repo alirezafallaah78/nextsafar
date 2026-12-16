@@ -1,4 +1,5 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { WpWebhookDto } from './dto/wp-webhook.dto';
 import { HotelPublishStatus } from '@prisma/client';
@@ -6,27 +7,33 @@ import { HotelPublishStatus } from '@prisma/client';
 @Injectable()
 export class WordpressSyncService {
   private readonly logger = new Logger(WordpressSyncService.name);
+  private readonly wpApiUrl: string;
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private configService: ConfigService,
+  ) {
+    this.wpApiUrl = (this.configService.get<string>('WP_API_URL') || 'http://localhost:8080')
+      .replace(/\/$/, '');
+  }
 
+  /* ═══════════════════════════════════════════════════════════
+     Webhook (POST از وردپرس — روش لحظه‌ای فعلی)
+     ═══════════════════════════════════════════════════════════ */
   async processWebhook(dto: WpWebhookDto) {
     const { wp_post_id, event_type } = dto;
-    
-    this.logger.log(`🔄 Processing webhook for WP Post ${wp_post_id}, Event: ${event_type}`);
-
+    this.logger.log(`🔄 Webhook for WP Post ${wp_post_id}, Event: ${event_type}`);
     try {
       if (event_type === 'CREATE' || event_type === 'UPDATE') {
         await this.handleCreateOrUpdate(dto);
       } else if (event_type === 'DELETE' || event_type === 'TRASH') {
         await this.handleDeleteOrTrash(wp_post_id);
       }
-
       await this.logSync(wp_post_id, event_type, 'SUCCESS', null);
       return { success: true, message: 'Webhook processed successfully' };
-
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
-      this.logger.error(`❌ Failed to process webhook for ${wp_post_id}`, err.stack);
+      this.logger.error(`❌ Failed webhook for ${wp_post_id}`, err.stack);
       await this.logSync(wp_post_id, event_type, 'FAILED', err.message);
       throw new BadRequestException('Failed to process webhook');
     }
@@ -34,58 +41,237 @@ export class WordpressSyncService {
 
   private async handleCreateOrUpdate(dto: WpWebhookDto) {
     const { post_type } = dto;
+    if (post_type === 'hotel') await this.syncHotelFromWebhook(dto);
+    else if (post_type === 'visa') await this.syncVisaTypeFromWebhook(dto);
+    else if (post_type === 'ship' || post_type === 'train') await this.syncVehicleFromWebhook(dto);
+    else this.logger.warn(`Unknown post type: ${post_type}`);
+  }
 
-    if (post_type === 'hotel') {
-      await this.syncHotel(dto);
-    } else if (post_type === 'visa') {
-      await this.syncVisaType(dto);
-    } else if (post_type === 'ship' || post_type === 'train') {
-      await this.syncVehicle(dto);
-    } else {
-      this.logger.warn(`Unknown post type: ${post_type}`);
+  /* ═══════════════════════════════════════════════════════════
+     Sync مستقیم از REST API وردپرس (دکمه "همگام‌سازی اکنون")
+     ═══════════════════════════════════════════════════════════ */
+  private async wpFetch(path: string): Promise<any[]> {
+    const url = `${this.wpApiUrl}${path}`;
+    try {
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error(`WordPress ${res.status} for ${path}`);
+      return await res.json() as any[];
+    } catch (e: any) {
+      this.logger.error(`wpFetch ${path}: ${e.message}`);
+      return [];
     }
   }
 
-  private async syncHotel(dto: WpWebhookDto) {
+  async syncAll() {
+    const hotels = await this.syncHotelsFromWP();
+    const visas = await this.syncVisaTypesFromWP();
+    const vehicles = await this.syncVehiclesFromWP();
+    return {
+      success: true,
+      hotels, visas, vehicles,
+      summary: {
+        hotels: hotels.synced, visas: visas.synced, vehicles: vehicles.synced,
+        total: hotels.synced + visas.synced + vehicles.synced,
+        failed: (hotels.failed || 0) + (visas.failed || 0) + (vehicles.failed || 0),
+      },
+    };
+  }
+
+  async syncHotelsFromWP() {
+    const posts = await this.wpFetch('/wp-json/wp/v2/hotel?per_page=100&_embed');
+    let synced = 0, failed = 0;
+    for (const p of posts) {
+      try {
+        await this.upsertVehicleOrHotelFromPost(p, 'hotel');
+        synced++;
+      } catch (e: any) {
+        failed++;
+        this.logger.error(`syncHotel ${p.id}: ${e.message}`);
+      }
+    }
+    this.logger.log(`🏨 Synced ${synced}/${posts.length} hotels`);
+    return { synced, failed, total: posts.length };
+  }
+
+  async syncVisaTypesFromWP() {
+    const posts = await this.wpFetch('/wp-json/wp/v2/visa?per_page=100&_embed');
+    let synced = 0, failed = 0;
+    for (const p of posts) {
+      try {
+        await this.upsertVisaFromPost(p);
+        synced++;
+      } catch (e: any) {
+        failed++;
+        this.logger.error(`syncVisa ${p.id}: ${e.message}`);
+      }
+    }
+    this.logger.log(`🛂 Synced ${synced}/${posts.length} visa types`);
+    return { synced, failed, total: posts.length };
+  }
+
+  async syncVehiclesFromWP() {
+    const ships = await this.wpFetch('/wp-json/wp/v2/ship?per_page=100&_embed');
+    const trains = await this.wpFetch('/wp-json/wp/v2/train?per_page=100&_embed');
+    const posts = [...ships, ...trains];
+    let synced = 0, failed = 0;
+    for (const p of posts) {
+      try {
+        await this.upsertVehicleOrHotelFromPost(p, p.type === 'train' || p.post_type === 'train' ? 'train' : 'ship');
+        synced++;
+      } catch (e: any) {
+        failed++;
+        this.logger.error(`syncVehicle ${p.id}: ${e.message}`);
+      }
+    }
+    this.logger.log(`🚢 Synced ${synced}/${posts.length} vehicles (ships+trains)`);
+    return { synced, failed, total: posts.length };
+  }
+
+  /* ─── نگاشت پست وردپرس → رکورد بک‌اند (برای sync مستقیم) ─── */
+  private extractFeatured(p: any): string | null {
+    return p._embedded?.['wp:featuredmedia']?.[0]?.source_url
+      || p.featured_image
+      || p.acf?.featured_image
+      || null;
+  }
+  private extractGallery(p: any): string[] {
+    const g = p.acf?.gallery || p.gallery || [];
+    if (!Array.isArray(g)) return [];
+    return g.map((x: any) => typeof x === 'string' ? x : x.url || x.source_url || '').filter(Boolean);
+  }
+  private extractAcf(p: any): any {
+    return p.acf || p.meta || {};
+  }
+
+  private async upsertVehicleOrHotelFromPost(p: any, kind: 'hotel' | 'ship' | 'train') {
+    const wpId = Number(p.id);
+    const slug = p.slug || `wp-${wpId}`;
+    const title = p.title?.rendered || `Post ${wpId}`;
+    const acf = this.extractAcf(p);
+    const featured = this.extractFeatured(p);
+    const gallery = this.extractGallery(p);
+    const status = p.status === 'publish';
+
+    if (kind === 'hotel') {
+      const existing = await this.prisma.hotel.findUnique({ where: { wpPostId: wpId } });
+      const data = {
+        wpPostId: wpId, slug, name: title,
+        publishStatus: status ? HotelPublishStatus.PUBLISHED : HotelPublishStatus.DRAFT,
+        nameEn: acf.name_en ?? null, city: acf.city ?? null, country: acf.country ?? null,
+        countryCode: acf.country_code ?? null, address: acf.address ?? null,
+        stars: acf.stars ?? null, rating: acf.rating ?? null, reviewsCount: acf.reviews_count ?? null,
+        staffPoint: acf.staff_point ?? null, facilitiesPoint: acf.facilities_point ?? null,
+        cleanlinessPoint: acf.cleanliness_point ?? null, comfortPoint: acf.comfort_point ?? null,
+        servicesPoint: acf.services_point ?? null, locationPoint: acf.location_point ?? null,
+        featuredImage: featured, galleryImages: gallery.length ? gallery.map((url: string) => ({ url, isPrimary: false })) : [],
+        amenities: acf.amenities || [], amenitiesCount: acf.amenities?.length ?? 0,
+        coordinates: acf.coordinates ?? null, nearbyPlaces: acf.nearby_places || [],
+        price: acf.price ?? null, priceFormatted: acf.price_formatted ?? null,
+        currency: acf.currency ?? 'USD', bookingLink: acf.booking_link ?? null,
+        checkinTime: acf.checkin_time ?? null, checkoutTime: acf.checkout_time ?? null,
+        checkinPolicy: acf.checkin_policy ?? null, checkoutPolicy: acf.checkout_policy ?? null,
+        expensesPolicy: acf.expenses_policy ?? null, ageRestriction: acf.age_restriction ?? null,
+        petsPolicy: acf.pets_policy ?? null,
+        shortDescription: p.excerpt?.rendered?.replace(/<[^>]+>/g, '') ?? null,
+        fullContent: p.content?.rendered ?? null, instructions: acf.instructions ?? null,
+        seoTitle: acf.seo_title ?? null, seoDescription: acf.seo_description ?? null,
+        seoImage: acf.seo_image ?? null, focusKeyword: acf.focus_keyword ?? null,
+        ogImage: acf.og_image ?? null, canonical: acf.canonical ?? null,
+        acfFields: acf, hotelType: acf.hotel_type ?? null,
+        propertyToken: acf.property_token ?? null, externalId: acf.external_id ?? null,
+        faq: acf.faq || [], tags: acf.tags || [], categories: acf.categories || [],
+        lastSyncedAt: new Date(), displayStatus: status,
+      };
+      if (existing) {
+        await this.prisma.hotel.update({ where: { id: existing.id }, data: { ...data, contentVersion: { increment: 1 } } });
+      } else {
+        await this.prisma.hotel.create({ data });
+      }
+    } else {
+      // ship or train
+      const vehicleKind = kind === 'train' ? 'TRAIN' : 'SHIP';
+      const existing = await this.prisma.vehicle.findUnique({ where: { wpPostId: wpId } });
+      const common = {
+        wpPostId: wpId, slug, name: title, kind: vehicleKind as any,
+        nameEn: acf.name_en ?? null, operator: acf.operator ?? null,
+        stars: acf.stars ?? null, capacity: acf.capacity ?? null,
+        featuredImage: featured, galleryImages: gallery.length ? gallery : [],
+        amenities: acf.amenities || [], specs: acf.specs ?? acf ?? {},
+        shortDescription: p.excerpt?.rendered?.replace(/<[^>]+>/g, '') ?? null,
+        fullDescription: p.content?.rendered ?? null,
+        seoTitle: acf.seo_title ?? null, seoDescription: acf.seo_description ?? null,
+        seoImage: acf.seo_image ?? null, focusKeyword: acf.focus_keyword ?? null,
+        ogImage: acf.og_image ?? null, canonical: acf.canonical ?? null,
+        isActive: status, syncStatus: 'SYNCED', lastSyncedAt: new Date(), source: 'wordpress',
+      };
+      if (existing) {
+        await this.prisma.vehicle.update({ where: { id: existing.id }, data: { ...common, contentVersion: { increment: 1 } } });
+      } else {
+        await this.prisma.vehicle.create({ data: { ...common, contentVersion: 1 } });
+      }
+    }
+  }
+
+  private async upsertVisaFromPost(p: any) {
+    const wpId = Number(p.id);
+    const slug = p.slug || `wp-${wpId}`;
+    const title = p.title?.rendered || `Visa ${wpId}`;
+    const acf = this.extractAcf(p);
+    const status = p.status === 'publish';
+    const existing = await this.prisma.visaType.findUnique({ where: { wpPostId: wpId } });
+    const common = {
+      wpPostId: wpId, slug, title,
+      shortDescription: p.excerpt?.rendered?.replace(/<[^>]+>/g, '') ?? null,
+      fullContent: p.content?.rendered ?? null,
+      basePrice: acf.base_price ?? null,
+      currency: acf.currency ?? 'USD',
+      prices: acf.prices ?? null,
+      processingDays: acf.processing_days ?? null,
+      validityDays: acf.validity_days ?? null,
+      issueTime: acf.issue_time ?? null, expiryTime: acf.expiry_time ?? null,
+      entryType: acf.entry_type ?? null, visaType: acf.visa_type ?? null,
+      requiredDocuments: acf.required_documents ?? null,
+      bannerImage: acf.banner_image ?? null,
+      featuredImage: this.extractFeatured(p),
+      gallery: this.extractGallery(p),
+      seoTitle: acf.seo_title ?? null, seoDescription: acf.seo_description ?? null,
+      focusKeyword: acf.focus_keyword ?? null,
+      isActive: status, syncStatus: 'SYNCED', lastSyncedAt: new Date(),
+    };
+    if (existing) {
+      await this.prisma.visaType.update({ where: { id: existing.id }, data: { ...common, contentVersion: { increment: 1 } } });
+    } else {
+      await this.prisma.visaType.create({ data: { ...common, contentVersion: 1 } });
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     Webhook handlers (روش‌های قدیمی که توسط webhook فراخوانی می‌شوند)
+     ═══════════════════════════════════════════════════════════ */
+  private async syncHotelFromWebhook(dto: WpWebhookDto) {
     const { wp_post_id, slug, title, status } = dto;
-    
     let publishStatus: HotelPublishStatus = HotelPublishStatus.DRAFT;
     if (status === 'publish') publishStatus = HotelPublishStatus.PUBLISHED;
     else if (status === 'trash') publishStatus = HotelPublishStatus.INACTIVE;
 
     const existingHotel = await this.prisma.hotel.findUnique({ where: { wpPostId: wp_post_id } });
-
     const galleryImages: any[] = [];
-    if (dto.featured_image) {
-      galleryImages.push({ url: dto.featured_image, isPrimary: true });
-    }
-    if (dto.gallery && Array.isArray(dto.gallery)) {
+    if (dto.featured_image) galleryImages.push({ url: dto.featured_image, isPrimary: true });
+    if (dto.gallery && Array.isArray(dto.gallery))
       galleryImages.push(...dto.gallery.map(url => ({ url, isPrimary: false })));
-    }
 
     if (existingHotel) {
-      // UPDATE SCENARIO
       if (slug && existingHotel.slug !== slug) {
-        this.logger.log(`🔀 Slug changed from ${existingHotel.slug} to ${slug}. Saving old slug for redirect.`);
-        await this.prisma.hotelSlug.create({
-          data: { slug: existingHotel.slug, hotelId: existingHotel.id },
-        });
+        await this.prisma.hotelSlug.create({ data: { slug: existingHotel.slug, hotelId: existingHotel.id } });
       }
-
       await this.prisma.hotel.update({
         where: { id: existingHotel.id },
         data: {
-          slug: slug || existingHotel.slug,
-          name: title || existingHotel.name,
-          publishStatus,
+          slug: slug || existingHotel.slug, name: title || existingHotel.name, publishStatus,
           nameEn: dto.name_en || existingHotel.nameEn,
-          city: dto.city || existingHotel.city,
-          country: dto.country || existingHotel.country,
-          countryCode: dto.country_code || existingHotel.countryCode,
-          address: dto.address || existingHotel.address,
-          
-          stars: dto.stars ?? existingHotel.stars,
-          rating: dto.rating ?? existingHotel.rating,
+          city: dto.city || existingHotel.city, country: dto.country || existingHotel.country,
+          countryCode: dto.country_code || existingHotel.countryCode, address: dto.address || existingHotel.address,
+          stars: dto.stars ?? existingHotel.stars, rating: dto.rating ?? existingHotel.rating,
           reviewsCount: dto.reviews_count ?? existingHotel.reviewsCount,
           staffPoint: dto.staff_point ?? existingHotel.staffPoint,
           facilitiesPoint: dto.facilities_point ?? existingHotel.facilitiesPoint,
@@ -93,205 +279,117 @@ export class WordpressSyncService {
           comfortPoint: dto.comfort_point ?? existingHotel.comfortPoint,
           servicesPoint: dto.services_point ?? existingHotel.servicesPoint,
           locationPoint: dto.location_point ?? existingHotel.locationPoint,
-          
           featuredImage: dto.featured_image || existingHotel.featuredImage,
           galleryImages: galleryImages.length > 0 ? galleryImages : existingHotel.galleryImages,
-          
           amenities: dto.amenities || existingHotel.amenities,
           amenitiesCount: dto.amenities?.length ?? existingHotel.amenitiesCount,
           coordinates: dto.coordinates ? dto.coordinates : existingHotel.coordinates,
           nearbyPlaces: dto.nearby_places || existingHotel.nearbyPlaces,
-          
           price: dto.price ?? existingHotel.price,
           priceFormatted: dto.price_formatted || existingHotel.priceFormatted,
           currency: dto.currency || existingHotel.currency,
           bookingLink: dto.booking_link || existingHotel.bookingLink,
-          
           checkinTime: dto.checkin_time || existingHotel.checkinTime,
           checkoutTime: dto.checkout_time || existingHotel.checkoutTime,
-          
           checkinPolicy: dto.checkin_policy || existingHotel.checkinPolicy,
           checkoutPolicy: dto.checkout_policy || existingHotel.checkoutPolicy,
           expensesPolicy: dto.expenses_policy || existingHotel.expensesPolicy,
           ageRestriction: dto.age_restriction || existingHotel.ageRestriction,
           petsPolicy: dto.pets_policy || existingHotel.petsPolicy,
-          
           shortDescription: dto.excerpt || existingHotel.shortDescription,
           fullContent: dto.content || existingHotel.fullContent,
           instructions: dto.instructions || existingHotel.instructions,
-          
           seoTitle: dto.seo_title || existingHotel.seoTitle,
           seoDescription: dto.seo_description || existingHotel.seoDescription,
           seoImage: dto.seo_image || existingHotel.seoImage,
           focusKeyword: dto.focus_keyword || existingHotel.focusKeyword,
           ogImage: dto.og_image || existingHotel.ogImage,
           canonical: dto.canonical || existingHotel.canonical,
-          
           acfFields: dto.acf_fields || existingHotel.acfFields,
           hotelType: dto.hotel_type || existingHotel.hotelType,
           propertyToken: dto.property_token || existingHotel.propertyToken,
           externalId: dto.external_id || existingHotel.externalId,
-          
           faq: dto.faq || existingHotel.faq,
           tags: dto.tags || existingHotel.tags,
           categories: dto.categories || existingHotel.categories,
-          
-          lastSyncedAt: new Date(),
-          contentVersion: { increment: 1 },
+          lastSyncedAt: new Date(), contentVersion: { increment: 1 },
         },
       });
     } else {
-      // CREATE SCENARIO
-      if (!slug || !title) throw new Error('Slug and Title are required for CREATE event');
-      
+      if (!slug || !title) throw new Error('Slug and Title are required');
       await this.prisma.hotel.create({
         data: {
-          wpPostId: wp_post_id,
-          slug,
-          name: title,
-          publishStatus,
-          nameEn: dto.name_en,
-          city: dto.city,
-          country: dto.country,
-          countryCode: dto.country_code,
-          address: dto.address,
-          
-          stars: dto.stars,
-          rating: dto.rating,
-          reviewsCount: dto.reviews_count,
-          staffPoint: dto.staff_point,
-          facilitiesPoint: dto.facilities_point,
-          cleanlinessPoint: dto.cleanliness_point,
-          comfortPoint: dto.comfort_point,
-          servicesPoint: dto.services_point,
-          locationPoint: dto.location_point,
-          
+          wpPostId: wp_post_id, slug, name: title, publishStatus,
+          nameEn: dto.name_en, city: dto.city, country: dto.country,
+          countryCode: dto.country_code, address: dto.address,
+          stars: dto.stars, rating: dto.rating, reviewsCount: dto.reviews_count,
+          staffPoint: dto.staff_point, facilitiesPoint: dto.facilities_point,
+          cleanlinessPoint: dto.cleanliness_point, comfortPoint: dto.comfort_point,
+          servicesPoint: dto.services_point, locationPoint: dto.location_point,
           featuredImage: dto.featured_image,
           galleryImages: galleryImages.length > 0 ? galleryImages : [],
-          
-          amenities: dto.amenities || [],
-          amenitiesCount: dto.amenities?.length || 0,
-          coordinates: dto.coordinates,
-          nearbyPlaces: dto.nearby_places || [],
-          
-          price: dto.price,
-          priceFormatted: dto.price_formatted,
-          currency: dto.currency,
-          bookingLink: dto.booking_link,
-          
-          checkinTime: dto.checkin_time,
-          checkoutTime: dto.checkout_time,
-          
-          checkinPolicy: dto.checkin_policy,
-          checkoutPolicy: dto.checkout_policy,
-          expensesPolicy: dto.expenses_policy,
-          ageRestriction: dto.age_restriction,
-          petsPolicy: dto.pets_policy,
-          
-          shortDescription: dto.excerpt,
-          fullContent: dto.content,
-          instructions: dto.instructions,
-          
-          seoTitle: dto.seo_title,
-          seoDescription: dto.seo_description,
-          seoImage: dto.seo_image,
-          focusKeyword: dto.focus_keyword,
-          ogImage: dto.og_image,
-          canonical: dto.canonical,
-          
-          acfFields: dto.acf_fields,
-          hotelType: dto.hotel_type,
-          propertyToken: dto.property_token,
-          externalId: dto.external_id,
-          
-          faq: dto.faq,
-          tags: dto.tags || [],
-          categories: dto.categories || [],
-          
+          amenities: dto.amenities || [], amenitiesCount: dto.amenities?.length || 0,
+          coordinates: dto.coordinates, nearbyPlaces: dto.nearby_places || [],
+          price: dto.price, priceFormatted: dto.price_formatted, currency: dto.currency,
+          bookingLink: dto.booking_link, checkinTime: dto.checkin_time, checkoutTime: dto.checkout_time,
+          checkinPolicy: dto.checkin_policy, checkoutPolicy: dto.checkout_policy,
+          expensesPolicy: dto.expenses_policy, ageRestriction: dto.age_restriction,
+          petsPolicy: dto.pets_policy, shortDescription: dto.excerpt, fullContent: dto.content,
+          instructions: dto.instructions, seoTitle: dto.seo_title, seoDescription: dto.seo_description,
+          seoImage: dto.seo_image, focusKeyword: dto.focus_keyword, ogImage: dto.og_image,
+          canonical: dto.canonical, acfFields: dto.acf_fields, hotelType: dto.hotel_type,
+          propertyToken: dto.property_token, externalId: dto.external_id,
+          faq: dto.faq, tags: dto.tags || [], categories: dto.categories || [],
           lastSyncedAt: new Date(),
         },
       });
     }
   }
 
-  private async syncVisaType(dto: WpWebhookDto) {
+  private async syncVisaTypeFromWebhook(dto: WpWebhookDto) {
     const { wp_post_id, slug, title, status } = dto;
-    
     const isActive = status === 'publish';
-    const existingVisaType = await this.prisma.visaType.findUnique({ where: { wpPostId: wp_post_id } });
-
-    // Common data (excluding contentVersion which differs between create/update)
+    const existing = await this.prisma.visaType.findUnique({ where: { wpPostId: wp_post_id } });
     const commonData = {
-      slug: slug || existingVisaType?.slug,
-      title: title || existingVisaType?.title,
-      shortDescription: dto.excerpt || existingVisaType?.shortDescription,
-      fullContent: dto.content || existingVisaType?.fullContent,
-      
-      basePrice: dto.base_price ?? existingVisaType?.basePrice,
-      currency: dto.currency || existingVisaType?.currency || 'USD',
-      prices: dto.prices || existingVisaType?.prices,
-      
-      processingDays: dto.processing_days ?? existingVisaType?.processingDays,
-      validityDays: dto.validity_days ?? existingVisaType?.validityDays,
-      issueTime: dto.issue_time || existingVisaType?.issueTime,
-      expiryTime: dto.expiry_time || existingVisaType?.expiryTime,
-      
-      entryType: dto.entry_type || existingVisaType?.entryType,
-      visaType: dto.visa_type || existingVisaType?.visaType,
-      
-      requiredDocuments: dto.required_documents || existingVisaType?.requiredDocuments,
-      
-      bannerImage: dto.banner_image || existingVisaType?.bannerImage,
-      featuredImage: dto.featured_image || existingVisaType?.featuredImage,
-      gallery: dto.gallery || existingVisaType?.gallery,
-      
-      seoTitle: dto.seo_title || existingVisaType?.seoTitle,
-      seoDescription: dto.seo_description || existingVisaType?.seoDescription,
-      focusKeyword: dto.focus_keyword || existingVisaType?.focusKeyword,
-      
-      isActive,
-      syncStatus: 'SYNCED',
-      lastSyncedAt: new Date(),
+      slug: slug || existing?.slug, title: title || existing?.title,
+      shortDescription: dto.excerpt || existing?.shortDescription,
+      fullContent: dto.content || existing?.fullContent,
+      basePrice: dto.base_price ?? existing?.basePrice,
+      currency: dto.currency || existing?.currency || 'USD',
+      prices: dto.prices || existing?.prices,
+      processingDays: dto.processing_days ?? existing?.processingDays,
+      validityDays: dto.validity_days ?? existing?.validityDays,
+      issueTime: dto.issue_time || existing?.issueTime,
+      expiryTime: dto.expiry_time || existing?.expiryTime,
+      entryType: dto.entry_type || existing?.entryType,
+      visaType: dto.visa_type || existing?.visaType,
+      requiredDocuments: dto.required_documents || existing?.requiredDocuments,
+      bannerImage: dto.banner_image || existing?.bannerImage,
+      featuredImage: dto.featured_image || existing?.featuredImage,
+      gallery: dto.gallery || existing?.gallery,
+      seoTitle: dto.seo_title || existing?.seoTitle,
+      seoDescription: dto.seo_description || existing?.seoDescription,
+      focusKeyword: dto.focus_keyword || existing?.focusKeyword,
+      isActive, syncStatus: 'SYNCED', lastSyncedAt: new Date(),
     };
-
-    if (existingVisaType) {
-      // UPDATE - use increment
-      await this.prisma.visaType.update({
-        where: { id: existingVisaType.id },
-        data: {
-          ...commonData,
-          contentVersion: { increment: 1 },
-        },
-      });
+    if (existing) {
+      await this.prisma.visaType.update({ where: { id: existing.id }, data: { ...commonData, contentVersion: { increment: 1 } } });
     } else {
-      // CREATE - use simple number
-      if (!slug || !title) throw new Error('Slug and Title are required for CREATE event');
-      await this.prisma.visaType.create({
-        data: {
-          wpPostId: wp_post_id,
-          ...commonData,
-          slug,
-          title,
-          contentVersion: 1,
-        },
-      });
+      if (!slug || !title) throw new Error('Slug and Title are required');
+      await this.prisma.visaType.create({ data: { wpPostId: wp_post_id, ...commonData, slug, title, contentVersion: 1 } });
     }
   }
 
-  private async syncVehicle(dto: WpWebhookDto) {
+  private async syncVehicleFromWebhook(dto: WpWebhookDto) {
     const { wp_post_id, slug, title, status, post_type } = dto;
     const kind = post_type === 'ship' ? 'SHIP' : 'TRAIN';
     const isActive = status === 'publish';
     const existing = await this.prisma.vehicle.findUnique({ where: { wpPostId: wp_post_id } });
     const gallery = Array.isArray(dto.gallery) ? dto.gallery : [];
     const common = {
-      kind: kind as any,
-      slug: slug || existing?.slug,
-      name: title || existing?.name,
-      nameEn: dto.name_en ?? existing?.nameEn,
-      operator: dto.operator ?? existing?.operator,
-      stars: dto.stars ?? existing?.stars,
-      capacity: dto.capacity ?? existing?.capacity,
+      kind: kind as any, slug: slug || existing?.slug, name: title || existing?.name,
+      nameEn: dto.name_en ?? existing?.nameEn, operator: dto.operator ?? existing?.operator,
+      stars: dto.stars ?? existing?.stars, capacity: dto.capacity ?? existing?.capacity,
       featuredImage: dto.featured_image ?? existing?.featuredImage,
       galleryImages: gallery.length ? gallery : (existing?.galleryImages ?? []),
       amenities: dto.amenities ?? existing?.amenities ?? [],
@@ -309,7 +407,7 @@ export class WordpressSyncService {
     if (existing) {
       await this.prisma.vehicle.update({ where: { id: existing.id }, data: { ...common, contentVersion: { increment: 1 } } });
     } else {
-      if (!slug || !title) throw new Error('Slug and Title are required for CREATE event');
+      if (!slug || !title) throw new Error('Slug and Title are required');
       await this.prisma.vehicle.create({ data: { wpPostId: wp_post_id, ...common, slug, name: title, contentVersion: 1 } });
     }
   }
@@ -323,15 +421,10 @@ export class WordpressSyncService {
       });
       return;
     }
-
     const visaType = await this.prisma.visaType.findUnique({ where: { wpPostId } });
     if (visaType) {
-      await this.prisma.visaType.update({
-        where: { id: visaType.id },
-        data: { isActive: false, syncStatus: 'REMOVED' },
-      });
+      await this.prisma.visaType.update({ where: { id: visaType.id }, data: { isActive: false, syncStatus: 'REMOVED' } });
     }
-
     const vehicle = await this.prisma.vehicle.findUnique({ where: { wpPostId } });
     if (vehicle) {
       await this.prisma.vehicle.update({ where: { id: vehicle.id }, data: { isActive: false, syncStatus: 'REMOVED' } });
