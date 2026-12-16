@@ -23,7 +23,7 @@ export const navSections: NavSection[] = [
     { title: "قطارها", href: "/tours/trains", icon: Train },
   ]},
   { title: "فروش", icon: ShoppingCart, items: [
-    { title: "درخواست‌ها", href: "/leads", icon: MessageSquare, badge: 7 },
+    { title: "درخواست‌ها", href: "/leads", icon: MessageSquare },
     { title: "سفارش‌ها", href: "/orders", icon: ShoppingCart },
     { title: "پرداخت‌ها", href: "/payments", icon: CreditCard },
     { title: "استردادها", href: "/refunds", icon: RotateCcw },

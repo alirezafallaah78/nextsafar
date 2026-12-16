@@ -10,6 +10,7 @@ import { Logo } from "./logo"
 import { Button } from "@/components/ui/button"
 import { navSections, type NavItem } from "@/config/nav"
 import { auth } from "@/lib/auth"
+import api from "@/lib/api"
 
 interface SidebarProps {
   className?: string
@@ -20,6 +21,16 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [collapsed, setCollapsed] = useState(false)
+  const [leadsCount, setLeadsCount] = useState(0)
+
+  // گرفتن تعداد لیدهای جدید
+  useEffect(() => {
+    let alive = true
+    api.get("/admin/leads", { params: { page: 1, limit: 1, status: "NEW" } })
+      .then((r) => { if (alive) setLeadsCount(r.data?.meta?.total ?? 0) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [pathname]) // هر بار که صفحه عوض شود دوباره چک کن
 
   const isActive = (href: string) => {
     const exactMatchRoutes = ["/dashboard", "/users"]
@@ -61,9 +72,16 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
     router.push("/login")
   }
 
+  // بج داینامیک: برای leads از API، برای بقیه از config
+  const getBadge = (item: NavItem): number | string | undefined => {
+    if (item.href === "/leads") return leadsCount > 0 ? leadsCount : undefined
+    return item.badge
+  }
+
   /* ─── ردیف ساده (بدون فرزند یا حالت جمع‌شده) ─── */
   const renderSimpleLink = (item: NavItem, active: boolean) => {
     const Icon = item.icon
+    const badge = getBadge(item)
     return (
       <Link
         key={item.href}
@@ -82,14 +100,14 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         {!collapsed && (
           <>
             <span className="flex-1 truncate">{item.title}</span>
-            {item.badge && (
+            {badge && (
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[10px] font-bold",
                   active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
                 )}
               >
-                {item.badge}
+                {badge}
               </span>
             )}
           </>
@@ -163,14 +181,14 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                       >
                         <Icon className={cn("h-5 w-5 flex-shrink-0", active && "scale-110")} />
                         <span className="flex-1 truncate">{item.title}</span>
-                        {item.badge && (
+                        {getBadge(item) && (
                           <span
                             className={cn(
                               "rounded-full px-2 py-0.5 text-[10px] font-bold",
                               active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
                             )}
                           >
-                            {item.badge}
+                            {getBadge(item)}
                           </span>
                         )}
                       </Link>
