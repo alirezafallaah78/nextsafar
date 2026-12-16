@@ -10,10 +10,13 @@ import { Select } from "@/components/ui/select"
 import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useToast } from "@/hooks/use-toast"
 import { leadStatusMap, leadTypeMap, listLeads, type LeadRecord } from "@/lib/admin-leads"
+import { apiError } from "@/lib/tours-api"
 import { faNum } from "@/lib/jalali"
 
 export default function LeadsPage() {
+  const { toast } = useToast()
   const [leads, setLeads] = useState<LeadRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState("")
@@ -21,9 +24,22 @@ export default function LeadsPage() {
   const [typeFilter, setTypeFilter] = useState("all")
 
   useEffect(() => {
-    setLeads(listLeads())
-    setLoading(false)
-  }, [])
+    let alive = true
+    ;(async () => {
+      try {
+        const rows = await listLeads()
+        if (alive) setLeads(rows)
+      } catch (e) {
+        if (alive) {
+          setLeads([])
+          toast({ variant: "destructive", title: "خطا در دریافت درخواست‌ها", description: apiError(e) })
+        }
+      } finally {
+        if (alive) setLoading(false)
+      }
+    })()
+    return () => { alive = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => {
     return leads.filter((l) => {
@@ -44,7 +60,7 @@ export default function LeadsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">درخواست‌ها</h1>
-        <p className="mt-1 text-sm text-muted-foreground">پیگیری لیدها از ثبت تا تبدیل به سفارش</p>
+        <p className="mt-1 text-sm text-muted-foreground">پیگیری لیدها از ثبت تا تبدیل به سفارش — داده واقعی از بک‌اند</p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
@@ -92,7 +108,7 @@ export default function LeadsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-foreground">{l.name}</span>
                       <span className="font-mono text-xs text-muted-foreground" dir="ltr">{l.mobile}</span>
-                      <Badge variant="secondary">{leadTypeMap[l.type]}</Badge>
+                      <Badge variant="secondary">{leadTypeMap[l.type] ?? l.type}</Badge>
                     </div>
                     <p className="mt-1 truncate text-xs text-muted-foreground">{l.subject} — {l.message}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground">منبع: {l.source} · {l.createdAt}</p>

@@ -290,7 +290,7 @@ export function PageForm({ mode, initial, pageId }: PageFormProps) {
                   className="w-full rounded-md border border-input bg-background p-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
                 <p className="text-[10px] text-muted-foreground">
-                  {form.metaDescription.length}/160 کاراکتر
+                  {(form.metaDescription ?? "").length}/160 کاراکتر
                 </p>
               </div>
 

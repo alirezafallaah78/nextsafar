@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards, Req } from '@nestjs/common';
 import { AdminService } from './services/admin.service';
 import { ReportsService } from '../reports/services/reports.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -45,6 +45,16 @@ export class AdminController {
     @Query('status') status?: string,
   ) {
     return this.adminService.getAllLeads(parseInt(page), parseInt(limit), status);
+  }
+
+  @Get('leads/:id')
+  getLead(@Param('id') id: string) {
+    return this.adminService.getLead(id);
+  }
+
+  @Patch('leads/:id')
+  updateLead(@Param('id') id: string, @Body() body: { status?: string; notes?: any }) {
+    return this.adminService.updateLead(id, body);
   }
 
   @Get('visa-cases')

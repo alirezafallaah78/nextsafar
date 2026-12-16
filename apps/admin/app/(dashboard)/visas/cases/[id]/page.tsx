@@ -106,7 +106,7 @@ export default function VisaCaseDetailPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => setPreviewDoc({ url: d.url, fileName: d.fileName, name: d.name })}
+                      onClick={() => setPreviewDoc({ url: (d as any).url, fileName: d.fileName, name: d.name })}
                       className="h-9 w-9 rounded-sm hover:bg-primary/10 hover:text-primary"
                       aria-label="مشاهده"
                     >
@@ -117,7 +117,7 @@ export default function VisaCaseDetailPage() {
                       size="icon"
                       onClick={() => {
                         const link = document.createElement("a")
-                        link.href = d.url
+                        link.href = (d as any).url
                         link.download = d.fileName
                         link.target = "_blank"
                         document.body.appendChild(link)

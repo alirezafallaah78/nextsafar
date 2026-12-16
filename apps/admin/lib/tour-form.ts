@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Rates, TourCurrency, TourKind, SegmentKind, RateField } from "./tours-api";
+import { currencyLabels, toViewModel, type RateType } from "./tours-api";
 
-export const RATE_TYPES: { key: RateField; label: string; short: string }[] = [
-  { key: "doublePrice", label: "دو تخته", short: "دبل" },
-  { key: "singlePrice", label: "یک تخته", short: "سینگل" },
-  { key: "extraBedPrice", label: "تخت اضافه / نفر سوم", short: "اضافه" },
-  { key: "childNoBedPrice", label: "کودک بدون تخت", short: "کودک" },
-  { key: "infantPrice", label: "نوزاد", short: "نوزاد" },
+export const RATE_TYPES: { key: RateType; field: RateField; minKey: string; label: string; short: string }[] = [
+  { key: "DOUBLE", field: "doublePrice", minKey: "double", label: "دو تخته", short: "دبل" },
+  { key: "SINGLE", field: "singlePrice", minKey: "single", label: "یک تخته", short: "سینگل" },
+  { key: "EXTRA_BED", field: "extraBedPrice", minKey: "extraBed", label: "تخت اضافه / نفر سوم", short: "اضافه" },
+  { key: "CHILD_NO_BED", field: "childNoBedPrice", minKey: "childNoBed", label: "کودک بدون تخت", short: "کودک" },
+  { key: "INFANT", field: "infantPrice", minKey: "infant", label: "نوزاد", short: "نوزاد" },
 ];
 export const PLACE_NIGHTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14];
 
@@ -25,6 +26,7 @@ export interface FormService { key: string; name: string; description: string; i
 
 export interface TourFormV2 {
   id?: string; title: string; slug: string; tourKind: TourKind; status?: string;
+  countryId?: string; cityId?: string;
   description?: string | null; shortDescription?: string | null; categoryId?: string | null; destinationId?: string | null;
   placeCount: number; vehicleId?: string | null; vehicleNights?: number | null; vehicle?: any;
   durationDays?: number | null; durationNights?: number | null; transportType?: string | null; images?: any;
@@ -116,7 +118,7 @@ export const buildPayload = (f: TourFormV2) => {
   return {
     title: f.title, slug: f.slug, tourKind: f.tourKind, status: f.status ?? "DRAFT",
     description: f.description ?? undefined, shortDescription: f.shortDescription ?? undefined,
-    categoryId: f.categoryId ?? undefined, destinationId: f.destinationId ?? undefined,
+    categoryId: f.categoryId ?? undefined, destinationId: f.destinationId || f.cityId || f.countryId || undefined,
     placeCount: f.tourKind === "COMBINED" ? f.placeCount : undefined,
     vehicleId: f.vehicleId ?? undefined, vehicleNights: (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? (f.vehicleNights ?? undefined) : undefined,
     durationDays: f.durationDays ?? undefined, durationNights: f.durationNights ?? undefined, transportType: f.transportType ?? undefined,
@@ -125,4 +127,53 @@ export const buildPayload = (f: TourFormV2) => {
     itineraries: f.itineraries.map((i, idx) => ({ dayNumber: i.dayNumber, title: i.title, description: i.description ?? "", order: i.order ?? idx + 1 })),
     services: f.services.map((s) => ({ name: s.name, description: s.description ?? "", isIncluded: s.isIncluded ?? true })),
   };
+};
+
+
+/* ═══ ثابت‌ها و توابع مورد استفاده stepها / wizard ═══ */
+export const CURRENCIES: { value: TourCurrency; label: string }[] =
+  (Object.keys(currencyLabels) as TourCurrency[]).map((c) => ({ value: c, label: currencyLabels[c] }));
+
+export const PLACE_COUNTS: number[] = [2, 3, 4, 5, 6];
+
+export const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: "DRAFT", label: "پیش‌نویس" },
+  { value: "READY", label: "آماده انتشار" },
+  { value: "PUBLISHED", label: "منتشر شده" },
+  { value: "SELLING", label: "در حال فروش" },
+  { value: "SOLD_OUT", label: "تکمیل ظرفیت" },
+  { value: "EXPIRED", label: "منقضی" },
+  { value: "CANCELLED", label: "لغو شده" },
+  { value: "INACTIVE", label: "غیرفعال" },
+];
+
+export const TOUR_KINDS: { value: TourKind; label: string }[] = [
+  { value: "SINGLE", label: "تکی" },
+  { value: "COMBINED", label: "ترکیبی (چند مکان)" },
+  { value: "CRUISE", label: "کشتی کروز" },
+  { value: "TRAIN", label: "قطار" },
+];
+
+export const TRANSPORT_TYPES: string[] = ["هوایی", "زمینی", "دریایی", "ریلی", "ترکیبی"];
+
+export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const latinSlug = (s: string): string =>
+  s.trim().toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+export const currencyLabel = (cur: TourCurrency): string => currencyLabels[cur] ?? cur;
+
+export const emptyForm = (primary: TourCurrency = "IRR"): TourFormV2 =>
+  ({ ...emptyTourForm(primary), countryId: "", cityId: "" });
+
+export const formFromApi = (t: any): TourFormV2 => {
+  const vm: any = toViewModel(t);
+  const dest = t?.destination;
+  const countryId = dest?.parent?.id ?? dest?.id ?? "";
+  const cityId = dest?.parent ? dest.id : "";
+  return { ...vm, countryId, cityId };
 };

@@ -175,3 +175,44 @@ function generateFallbackRevenueData(range: RevenueRange): RevenuePoint[] {
 export function getRevenueSeriesSync(range: RevenueRange): RevenuePoint[] {
   return generateFallbackRevenueData(range)
 }
+
+/* ═══ تایپ ردیف‌ها برای کامپوننت‌های لیست/چارت داشبورد ═══ */
+export interface OrderRow {
+  id: string
+  customer: string
+  tour: string
+  date: string
+  amount: number
+  status: string
+}
+
+export interface TripRow {
+  id: string
+  destination: string
+  startDate: string
+  endDate: string
+  booked: number
+  capacity: number
+}
+
+export interface LeadRow {
+  id: string
+  name: string
+  phone: string
+  message: string
+  type: string
+  createdAt: string
+}
+
+export interface ActivityRow {
+  id: string
+  type: "success" | "info" | "warning" | "danger"
+  title: string
+  description: string
+  time: string
+}
+
+export interface DestinationPoint {
+  name: string
+  value: number
+}

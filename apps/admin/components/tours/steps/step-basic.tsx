@@ -70,7 +70,7 @@ export function StepBasic({ data, onChange }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-muted-foreground">دسته‌بندی</Label>
-              <Select value={data.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
+              <Select value={data.categoryId ?? ""} onChange={(e) => set({ categoryId: e.target.value })}>
                 <option value="">انتخاب دسته...</option>
                 {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
@@ -80,7 +80,7 @@ export function StepBasic({ data, onChange }: Props) {
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-muted-foreground">نوع تور (حمل‌ونقل)</Label>
-              <Select value={data.transportType} onChange={(e) => set({ transportType: e.target.value })}>
+              <Select value={data.transportType ?? ""} onChange={(e) => set({ transportType: e.target.value })}>
                 {TRANSPORT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </Select>
             </div>
@@ -94,11 +94,11 @@ export function StepBasic({ data, onChange }: Props) {
 
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-muted-foreground">توضیح کوتاه</Label>
-            <Input value={data.shortDescription} onChange={(e) => set({ shortDescription: e.target.value })} placeholder="یک خط توضیح جذاب..." />
+            <Input value={data.shortDescription ?? ""} onChange={(e) => set({ shortDescription: e.target.value })} placeholder="یک خط توضیح جذاب..." />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-muted-foreground">توضیحات کامل</Label>
-            <textarea value={data.description} onChange={(e) => set({ description: e.target.value })} rows={6}
+            <textarea value={data.description ?? ""} onChange={(e) => set({ description: e.target.value })} rows={6}
               className="w-full rounded-md border border-input bg-background p-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30" />
           </div>
         </div>
@@ -137,14 +137,14 @@ export function StepBasic({ data, onChange }: Props) {
             <Select value={data.primaryCurrency}
               onChange={(e) => {
                 const v = e.target.value as TourCurrency
-                set({ primaryCurrency: v, secondaryCurrency: data.secondaryCurrency === v ? "" : data.secondaryCurrency })
+                set({ primaryCurrency: v, secondaryCurrency: data.secondaryCurrency === v ? null : data.secondaryCurrency })
               }}>
               {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label} ({c.value})</option>)}
             </Select>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-muted-foreground">ارز دوم (اختیاری)</Label>
-            <Select value={data.secondaryCurrency} onChange={(e) => set({ secondaryCurrency: e.target.value as TourCurrency | "" })}>
+            <Select value={data.secondaryCurrency ?? ""} onChange={(e) => set({ secondaryCurrency: (e.target.value || null) as TourCurrency | null })}>
               <option value="">ندارد</option>
               {CURRENCIES.filter((c) => c.value !== data.primaryCurrency).map((c) => <option key={c.value} value={c.value}>{c.label} ({c.value})</option>)}
             </Select>

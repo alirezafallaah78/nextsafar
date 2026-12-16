@@ -154,3 +154,49 @@ export function deletePage(id: string): boolean {
   }
   return true
 }
+
+/* ═══ مدل و نگاشت‌های مورد استفاده فرم صفحه ═══ */
+export type PageStatus = 'draft' | 'published' | 'archived'
+export type PageTemplate = string
+
+export interface PageRecord {
+  id: string
+  title: string
+  slug: string
+  excerpt?: string
+  content: string
+  template: string
+  status: PageStatus
+  isSystem?: boolean
+  metaTitle?: string
+  metaDescription?: string
+  metaKeywords?: string
+  author?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export const pageStatusMap: Record<PageStatus, { label: string; variant: 'outline' | 'success' | 'secondary' }> = {
+  draft: { label: 'پیش‌نویس', variant: 'outline' },
+  published: { label: 'منتشر شده', variant: 'success' },
+  archived: { label: 'آرشیو', variant: 'secondary' },
+}
+
+export const pageTemplateMap: Record<string, { label: string; icon: string; desc: string }> = {
+  default: { label: 'پیش‌فرض', icon: '📄', desc: 'قالب استاندارد صفحه' },
+  about: { label: 'درباره ما', icon: 'ℹ️', desc: 'معرفی شرکت و تیم' },
+  contact: { label: 'تماس با ما', icon: '📞', desc: 'راه‌های ارتباطی' },
+  terms: { label: 'قوانین و مقررات', icon: '📜', desc: 'شرایط استفاده از خدمات' },
+  privacy: { label: 'حریم خصوصی', icon: '🔒', desc: 'سیاست حفظ حریم خصوصی' },
+  faq: { label: 'سوالات متداول', icon: '❓', desc: 'پاسخ به سوالات رایج' },
+}
+
+export function generateSlug(title: string): string {
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+}

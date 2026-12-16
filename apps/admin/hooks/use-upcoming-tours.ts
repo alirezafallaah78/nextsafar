@@ -89,7 +89,7 @@ export function useUpcomingTours(days: number = 7, limit: number = 4) {
             }
           })
           .filter((t: any): t is UpcomingTour => t !== null)
-          .sort((a, b) => {
+          .sort((a: UpcomingTour, b: UpcomingTour) => {
             // اول in-progress، سپس بر اساس daysUntil
             if (a.inProgress && !b.inProgress) return -1
             if (!a.inProgress && b.inProgress) return 1

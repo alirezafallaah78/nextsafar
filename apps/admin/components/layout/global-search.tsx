@@ -6,7 +6,7 @@ import { Hotel, MapPin, Plane, Search, X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { navSections } from "@/config/nav"
-import { listTours, toViewModel, tourStatusMap } from "@/lib/tours-api"
+import { listToursApi, tourStatusMap } from "@/lib/tours-api"
 import api from "@/lib/api"
 import { cn } from "@/lib/utils"
 
@@ -36,7 +36,9 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
   const [hotels, setHotels] = useState<SearchItem[]>([])
+  const [tours, setTours] = useState<SearchItem[]>([])
   const hotelsLoaded = useRef(false)
+  const toursLoaded = useRef(false)
 
   /* ─── debounce ─── */
   useEffect(() => {
@@ -91,20 +93,29 @@ export function GlobalSearch() {
       .catch(() => setHotels([]))
   }, [open])
 
+  /* ─── بارگذاری تورها از API (یک‌بار) ─── */
+  useEffect(() => {
+    if (!open || toursLoaded.current) return
+    toursLoaded.current = true
+    listToursApi({ limit: 100 })
+      .then((rows) => {
+        setTours(
+          rows.map((t) => ({
+            id: `tour-${t.id}`,
+            type: "tour" as const,
+            title: t.title,
+            subtitle: t.destination?.name || "",
+            href: `/tours/${t.id}/edit`,
+            icon: Plane,
+            badge: tourStatusMap[t.status]?.label,
+          }))
+        )
+      })
+      .catch(() => setTours([]))
+  }, [open])
+
   /* ─── ایندکس جستجو: تورها + هتل‌ها + صفحات ─── */
   const index = useMemo<SearchItem[]>(() => {
-    const tours: SearchItem[] = listTours()
-      .map(toViewModel)
-      .map((t) => ({
-        id: `tour-${t.id}`,
-        type: "tour" as const,
-        title: t.title,
-        subtitle: t.destination,
-        href: `/tours/${t.id}/edit`,
-        icon: Plane,
-        badge: tourStatusMap[t.status]?.label,
-      }))
-
     const pages: SearchItem[] = navSections.flatMap((s) =>
       s.items.map((i) => ({
         id: `page-${i.href}`,
@@ -115,9 +126,8 @@ export function GlobalSearch() {
         icon: i.icon,
       }))
     )
-
     return [...tours, ...hotels, ...pages]
-  }, [hotels])
+  }, [hotels, tours])
 
   /* ─── جستجوی چندکلمه‌ای (تا ۳ کلمه) ─── */
   const results = useMemo<SearchItem[]>(() => {
@@ -133,7 +143,6 @@ export function GlobalSearch() {
       .filter((r) => r.hits > 0)
       .sort((a, b) => b.hits - a.hits)
 
-    // اولویت با نتایجی است که همه کلمات را دارند
     const full = scored.filter((r) => r.hits === tokens.length)
     return (full.length ? full : scored).slice(0, 10).map((r) => r.item)
   }, [debounced, index])
@@ -203,7 +212,6 @@ export function GlobalSearch() {
         )}
       </div>
 
-      {/* ─── پنل نتایج زنده ─── */}
       {showPanel && (
         <div
           dir="rtl"

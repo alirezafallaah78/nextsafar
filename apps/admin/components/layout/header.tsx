@@ -33,7 +33,6 @@ import { useAuth } from "@/hooks/use-auth"
 import { useNotifications } from "@/hooks/use-notifications"
 import { useTheme } from "@/hooks/use-theme"
 import { auth } from "@/lib/auth"
-import { getAvatarUrl } from "@/lib/avatar-utils"
 import { channelMap } from "@/lib/admin-notifications"
 
 interface HeaderProps {
@@ -278,7 +277,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                 </div>
                 {user?.roles?.[0] && (
                   <span className="relative mt-3 inline-block rounded-sm bg-white/20 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
-                    {user.roles[0].displayName || user.roles[0].name}
+                    {user.roles[0] === "super_admin" ? "سوپر ادمین" : user.roles[0] === "admin" ? "مدیر" : user.roles[0]}
                   </span>
                 )}
               </div>

@@ -31,7 +31,7 @@ export function StepPricing({ data, onChange }: Props) {
               {RATE_TYPES.map((rt) => (
                 <tr key={rt.key} className="border-b border-border/50 last:border-0">
                   <td className="py-3 font-bold text-foreground">{rt.label}</td>
-                  {curs.map((c) => <td key={c} className="py-3 tabular-nums text-muted-foreground">{faNum(mins[c]?.[rt.key] ?? 0)}</td>)}
+                  {curs.map((c) => <td key={c} className="py-3 tabular-nums text-muted-foreground">{faNum(mins[c]?.[rt.minKey] ?? 0)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -56,7 +56,7 @@ export function StepPricing({ data, onChange }: Props) {
                 <div className="rounded-md bg-primary/10 p-3">
                   <p className="text-xs font-bold text-primary">شروع قیمت (دبل، پس از تخفیف)</p>
                   <p className="mt-1 text-2xl font-extrabold tabular-nums text-foreground">{faNum(final)} <span className="text-sm text-muted-foreground">{currencyLabel(cur)}</span></p>
-                  {disc > 0 && <p className="mt-1 text-xs text-muted-foreground line-through">{faNum(mins[cur]?.DOUBLE ?? 0)}</p>}
+                  {disc > 0 && <p className="mt-1 text-xs text-muted-foreground line-through">{faNum(mins[cur]?.double ?? 0)}</p>}
                 </div>
               </div>
             )

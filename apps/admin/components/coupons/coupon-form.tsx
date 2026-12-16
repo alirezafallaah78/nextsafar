@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Save } from "lucide-react"
 
@@ -15,7 +15,7 @@ import { PersianDatePicker } from "@/components/ui/persian-date-picker"
 import { useToast } from "@/hooks/use-toast"
 import { useOperationLogger } from "@/hooks/use-operation-logger"
 import { createCoupon, updateCoupon, type CouponRecord, type CouponType } from "@/lib/admin-coupons"
-import { listTours, toViewModel } from "@/lib/tours-api"
+import { listTours } from "@/lib/tours-api"
 import { formatJalaliDate, parseJalaliDate } from "@/lib/jalali"
 
 type FormState = Omit<CouponRecord, "id" | "usedCount" | "createdAt">
@@ -48,7 +48,15 @@ export function CouponForm({ mode, initial, couponId }: CouponFormProps) {
   const [form, setForm] = useState<FormState>(initial ? { ...initial } : defaultState)
   const [saving, setSaving] = useState(false)
 
-  const tours = listTours().map(toViewModel)
+  const [tours, setTours] = useState<{ id: string; title: string }[]>([])
+
+  useEffect(() => {
+    let alive = true
+    listTours("page=1&limit=100")
+      .then((r) => { if (alive) setTours((r.data ?? []).map((t: any) => ({ id: t.id, title: t.title }))) })
+      .catch(() => { if (alive) setTours([]) })
+    return () => { alive = false }
+  }, [])
   const update = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }))
 
   const toggleTour = (tourId: string) => {

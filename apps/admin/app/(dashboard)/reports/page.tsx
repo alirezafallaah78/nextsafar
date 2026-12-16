@@ -6,7 +6,9 @@ import { BarChart3, DollarSign, LineChart, TrendingUp } from "lucide-react"
 
 import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
+import { useToast } from "@/hooks/use-toast"
 import { getFinancialReport, getPerformanceReport, getSalesReport, faNum, faPrice } from "@/lib/admin-reports"
+import { apiError } from "@/lib/tours-api"
 
 const reports = [
   {
@@ -33,19 +35,30 @@ const reports = [
 ]
 
 export default function ReportsPage() {
+  const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
   const [salesData, setSalesData] = useState<any>(null)
   const [financialData, setFinancialData] = useState<any>(null)
   const [performanceData, setPerformanceData] = useState<any>(null)
 
   useEffect(() => {
-    setMounted(true)
-    setSalesData(getSalesReport())
-    setFinancialData(getFinancialReport())
-    setPerformanceData(getPerformanceReport())
-  }, [])
+    let alive = true
+    ;(async () => {
+      try {
+        const [s, f, p] = await Promise.all([getSalesReport(), getFinancialReport(), getPerformanceReport()])
+        if (!alive) return
+        setSalesData(s)
+        setFinancialData(f)
+        setPerformanceData(p)
+      } catch (e) {
+        if (alive) toast({ variant: "destructive", title: "خطا در محاسبه گزارش‌ها", description: apiError(e) })
+      } finally {
+        if (alive) setMounted(true)
+      }
+    })()
+    return () => { alive = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Skeleton در زمان SSR - جلوگیری از hydration mismatch
   if (!mounted) {
     return (
       <div className="space-y-6">
@@ -71,42 +84,38 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">گزارش‌ها</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          گزارش‌های جامع فروش، مالی و عملکرد
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">گزارش‌های جامع فروش، مالی و عملکرد</p>
       </div>
 
-      {/* Quick Stats */}
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="کل فروش"
           value={faPrice(salesData?.totalRevenue || 0)}
           icon={DollarSign}
-          accent="green"
-          trend={{ value: salesData?.revenueTrend || 0, isPositive: true }}
+          accent="blue"
+          trend={(salesData?.revenueTrend || 0) >= 0 ? "up" : "down"}
         />
         <StatCard
           title="تعداد سفارش‌ها"
           value={faNum(salesData?.totalOrders || 0)}
           icon={BarChart3}
           accent="blue"
-          trend={{ value: salesData?.ordersTrend || 0, isPositive: true }}
+          trend={(salesData?.ordersTrend || 0) >= 0 ? "up" : "down"}
         />
         <StatCard
           title="پرداخت‌های موفق"
-          value={faPrice(financialData?.successfulPayments || 0)}
+          value={faPrice(financialData?.totalRevenue || 0)}
           icon={DollarSign}
-          accent="green"
+          accent="blue"
         />
         <StatCard
           title="نرخ تبدیل"
-          value={`${faNum(performanceData?.conversionRate || 0)}٪`}
+          value={`${faNum(performanceData?.leadConversion?.rate || 0)}٪`}
           icon={TrendingUp}
-          accent="orange"
+          accent="gray"
         />
       </div>
 
-      {/* Report Cards */}
       <Panel title="گزارش‌های تفصیلی" description="برای مشاهده جزئیات روی هر گزارش کلیک کنید">
         <div className="grid gap-6 md:grid-cols-3">
           {reports.map((report) => {
@@ -120,15 +129,9 @@ export default function ReportsPage() {
                 <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br ${report.color}`}>
                   <Icon className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-base font-bold text-foreground group-hover:text-primary">
-                  {report.title}
-                </h3>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {report.description}
-                </p>
-                <div className="mt-4 text-xs font-bold text-primary">
-                  مشاهده گزارش ←
-                </div>
+                <h3 className="text-base font-bold text-foreground group-hover:text-primary">{report.title}</h3>
+                <p className="mt-2 text-xs text-muted-foreground">{report.description}</p>
+                <div className="mt-4 text-xs font-bold text-primary">مشاهده گزارش ←</div>
               </Link>
             )
           })}

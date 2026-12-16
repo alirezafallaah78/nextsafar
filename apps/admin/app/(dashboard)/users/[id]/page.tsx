@@ -105,7 +105,7 @@ export default function UserDetailPage() {
           <div>
             <h1 className="flex items-center gap-3 text-2xl font-bold text-foreground">
               {user.firstName} {user.lastName}
-              <Badge variant={statusMap[user.status].variant}>{statusMap[user.status].label}</Badge>
+              <Badge variant={statusMap[user.status as keyof typeof statusMap].variant}>{statusMap[user.status as keyof typeof statusMap].label}</Badge>
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
@@ -180,7 +180,7 @@ export default function UserDetailPage() {
           <InfoRow icon={User} label="نام" value={`${user.firstName} ${user.lastName}`} />
           <InfoRow icon={Phone} label="موبایل" value={user.mobile} ltr />
           <InfoRow icon={Mail} label="ایمیل" value={user.email || "—"} ltr />
-          <InfoRow icon={Shield} label="نقش" value={roleMap[user.role]?.label || user.role} />
+          <InfoRow icon={Shield} label="نقش" value={roleMap[user.role as keyof typeof roleMap]?.label || user.role} />
         </div>
       </Panel>
     </div>

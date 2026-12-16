@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QueueService } from '../../queue/queue.service';
 
@@ -205,6 +205,34 @@ export class AdminService {
         total_pages: Math.ceil(total / limit),
       },
     };
+  }
+
+  private readonly LEAD_STATUSES = ['NEW', 'CONTACTED', 'CONVERTED', 'CLOSED'];
+
+  async getLead(id: string) {
+    const lead = await this.prisma.lead.findUnique({
+      where: { id },
+      include: { tour: { select: { id: true, title: true, slug: true } } },
+    });
+    if (!lead) throw new NotFoundException('Lead not found');
+    return { success: true, data: lead };
+  }
+
+  async updateLead(id: string, body: { status?: string; notes?: any }) {
+    const lead = await this.prisma.lead.findUnique({ where: { id } });
+    if (!lead) throw new NotFoundException('Lead not found');
+    const data: any = {};
+    if (body.status !== undefined) {
+      const status = String(body.status).toUpperCase();
+      if (!this.LEAD_STATUSES.includes(status)) throw new BadRequestException('Invalid lead status');
+      data.status = status;
+    }
+    if (body.notes !== undefined) {
+      if (!Array.isArray(body.notes)) throw new BadRequestException('notes must be an array');
+      data.notes = body.notes;
+    }
+    const updated = await this.prisma.lead.update({ where: { id }, data });
+    return { success: true, data: updated };
   }
 
   async logAdminActivity(

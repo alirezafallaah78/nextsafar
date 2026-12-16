@@ -2,45 +2,37 @@
 
 import { useEffect, useRef } from "react"
 import {
-  Bold,
-  Code,
-  Heading1,
-  Heading2,
-  Heading3,
-  Italic,
-  Link as LinkIcon,
-  List,
-  ListOrdered,
-  Quote,
-  Redo2,
-  Strikethrough,
-  Underline,
-  Undo2,
+  Bold, Code, Heading1, Heading2, Heading3, Italic, Link as LinkIcon,
+  List, ListOrdered, Quote, Redo2, Strikethrough, Underline, Undo2,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
 
 interface RichEditorProps {
-  content: string
+  content?: string
+  value?: string
   onChange: (html: string) => void
   placeholder?: string
+  minHeight?: number
 }
 
 export function RichEditor({
   content,
+  value,
   onChange,
   placeholder = "متن خود را اینجا بنویسید...",
+  minHeight = 300,
 }: RichEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const isInternalChange = useRef(false)
+  const html = value ?? content ?? ""
 
   useEffect(() => {
     if (editorRef.current && !isInternalChange.current) {
-      if (editorRef.current.innerHTML !== content) {
-        editorRef.current.innerHTML = content
+      if (editorRef.current.innerHTML !== html) {
+        editorRef.current.innerHTML = html
       }
     }
     isInternalChange.current = false
-  }, [content])
+  }, [html])
 
   const exec = (command: string, arg?: string) => {
     editorRef.current?.focus()
@@ -76,7 +68,6 @@ export function RichEditor({
 
   return (
     <div className="overflow-hidden rounded-md border border-input bg-background focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/30">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/40 px-2 py-1.5">
         <ToolBtn icon={Undo2} onClick={() => exec("undo")} title="بازگشت" />
         <ToolBtn icon={Redo2} onClick={() => exec("redo")} title="از نو" />
@@ -100,14 +91,14 @@ export function RichEditor({
         <ToolBtn icon={LinkIcon} onClick={handleInsertLink} title="درج لینک" />
       </div>
 
-      {/* Editor */}
       <div
         ref={editorRef}
         contentEditable
         suppressContentEditableWarning
         onInput={handleInput}
         data-placeholder={placeholder}
-        className="min-h-[300px] p-4 text-sm text-foreground outline-none"
+        style={{ minHeight }}
+        className="p-4 text-sm text-foreground outline-none"
       />
 
       <style jsx global>{`

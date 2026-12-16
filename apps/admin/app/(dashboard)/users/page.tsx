@@ -188,7 +188,7 @@ export default function UsersPage() {
                     <td className="py-4 tabular-nums text-muted-foreground">{faNum(u.ordersCount)}</td>
                     <td className="py-4 font-bold tabular-nums text-foreground">{faPrice(u.totalSpent)}</td>
                     <td className="py-4">
-                      <Badge variant={statusMap[u.status].variant}>{statusMap[u.status].label}</Badge>
+                      <Badge variant={statusMap[u.status as keyof typeof statusMap].variant}>{statusMap[u.status as keyof typeof statusMap].label}</Badge>
                     </td>
                     <td className="py-4">
                       <Button

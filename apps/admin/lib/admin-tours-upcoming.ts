@@ -100,7 +100,7 @@ export async function getUpcomingTours(
         const ts = t.time as number
         return (ts >= fromTs && ts <= toTs) || t.inProgress
       })
-      .sort((a, b) => (a.time as number) - (b.time as number))
+      .sort((a: UpcomingTour, b: UpcomingTour) => (a.time as number) - (b.time as number))
       .slice(0, count)
   } catch (error) {
     console.error("getUpcomingTours error:", error)

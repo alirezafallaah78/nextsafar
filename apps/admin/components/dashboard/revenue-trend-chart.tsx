@@ -122,7 +122,7 @@ export function RevenueTrendChart() {
                   borderRadius: "0.5rem",
                 }}
                 labelStyle={{ color: "hsl(var(--foreground))" }}
-                formatter={(value: number) => [faPrice(value), "درآمد"]}
+                formatter={(value) => [faPrice(Number(value ?? 0)), "درآمد"]}
               />
               <Area
                 type="monotone"
