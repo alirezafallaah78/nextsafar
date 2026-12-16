@@ -50,11 +50,31 @@ export function extractTourImages(images: unknown): string[] {
 }
 
 /* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال ═══ */
+/* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال ═══ */
 export function minTourPrice(t: ApiTour): number {
   const prices = (t.dates || [])
     .map((d) => Number(d.adultPrice) || 0)
     .filter((p) => p > 0);
   return prices.length ? Math.min(...prices) : 0;
+}
+
+/* ═══ کمترین قیمت بزرگسال برای ارز دوم (اگر وجود داشته باشد) ═══ */
+export function minTourSecondaryPrice(t: ApiTour): number | null {
+  if (!t.secondaryCurrency) return null;
+  
+  const prices = (t.dates || [])
+    .map((d) => {
+      if (d.computedPrices && typeof d.computedPrices === 'object') {
+        const secondaryPrices = (d.computedPrices as any)[t.secondaryCurrency];
+        if (secondaryPrices && typeof secondaryPrices === 'object' && 'adult' in secondaryPrices) {
+          return Number(secondaryPrices.adult) || 0;
+        }
+      }
+      return 0;
+    })
+    .filter((p) => p > 0);
+  
+  return prices.length ? Math.min(...prices) : null;
 }
 
 /* ═══ نزدیک‌ترین تاریخ فعال در آینده ═══ */

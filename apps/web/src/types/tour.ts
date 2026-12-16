@@ -14,6 +14,7 @@ export interface ApiTourDate {
   childPrice: number;
   infantPrice: number;
   status: string; // ACTIVE | ...
+  computedPrices?: Record<string, { adult: number; child: number; infant: number; single?: number; extraBed?: number; childNoBed?: number }>;
 }
 
 export interface ApiTourService {

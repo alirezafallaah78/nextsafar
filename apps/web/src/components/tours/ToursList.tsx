@@ -6,6 +6,7 @@ import { faDigits } from "@/lib/api/hotels";
 import {
   extractTourImages,
   minTourPrice,
+  minTourSecondaryPrice,
   nextTourDate,
 } from "@/lib/api/tours";
 import type { ApiTour } from "@/types/tour";
@@ -28,14 +29,12 @@ export default function ToursList({ tours }: Props) {
   const [cat, setCat] = useState<string>("all");
 
   const categories = useMemo(() => {
-    const m = new Map<string, { count: number; image?: string | null }>();
+    const m = new Map<string, number>();
     tours.forEach((t) => {
       const name = t.category?.name;
-      if (!name) return;
-      const cur = m.get(name) ?? { count: 0, image: t.category?.image };
-      m.set(name, { count: cur.count + 1, image: cur.image ?? t.category?.image });
+      if (name) m.set(name, (m.get(name) || 0) + 1);
     });
-    return Array.from(m, ([name, v]) => ({ name, count: v.count, image: v.image }));
+    return Array.from(m, ([name, count]) => ({ name, count }));
   }, [tours]);
 
   const filtered = useMemo(() => {
@@ -64,15 +63,14 @@ export default function ToursList({ tours }: Props) {
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1 max-w-full">
           <button onClick={() => setCat("all")} className={chip(cat === "all")}>
             همه
-            <span className={`px-1.5 rounded-md text-[10px] font-black ${cat === "all" ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
+            <span className={`px-1.5 rounded-full text-[10px] font-black ${cat === "all" ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
               {faDigits(tours.length)}
             </span>
           </button>
           {categories.map((c) => (
             <button key={c.name} onClick={() => setCat(c.name)} className={chip(cat === c.name)}>
-              {c.image && <Image src={c.image} alt="" width={16} height={16} className="rounded-full object-cover" />}
               {c.name}
-              <span className={`px-1.5 rounded-md text-[10px] font-black ${cat === c.name ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
+              <span className={`px-1.5 rounded-full text-[10px] font-black ${cat === c.name ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
                 {faDigits(c.count)}
               </span>
             </button>
@@ -84,7 +82,7 @@ export default function ToursList({ tours }: Props) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="text-xs font-bold text-text-strong bg-white border border-border rounded-lg px-3 py-2 focus:outline-none focus:border-tour"
+            className="text-xs font-bold text-text-strong bg-white border border-border rounded-full px-4 py-2 focus:outline-none focus:border-tour"
           >
             {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
@@ -112,13 +110,20 @@ function TourCard({ tour }: { tour: ApiTour }) {
   const price = minTourPrice(tour);
   const next = nextTourDate(tour);
 
+  // محاسبه قیمت دلاری اگر ارز اصلی IRR است
+  const isUSD = tour.primaryCurrency === 'USD';
+  const hasSecondaryUSD = tour.secondaryCurrency === 'USD';
+  const usdPrice = hasSecondaryUSD && price > 0 
+    ? Math.round(price / 50000) // نرخ تبدیل تقریبی
+    : null;
+
   return (
     <Link
       href={`/tours/${tour.slug}`}
       className="group rounded-[10px] md:rounded-lg border border-border bg-white overflow-hidden hover:border-tour hover:shadow-card-hover transition-all duration-500 flex flex-col"
     >
-      {/* تصویر */}
-      <div className="relative aspect-[16/10] bg-bg-sec overflow-hidden">
+      {/* تصویر - ارتفاع کاهش یافته */}
+      <div className="relative h-[200px] bg-bg-sec overflow-hidden">
         {image ? (
           <Image
             src={image}
@@ -145,23 +150,10 @@ function TourCard({ tour }: { tour: ApiTour }) {
       </div>
 
       {/* محتوا */}
-      <div className="p-4 flex flex-col gap-3 min-w-0">
+      <div className="p-4 flex flex-col gap-2 min-w-0 flex-1">
         <h3 className="text-sm md:text-base font-extrabold text-text-strong line-clamp-2 group-hover:text-tour transition-colors">
           {tour.title}
         </h3>
-
-        {/* مدت + حمل و نقل */}
-        <div className="flex items-center gap-2 text-[11px] text-text-muted">
-          {tour.durationDays ? (
-            <span className="px-2 py-1 rounded-md bg-bg-sec">
-              {faDigits(tour.durationDays)} روز
-              {tour.durationNights ? ` / ${faDigits(tour.durationNights)} شب` : ""}
-            </span>
-          ) : null}
-          {tour.transportType && (
-            <span className="px-2 py-1 rounded-md bg-bg-sec">{tour.transportType}</span>
-          )}
-        </div>
 
         {/* نزدیک‌ترین تاریخ */}
         {next && (
@@ -174,18 +166,20 @@ function TourCard({ tour }: { tour: ApiTour }) {
         )}
 
         {/* قیمت + دکمه */}
-        <div className="mt-auto pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-          {price > 0 ? (
-            <div>
-              <div className="text-[10px] text-text-muted">شروع از</div>
-              <div className="text-sm md:text-base font-black text-tour">
-                {faDigits(price.toLocaleString())} <span className="text-[10px] font-bold text-text-muted">تومان</span>
-              </div>
+        <div className="mt-auto pt-2 border-t border-border/60 flex items-end justify-between gap-2">
+          <div>
+            <div className="text-[10px] text-text-muted mb-0.5">شروع از</div>
+            <div className="text-sm md:text-base font-black text-tour">
+              {faDigits(price.toLocaleString())} <span className="text-[10px] font-bold text-text-muted">تومان</span>
             </div>
-          ) : (
-            <div className="text-xs text-text-muted">استعلام قیمت</div>
-          )}
-          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-tour/10 text-tour text-[11px] font-bold group-hover:bg-tour group-hover:text-white transition">
+            {/* قیمت دلاری */}
+            {usdPrice && !isUSD && (
+              <div className="text-[10px] text-text-muted mt-0.5">
+                ({faDigits(usdPrice.toLocaleString())} دلار)
+              </div>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-tour/10 text-tour text-[11px] font-bold group-hover:bg-tour group-hover:text-white transition">
             مشاهده
           </span>
         </div>
