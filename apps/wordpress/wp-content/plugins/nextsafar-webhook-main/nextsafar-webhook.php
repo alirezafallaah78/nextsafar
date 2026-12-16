@@ -97,6 +97,8 @@ require_once NEXTSAFAR_PATH . 'inc/posttypes/hospital.php';
 require_once NEXTSAFAR_PATH . 'inc/posttypes/visa.php';
 require_once NEXTSAFAR_PATH . 'inc/posttypes/travelguide.php';
 require_once NEXTSAFAR_PATH . 'inc/posttypes/travelnews.php';
+require_once NEXTSAFAR_PATH . 'inc/posttypes/ship.php';
+require_once NEXTSAFAR_PATH . 'inc/posttypes/train.php';
 
 // ═══════════════════════════════════════════════════════════
 // TAXONOMIES - Custom taxonomies
@@ -118,6 +120,12 @@ require_once NEXTSAFAR_PATH . 'inc/taxonomies/travelguide-category.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/travelguide-tag.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/travelnews-category.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/travelnews-tag.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/ship-region.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/ship-type.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/ship-tag.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/train-type.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/train-route.php';
+require_once NEXTSAFAR_PATH . 'inc/taxonomies/train-tag.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/tourism.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/tourism-meta.php';
 require_once NEXTSAFAR_PATH . 'inc/taxonomies/term-images.php';
@@ -143,6 +151,7 @@ require_once NEXTSAFAR_PATH . 'inc/metaboxes/travelguide-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/travelnews-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/geo-metabox.php';
 require_once NEXTSAFAR_PATH . 'inc/metaboxes/hotel-trip-types.php';
+require_once NEXTSAFAR_PATH . 'inc/metaboxes/vehicle-metabox.php';
 
 // ═══════════════════════════════════════════════════════════
 // 6. API CLIENTS
@@ -387,6 +396,8 @@ add_action('init', function() {
         'airport' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
         'visa' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z"/><path d="M12 6v1"/><path d="M12 17v1"/><circle cx="12" cy="12" r="4"/><path d="m10 12 1.5 1.5L14 11"/><path d="M9 4h6"/></svg>',
         'hospital' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M14 9h-4"/><path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16"/></svg>',
+        'ship' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>',
+        'train' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>',
     ]);
 }, 1);
 

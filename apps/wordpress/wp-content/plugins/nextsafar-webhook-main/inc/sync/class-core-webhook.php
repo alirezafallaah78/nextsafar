@@ -17,6 +17,8 @@ class CoreWebhook {
     /* ─── هوک‌ها ─── */
     public static function init(): void {
         add_action('save_post_hotel', [__CLASS__, 'on_save'], 30, 3);
+        add_action('save_post_ship', [__CLASS__, 'on_save'], 30, 3);
+        add_action('save_post_train', [__CLASS__, 'on_save'], 30, 3);
         add_action('wp_trash_post', [__CLASS__, 'on_trash']);
         add_action('untrashed_post', [__CLASS__, 'on_untrash']);
         add_action('before_delete_post', [__CLASS__, 'on_delete']);
@@ -85,21 +87,23 @@ class CoreWebhook {
     }
 
     public static function on_trash($post_id): void {
-        if (get_post_type($post_id) === 'hotel') self::send($post_id, 'TRASH');
+        if (in_array(get_post_type($post_id), ['hotel','ship','train'], true)) self::send($post_id, 'TRASH');
     }
 
     public static function on_untrash($post_id): void {
-        if (get_post_type($post_id) === 'hotel') self::send($post_id, 'UPDATE');
+        if (in_array(get_post_type($post_id), ['hotel','ship','train'], true)) self::send($post_id, 'UPDATE');
     }
 
     public static function on_delete($post_id): void {
-        if (get_post_type($post_id) === 'hotel') self::send($post_id, 'DELETE');
+        if (in_array(get_post_type($post_id), ['hotel','ship','train'], true)) self::send($post_id, 'DELETE');
     }
 
     /* ─── ساخت Payload مطابق wpWebhookSchema ─── */
     private static function payload(int $post_id, string $event): ?array {
         $post = get_post($post_id);
-        if (!$post || $post->post_type !== 'hotel') return null;
+        if (!$post) return null;
+        if (in_array($post->post_type, ['ship','train'], true)) return self::vehicle_payload($post_id, $event, $post);
+        if ($post->post_type !== 'hotel') return null;
 
         $m   = fn($k) => get_post_meta($post_id, $k, true);
         $geo = fn($f) => \NextSafar\Sync\GeoSchema::get($post_id, $f);
@@ -174,6 +178,31 @@ class CoreWebhook {
         return $payload;
     }
 
+    /* ─── Payload کشتی/قطار ─── */
+    private static function vehicle_payload(int $post_id, string $event, $post): array {
+        $m = fn($k) => get_post_meta($post_id, $k, true);
+        $gallery = []; $ids = $m('_entity_gallery');
+        if (is_array($ids)) foreach (array_slice($ids, 0, 8) as $aid) { $u = wp_get_attachment_image_url((int)$aid, 'large'); if ($u) $gallery[] = $u; }
+        $amen = $m('_vehicle_amenities'); if (!is_array($amen)) $amen = [];
+        $specs = $m('_vehicle_specs'); if (!is_array($specs)) $specs = [];
+        $g = fn($k) => (string) get_post_meta($post_id, $k, true);
+        return [
+            'wp_post_id' => $post_id, 'post_type' => $post->post_type, 'event_type' => $event,
+            'slug' => $post->post_name, 'title' => wp_strip_all_tags(get_the_title($post)), 'status' => $post->post_status,
+            'excerpt' => wp_strip_all_tags(get_the_excerpt($post)),
+            'featured_image' => get_the_post_thumbnail_url($post_id, 'large') ?: '', 'gallery' => $gallery,
+            'name_en' => (string)$m('_vehicle_name_en'), 'operator' => (string)$m('_vehicle_operator'),
+            'stars' => (int)$m('_vehicle_stars'), 'capacity' => (int)$m('_vehicle_capacity'),
+            'amenities' => array_values($amen), 'specs' => $specs,
+            'seo_title' => $g('rank_math_title') ?: $g('_yoast_wpseo_title'),
+            'seo_description' => $g('rank_math_description') ?: $g('_yoast_wpseo_metadesc'),
+            'focus_keyword' => $g('rank_math_focus_keyword') ?: $g('_yoast_wpseo_focuskw'),
+            'seo_image' => $g('rank_math_facebook_image') ?: $g('_yoast_wpseo_opengraph-image'),
+            'og_image' => $g('rank_math_facebook_image') ?: $g('_yoast_wpseo_opengraph-image'),
+            'canonical' => $g('rank_math_canonical_url'),
+        ];
+    }
+
     /* ─── ارسال + Retry ─── */
     public static function send(int $post_id, string $event, int $attempt = 1): void {
         $payload = self::payload($post_id, $event);
@@ -209,7 +238,7 @@ class CoreWebhook {
         if (!current_user_can('manage_options')) wp_die('forbidden');
         check_admin_referer('nextsafar_core_sync_all');
 
-        $ids = get_posts(['post_type' => 'hotel', 'post_status' => ['publish', 'draft', 'pending', 'private'], 'numberposts' => -1, 'fields' => 'ids']);
+        $ids = get_posts(['post_type' => ['hotel','ship','train'], 'post_status' => ['publish', 'draft', 'pending', 'private'], 'numberposts' => -1, 'fields' => 'ids']);
         foreach ($ids as $id) self::send((int)$id, 'UPDATE');
 
         wp_redirect(add_query_arg('synced', count($ids), admin_url('options-general.php?page=nextsafar-core-sync')));

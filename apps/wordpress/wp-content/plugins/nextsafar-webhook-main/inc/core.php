@@ -26,6 +26,7 @@ class Core {
         add_action('init', [__CLASS__, 'register_thumbnail_support'], 20);
         add_action('rest_api_init', [__CLASS__, 'register_featured_image_field']);
         add_action('add_meta_boxes', [__CLASS__, 'register_metaboxes']);
+        add_filter('nextsafar_gallery_post_types', function($t){ return array_merge($t, ['ship','train']); });
 
         // News System Menus
         add_action('admin_menu', [__CLASS__, 'register_news_menus'], 20);
@@ -56,6 +57,7 @@ class Core {
         MetaBoxes\HospitalMetaBox::register_hooks();
         MetaBoxes\VisaMetaBox::register_hooks();
         MetaBoxes\TravelGuideMetaBox::register_hooks();
+        MetaBoxes\VehicleMetaBox::register_hooks();
 
         // Tourism System
         Taxonomies\TourismMeta::init();
@@ -128,7 +130,7 @@ class Core {
     public static function register_thumbnail_support(): void {
         $plugin_types = [
             'hotel', 'airport', 'destination', 'restaurant',
-            'hospital', 'visa', 'travelguide', 'travelnews',
+            'hospital', 'visa', 'travelguide', 'travelnews', 'ship', 'train',
         ];
 
         $existing = get_theme_support('post-thumbnails');
@@ -153,7 +155,7 @@ class Core {
     public static function register_featured_image_field(): void {
         $types = [
             'hotel', 'airport', 'destination', 'restaurant',
-            'hospital', 'visa', 'travelguide', 'travelnews',
+            'hospital', 'visa', 'travelguide', 'travelnews', 'ship', 'train',
         ];
 
         register_rest_field($types, 'featured_image', [
@@ -199,6 +201,8 @@ class Core {
         PostTypes\Visa::register();
         PostTypes\TravelGuide::register();
         PostTypes\TravelNews::register();
+        PostTypes\Ship::register();
+        PostTypes\Train::register();
     }
 
     /**
@@ -230,6 +234,12 @@ class Core {
         // Visa
         Taxonomies\VisaCategory::register();
         Taxonomies\VisaTag::register();
+        Taxonomies\ShipRegion::register();
+        Taxonomies\ShipType::register();
+        Taxonomies\ShipTag::register();
+        Taxonomies\TrainType::register();
+        Taxonomies\TrainRoute::register();
+        Taxonomies\TrainTag::register();
         
         // ✅ اضافه شده - Travel Guide
         if (class_exists('NextSafar\Taxonomies\TravelGuideCategory')) {
@@ -272,6 +282,7 @@ class Core {
         MetaBoxes\VisaMetaBox::register();
         MetaBoxes\TravelGuideMetaBox::register();
         MetaBoxes\TravelNewsMetaBox::register();
+        MetaBoxes\VehicleMetaBox::register();
     }
 
     /**
