@@ -50,24 +50,76 @@ function SingleHotels({ data, onChange }: Props) {
   const hotels = data.hotels
   const set = (l: FormHotel[]) => onChange({ ...data, hotels: l })
 
+  // بررسی آیا تور دو ارزی است
+  const hasSecondary = !!data.secondaryCurrency && data.secondaryCurrency !== data.primaryCurrency
+  const primaryCur = data.primaryCurrency
+  const secondaryCur = data.secondaryCurrency
+
+  // state برای نرخ ثابت ارز اصلی
+  const [fixedPrimaryRates, setFixedPrimaryRates] = useState(() => {
+    if (hotels.length > 0 && hotels[0].prices[primaryCur]) {
+      return hotels[0].prices[primaryCur]!
+    }
+    return emptyRates()
+  })
+
   const add = (h: AdminHotelRecord) => {
     if (hotels.some((x) => x.hotelId === h.id)) return
     const prices: Partial<Record<TourCurrency, ReturnType<typeof emptyRates>>> = {}
-    for (const c of curs) prices[c] = emptyRates()
+    
+    if (hasSecondary && secondaryCur) {
+      // فقط ارز دوم را برای هتل جدید ایجاد کن
+      prices[secondaryCur] = emptyRates()
+    } else {
+      // اگر تک ارزی است، ارز اصلی را ایجاد کن
+      for (const c of curs) prices[c] = emptyRates()
+    }
+    
     set([...hotels, { key: uid(), hotelId: h.id, name: h.name, city: h.city, country: h.country, stars: h.stars, image: h.featuredImage, nights: 0, prices }])
   }
+  
   const patchRate = (key: string, cur: TourCurrency, field: string, v: number) =>
     set(hotels.map((h) => h.key === key ? { ...h, prices: { ...h.prices, [cur]: { ...(h.prices[cur] ?? emptyRates()), [field]: v } } } : h))
+  
   const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= hotels.length) return; const l = [...hotels]; [l[i], l[j]] = [l[j], l[i]]; set(l) }
   const onDrop = (i: number) => { if (dragIdx === null || dragIdx === i) return; const l = [...hotels]; const [m] = l.splice(dragIdx, 1); l.splice(i, 0, m); set(l); setDragIdx(null) }
   const applySort = (v: string) => { setSort(v); if (v === "manual") return; const d = v === "asc" ? 1 : -1
-    set([...hotels].sort((a, b) => d * ((a.prices[data.primaryCurrency]?.doublePrice ?? 0) - (b.prices[data.primaryCurrency]?.doublePrice ?? 0)))) }
+    set([...hotels].sort((a, b) => d * ((a.prices[primaryCur]?.doublePrice ?? 0) - (b.prices[primaryCur]?.doublePrice ?? 0)))) }
+
+  // اعمال نرخ ثابت به همه هتل‌ها
+  const applyFixedPrimaryToAll = () => {
+    if (!hasSecondary || !secondaryCur) return
+    set(hotels.map(h => ({
+      ...h,
+      prices: {
+        ...h.prices,
+        [primaryCur]: fixedPrimaryRates
+      }
+    })))
+  }
 
   useEffect(() => {
     let ch = false
-    const next = hotels.map((h) => { const p = { ...h.prices }; for (const c of curs) if (!p[c]) { p[c] = emptyRates(); ch = true } return { ...h, prices: p } })
+    const next = hotels.map((h) => { 
+      const p = { ...h.prices }
+      if (hasSecondary && secondaryCur) {
+        // فقط ارز دوم را بررسی کن
+        if (!p[secondaryCur]) { p[secondaryCur] = emptyRates(); ch = true }
+      } else {
+        // برای تک ارزی
+        for (const c of curs) if (!p[c]) { p[c] = emptyRates(); ch = true }
+      }
+      return { ...h, prices: p } 
+    })
     if (ch) set(next)
   }, [data.primaryCurrency, data.secondaryCurrency]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // همگام‌سازی نرخ ثابت با اولین هتل
+  useEffect(() => {
+    if (hotels.length > 0 && hotels[0].prices[primaryCur]) {
+      setFixedPrimaryRates(hotels[0].prices[primaryCur]!)
+    }
+  }, [hotels.length, primaryCur]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Panel title="هتل‌ها و نرخ‌ها" description="گزینه‌های هتل این تور — کمترین نرخ، قیمت «شروع از» می‌شود"
@@ -80,6 +132,36 @@ function SingleHotels({ data, onChange }: Props) {
         </div>
       }>
       <HotelPicker open={open} onClose={() => setOpen(false)} onPick={add} excludeIds={hotels.map((h) => h.hotelId)} multi />
+      
+      {/* بخش نرخ ثابت ارز اصلی (فقط وقتی تور دو ارزی است) */}
+      {hasSecondary && (
+        <div className="mb-6 rounded-lg border-2 border-primary/30 bg-primary/5 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-primary">
+              نرخ ثابت {currencyLabel(primaryCur)} ({primaryCur}) - اعمال به همه هتل‌ها
+            </h3>
+            <Button size="sm" variant="outline" onClick={applyFixedPrimaryToAll} className="rounded-sm">
+              اعمال به همه
+            </Button>
+          </div>
+          <p className="mb-3 text-xs text-muted-foreground">
+            این نرخ‌ها برای همه هتل‌ها یکسان هستند (مثلاً هزینه پرواز). هنگام ذخیره تور، این نرخ به همه هتل‌ها اضافه می‌شود.
+          </p>
+          <div className="grid gap-3 md:grid-cols-5">
+            {RATE_TYPES.map((rt) => (
+              <div key={rt.key} className="space-y-1">
+                <Label className="text-[11px] font-bold text-muted-foreground">{rt.label}{rt.key === "DOUBLE" ? " *" : ""}</Label>
+                <MoneyInput 
+                  value={fixedPrimaryRates[rt.field] ?? 0} 
+                  onChange={(v) => setFixedPrimaryRates(prev => ({ ...prev, [rt.field]: v }))} 
+                  suffix={currencyLabels[primaryCur]} 
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      
       {hotels.length === 0 ? (
         <div className="py-12 text-center"><BedDouble className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" /><p className="text-sm text-muted-foreground">هنوز هتلی اضافه نشده.</p></div>
       ) : (
@@ -101,7 +183,12 @@ function SingleHotels({ data, onChange }: Props) {
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => set(hotels.filter((x) => x.key !== h.key))}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
-              <RateRows curs={curs} prices={h.prices} onRate={(cur, f, v) => patchRate(h.key, cur, f, v)} />
+              {/* نمایش نرخ‌ها: اگر دو ارزی است فقط ارز دوم، وگرنه همه ارزها */}
+              <RateRows 
+                curs={hasSecondary && secondaryCur ? [secondaryCur] : curs} 
+                prices={h.prices} 
+                onRate={(cur, f, v) => patchRate(h.key, cur, f, v)} 
+              />
             </div>
           ))}
         </div>

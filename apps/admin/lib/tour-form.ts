@@ -93,7 +93,22 @@ export const ensureCombined = (f: TourFormV2): TourFormV2 => {
 // تبدیل فرم → payload بک‌اند
 export const buildPayload = (f: TourFormV2) => {
   const mkPrices = (prices: Partial<Record<TourCurrency, Rates>>) => Object.fromEntries(Object.entries(prices).map(([c, r]) => [c, { doublePrice: r?.doublePrice ?? 0, singlePrice: r?.singlePrice ?? 0, extraBedPrice: r?.extraBedPrice ?? 0, childNoBedPrice: r?.childNoBedPrice ?? 0, infantPrice: r?.infantPrice ?? 0 }]));
-  const hotels = f.tourKind === "SINGLE" ? f.hotels.map((h, i) => ({ hotelId: h.hotelId, nights: h.nights, priority: h.priority ?? i + 1, prices: mkPrices(h.prices) })) : undefined;
+  const hotels = f.tourKind === "SINGLE" ? f.hotels.map((h, i) => {
+      const prices = { ...h.prices };
+      // اگر تور دو ارزی است و نرخ ارز اصلی در هتل نیست، از اولین هتل کپی کن
+      if (f.secondaryCurrency && !prices[f.primaryCurrency]) {
+        const firstHotelWithPrimary = f.hotels.find(hotel => hotel.prices[f.primaryCurrency]);
+        if (firstHotelWithPrimary) {
+          prices[f.primaryCurrency] = firstHotelWithPrimary.prices[f.primaryCurrency];
+        }
+      }
+      return { 
+        hotelId: h.hotelId, 
+        nights: h.nights, 
+        priority: h.priority ?? i + 1, 
+        prices: mkPrices(prices) 
+      };
+    }) : undefined;
   const places = f.tourKind === "COMBINED" ? f.places.map((p) => ({ destinationId: p.cityId || p.countryId || undefined, nights: p.nights, label: p.label ?? undefined })) : undefined;
   const packages = f.tourKind === "COMBINED" ? f.packages.map((pk, i) => ({
     priority: pk.priority ?? i + 1, label: pk.label || undefined, prices: mkPrices(pk.prices),
