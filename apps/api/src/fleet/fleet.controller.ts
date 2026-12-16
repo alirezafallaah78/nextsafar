@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { FleetService } from './fleet.service';
-import { CreateVehicleDto, UpdateVehicleDto, QueryVehicleDto } from './dto/vehicle.dto';
+import { QueryVehicleDto, CabinTypeInputDto } from './dto/vehicle.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -12,12 +12,13 @@ export class FleetController {
   constructor(private readonly fleet: FleetService) {}
   @Get('vehicles') findAll(@Query() q: QueryVehicleDto) { return this.fleet.findAll(q); }
   @Get('vehicles/:id') findOne(@Param('id') id: string) { return this.fleet.findOne(id); }
-  @Post('vehicles') create(@Body() dto: CreateVehicleDto) { return this.fleet.create(dto); }
-  @Patch('vehicles/:id') update(@Param('id') id: string, @Body() dto: UpdateVehicleDto) { return this.fleet.update(id, dto); }
   @Delete('vehicles/:id') remove(@Param('id') id: string) { return this.fleet.remove(id); }
+  @Get('vehicles/:id/cabin-types') listCabins(@Param('id') id: string) { return this.fleet.listCabins(id); }
+  @Post('vehicles/:id/cabin-types') createCabin(@Param('id') id: string, @Body() dto: CabinTypeInputDto) { return this.fleet.createCabin(id, dto); }
+  @Patch('cabin-types/:cabinId') updateCabin(@Param('cabinId') cabinId: string, @Body() dto: CabinTypeInputDto) { return this.fleet.updateCabin(cabinId, dto); }
+  @Delete('cabin-types/:cabinId') removeCabin(@Param('cabinId') cabinId: string) { return this.fleet.removeCabin(cabinId); }
 }
 
-// عمومی — برای صفحات سئوی کشتی/قطار در سایت (بدون احراز هویت، فقط فعال‌ها)
 @Controller('fleet')
 export class FleetPublicController {
   constructor(private readonly fleet: FleetService) {}

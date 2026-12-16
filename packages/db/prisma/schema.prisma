@@ -332,6 +332,11 @@ model Vehicle {
   canonical        String?
   isActive         Boolean            @default(true)
   sortOrder        Int                @default(0)
+  wpPostId         Int?               @unique
+  syncStatus       String?
+  lastSyncedAt     DateTime?
+  contentVersion   Int                @default(1)
+  source           String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   cabinTypes       VehicleCabinType[]

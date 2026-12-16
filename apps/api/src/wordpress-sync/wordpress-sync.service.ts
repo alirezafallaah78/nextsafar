@@ -39,6 +39,8 @@ export class WordpressSyncService {
       await this.syncHotel(dto);
     } else if (post_type === 'visa') {
       await this.syncVisaType(dto);
+    } else if (post_type === 'ship' || post_type === 'train') {
+      await this.syncVehicle(dto);
     } else {
       this.logger.warn(`Unknown post type: ${post_type}`);
     }
@@ -276,6 +278,42 @@ export class WordpressSyncService {
     }
   }
 
+  private async syncVehicle(dto: WpWebhookDto) {
+    const { wp_post_id, slug, title, status, post_type } = dto;
+    const kind = post_type === 'ship' ? 'SHIP' : 'TRAIN';
+    const isActive = status === 'publish';
+    const existing = await this.prisma.vehicle.findUnique({ where: { wpPostId: wp_post_id } });
+    const gallery = Array.isArray(dto.gallery) ? dto.gallery : [];
+    const common = {
+      kind: kind as any,
+      slug: slug || existing?.slug,
+      name: title || existing?.name,
+      nameEn: dto.name_en ?? existing?.nameEn,
+      operator: dto.operator ?? existing?.operator,
+      stars: dto.stars ?? existing?.stars,
+      capacity: dto.capacity ?? existing?.capacity,
+      featuredImage: dto.featured_image ?? existing?.featuredImage,
+      galleryImages: gallery.length ? gallery : (existing?.galleryImages ?? []),
+      amenities: dto.amenities ?? existing?.amenities ?? [],
+      specs: dto.specs ?? dto.acf_fields ?? existing?.specs ?? {},
+      shortDescription: dto.excerpt ?? existing?.shortDescription,
+      fullDescription: dto.content ?? existing?.fullDescription,
+      seoTitle: dto.seo_title ?? existing?.seoTitle,
+      seoDescription: dto.seo_description ?? existing?.seoDescription,
+      seoImage: dto.seo_image ?? existing?.seoImage,
+      focusKeyword: dto.focus_keyword ?? existing?.focusKeyword,
+      ogImage: dto.og_image ?? existing?.ogImage,
+      canonical: dto.canonical ?? existing?.canonical,
+      isActive, syncStatus: 'SYNCED', lastSyncedAt: new Date(), source: 'wordpress',
+    };
+    if (existing) {
+      await this.prisma.vehicle.update({ where: { id: existing.id }, data: { ...common, contentVersion: { increment: 1 } } });
+    } else {
+      if (!slug || !title) throw new Error('Slug and Title are required for CREATE event');
+      await this.prisma.vehicle.create({ data: { wpPostId: wp_post_id, ...common, slug, name: title, contentVersion: 1 } });
+    }
+  }
+
   private async handleDeleteOrTrash(wpPostId: number) {
     const hotel = await this.prisma.hotel.findUnique({ where: { wpPostId } });
     if (hotel) {
@@ -292,6 +330,11 @@ export class WordpressSyncService {
         where: { id: visaType.id },
         data: { isActive: false, syncStatus: 'REMOVED' },
       });
+    }
+
+    const vehicle = await this.prisma.vehicle.findUnique({ where: { wpPostId } });
+    if (vehicle) {
+      await this.prisma.vehicle.update({ where: { id: vehicle.id }, data: { isActive: false, syncStatus: 'REMOVED' } });
     }
   }
 

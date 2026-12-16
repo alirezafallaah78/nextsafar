@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const wpWebhookSchema = z.object({
   wp_post_id: z.number().int().positive(),
-  post_type: z.enum(['hotel', 'visa', 'destination', 'airport', 'restaurant', 'hospital', 'travelguide', 'travelnews']).default('hotel'),
+  post_type: z.enum(['hotel', 'visa', 'ship', 'train', 'destination', 'airport', 'restaurant', 'hospital', 'travelguide', 'travelnews']).default('hotel'),
   event_type: z.enum(['CREATE', 'UPDATE', 'DELETE', 'TRASH']),
   
   // Common fields
@@ -77,6 +77,11 @@ export const wpWebhookSchema = z.object({
   entry_type: z.string().optional(),
   visa_type: z.string().optional(),
   required_documents: z.any().optional(),
+
+  // Vehicle (ship/train)
+  operator: z.string().optional(),
+  capacity: z.number().optional(),
+  specs: z.any().optional(),
 });
 
 export type WpWebhookDto = z.infer<typeof wpWebhookSchema>;
