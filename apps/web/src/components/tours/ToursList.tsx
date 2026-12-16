@@ -22,6 +22,10 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "duration", label: "کوتاه‌ترین" },
 ];
 
+const CURRENCY_LABELS: Record<string, string> = {
+  IRR: "تومان", USD: "دلار", EUR: "یورو", AED: "درهم", TRY: "لیر", GBP: "پوند",
+};
+
 interface Props { tours: ApiTour[] }
 
 export default function ToursList({ tours }: Props) {
@@ -50,7 +54,7 @@ export default function ToursList({ tours }: Props) {
   }, [tours, sort, cat]);
 
   const chip = (active: boolean) =>
-    `flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold transition whitespace-nowrap ${
+    `flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-md border text-xs font-bold transition whitespace-nowrap ${
       active
         ? "bg-tour text-white border-tour shadow-sm"
         : "bg-white text-text-muted border-border hover:border-tour/50 hover:text-tour"
@@ -58,19 +62,18 @@ export default function ToursList({ tours }: Props) {
 
   return (
     <div>
-      {/* فیلتر + مرتب‌سازی */}
       <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1 max-w-full">
           <button onClick={() => setCat("all")} className={chip(cat === "all")}>
             همه
-            <span className={`px-1.5 rounded-full text-[10px] font-black ${cat === "all" ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
+            <span className={`px-2 rounded-full text-[10px] font-black ${cat === "all" ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
               {faDigits(tours.length)}
             </span>
           </button>
           {categories.map((c) => (
             <button key={c.name} onClick={() => setCat(c.name)} className={chip(cat === c.name)}>
               {c.name}
-              <span className={`px-1.5 rounded-full text-[10px] font-black ${cat === c.name ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
+              <span className={`px-2 rounded-full text-[10px] font-black ${cat === c.name ? "bg-white/25" : "bg-bg-sec text-text-subtle"}`}>
                 {faDigits(c.count)}
               </span>
             </button>
@@ -82,14 +85,13 @@ export default function ToursList({ tours }: Props) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
-            className="text-xs font-bold text-text-strong bg-white border border-border rounded-full px-4 py-2 focus:outline-none focus:border-tour"
+            className="text-xs font-bold text-text-strong bg-white border border-border rounded-md px-4 py-2 focus:outline-none focus:border-tour"
           >
             {SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
         </label>
       </div>
 
-      {/* گرید */}
       {filtered.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
           {filtered.map((t) => <TourCard key={t.id} tour={t} />)}
@@ -104,25 +106,20 @@ export default function ToursList({ tours }: Props) {
   );
 }
 
-/* ═══ کارت داخلی (سازگار با ApiTour) ═══ */
 function TourCard({ tour }: { tour: ApiTour }) {
   const image = extractTourImages(tour.images)[0];
   const price = minTourPrice(tour);
+  const secondaryPrice = minTourSecondaryPrice(tour);
   const next = nextTourDate(tour);
-
-  // محاسبه قیمت دلاری اگر ارز اصلی IRR است
-  const isUSD = tour.primaryCurrency === 'USD';
-  const hasSecondaryUSD = tour.secondaryCurrency === 'USD';
-  const usdPrice = hasSecondaryUSD && price > 0 
-    ? Math.round(price / 50000) // نرخ تبدیل تقریبی
-    : null;
+  const primaryLabel = CURRENCY_LABELS[tour.primaryCurrency] || "تومان";
+  const secondaryLabel = CURRENCY_LABELS[tour.secondaryCurrency || ""] || "دلار";
+  const hasDurationOrTransport = tour.durationDays || tour.transportType;
 
   return (
     <Link
       href={`/tours/${tour.slug}`}
       className="group rounded-[10px] md:rounded-lg border border-border bg-white overflow-hidden hover:border-tour hover:shadow-card-hover transition-all duration-500 flex flex-col"
     >
-      {/* تصویر - ارتفاع کاهش یافته */}
       <div className="relative h-[200px] bg-bg-sec overflow-hidden">
         {image ? (
           <Image
@@ -138,48 +135,62 @@ function TourCard({ tour }: { tour: ApiTour }) {
           </div>
         )}
         {tour.category && (
-          <span className="absolute top-2 right-2 px-2 py-1 rounded-md bg-white/95 backdrop-blur text-[10px] font-bold text-tour">
+          <span className="absolute top-2 right-2 px-2 py-1 rounded-sm bg-white/95 backdrop-blur text-[10px] font-bold text-tour">
             {tour.category.name}
           </span>
         )}
         {tour.destination && (
-          <span className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur text-[10px] font-bold text-white">
+          <span className="absolute top-2 left-2 px-2 py-1 rounded-sm bg-black/60 backdrop-blur text-[10px] font-bold text-white">
             {tour.destination.name}
           </span>
         )}
       </div>
 
-      {/* محتوا */}
       <div className="p-4 flex flex-col gap-2 min-w-0 flex-1">
         <h3 className="text-sm md:text-base font-extrabold text-text-strong line-clamp-2 group-hover:text-tour transition-colors">
           {tour.title}
         </h3>
 
-        {/* نزدیک‌ترین تاریخ */}
+        {hasDurationOrTransport && (
+          <div className="flex items-center gap-2 text-[11px] text-text-muted">
+            {tour.durationDays && (
+              <span className="px-2 py-1 rounded-md bg-bg-sec">
+                {faDigits(tour.durationDays)} روز
+                {tour.durationNights ? ` / ${faDigits(tour.durationNights)} شب` : ""}
+              </span>
+            )}
+            {tour.transportType && (
+              <span className="px-2 py-1 rounded-md bg-bg-sec">{tour.transportType}</span>
+            )}
+          </div>
+        )}
+
         {next && (
           <div className="text-[11px] text-text-muted flex items-center justify-between">
             <span>نزدیک‌ترین حرکت</span>
-            <span className="font-bold text-text-strong">
+            <span className="font-bold text-[12px] text-text-strong">
               {new Date(next.startDate).toLocaleDateString("fa-IR")}
             </span>
           </div>
         )}
 
-        {/* قیمت + دکمه */}
-        <div className="mt-auto pt-2 border-t border-border/60 flex items-end justify-between gap-2">
-          <div>
-            <div className="text-[10px] text-text-muted mb-0.5">شروع از</div>
-            <div className="text-sm md:text-base font-black text-tour">
-              {faDigits(price.toLocaleString())} <span className="text-[10px] font-bold text-text-muted">تومان</span>
-            </div>
-            {/* قیمت دلاری */}
-            {usdPrice && !isUSD && (
-              <div className="text-[10px] text-text-muted mt-0.5">
-                ({faDigits(usdPrice.toLocaleString())} دلار)
+        <div className="mt-auto pt-3 border-t border-border/60 flex items-end justify-between gap-2">
+          {price > 0 ? (
+            <div>
+              <div className="text-xs text-text-muted">شروع از</div>
+              <div className="text-sm md:text-base font-black text-tour">
+                {faDigits(price.toLocaleString())} <span className="text-[10px] font-bold text-text-muted">{primaryLabel}</span>
               </div>
-            )}
-          </div>
-          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-tour/10 text-tour text-[11px] font-bold group-hover:bg-tour group-hover:text-white transition">
+              {secondaryPrice && secondaryPrice > 0 && (
+                <div className="text-[12px] text-text-muted mt-0.5">
+                  ≈ {faDigits(secondaryPrice.toLocaleString())} {secondaryLabel}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="text-xs text-text-muted">استعلام قیمت</div>
+          )}
+          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-sm bg-tour/10 text-tour text-[11px] font-bold group-hover:bg-tour group-hover:text-white transition">
             مشاهده
           </span>
         </div>

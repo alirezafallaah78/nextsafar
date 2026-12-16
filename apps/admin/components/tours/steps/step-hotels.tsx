@@ -29,6 +29,8 @@ const AIRLINES = [
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
 export function StepHotels({ data, onChange }: Props) {
+  const hasSecondary = !!data.secondaryCurrency && data.secondaryCurrency !== data.primaryCurrency
+
   useEffect(() => {
     if (data.tourKind === "COMBINED") {
       const n = ensureCombined(data)
@@ -36,174 +38,126 @@ export function StepHotels({ data, onChange }: Props) {
     }
   }, [data.tourKind, data.placeCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (data.tourKind === "COMBINED") return <CombinedHotels data={ensureCombined(data)} onChange={onChange} />
-  if (data.tourKind === "CRUISE" || data.tourKind === "TRAIN") return <VehicleHotels data={data} onChange={onChange} />
-  return <SingleHotels data={data} onChange={onChange} />
+  if (data.tourKind === "COMBINED") return <CombinedHotels data={ensureCombined(data)} onChange={onChange} hasSecondary={hasSecondary} />
+  if (data.tourKind === "CRUISE" || data.tourKind === "TRAIN") return <VehicleHotels data={data} onChange={onChange} hasSecondary={hasSecondary} />
+  return <SingleHotels data={data} onChange={onChange} hasSecondary={hasSecondary} />
 }
 
-/* ═══════════ تور تکی ═══════════ */
-function SingleHotels({ data, onChange }: Props) {
-  const [open, setOpen] = useState(false)
-  const [dragIdx, setDragIdx] = useState<number | null>(null)
-  const [sort, setSort] = useState("manual")
-  const curs = activeCurrencies(data)
-  const hotels = data.hotels
-  const set = (l: FormHotel[]) => onChange({ ...data, hotels: l })
-
-  // بررسی آیا تور دو ارزی است
-  const hasSecondary = !!data.secondaryCurrency && data.secondaryCurrency !== data.primaryCurrency
+/* ═══ بخش نرخ ثابت ارز اصلی (مشترک) ═══ */
+function FixedPrimaryRates({ data, onChange }: Props) {
   const primaryCur = data.primaryCurrency
-  const secondaryCur = data.secondaryCurrency
+  const existingRates = data.fixedPrimaryRates || emptyRates()
 
-  // state برای نرخ ثابت ارز اصلی
-  const [fixedPrimaryRates, setFixedPrimaryRates] = useState(() => {
-    if (hotels.length > 0 && hotels[0].prices[primaryCur]) {
-      return hotels[0].prices[primaryCur]!
-    }
-    return emptyRates()
-  })
-
-  const add = (h: AdminHotelRecord) => {
-    if (hotels.some((x) => x.hotelId === h.id)) return
-    const prices: Partial<Record<TourCurrency, ReturnType<typeof emptyRates>>> = {}
-    
-    if (hasSecondary && secondaryCur) {
-      // فقط ارز دوم را برای هتل جدید ایجاد کن
-      prices[secondaryCur] = emptyRates()
-    } else {
-      // اگر تک ارزی است، ارز اصلی را ایجاد کن
-      for (const c of curs) prices[c] = emptyRates()
-    }
-    
-    set([...hotels, { key: uid(), hotelId: h.id, name: h.name, city: h.city, country: h.country, stars: h.stars, image: h.featuredImage, nights: 0, prices }])
+  const updateRate = (field: string, value: number) => {
+    onChange({ ...data, fixedPrimaryRates: { ...existingRates, [field]: value } })
   }
-  
-  const patchRate = (key: string, cur: TourCurrency, field: string, v: number) =>
-    set(hotels.map((h) => h.key === key ? { ...h, prices: { ...h.prices, [cur]: { ...(h.prices[cur] ?? emptyRates()), [field]: v } } } : h))
-  
-  const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= hotels.length) return; const l = [...hotels]; [l[i], l[j]] = [l[j], l[i]]; set(l) }
-  const onDrop = (i: number) => { if (dragIdx === null || dragIdx === i) return; const l = [...hotels]; const [m] = l.splice(dragIdx, 1); l.splice(i, 0, m); set(l); setDragIdx(null) }
-  const applySort = (v: string) => { setSort(v); if (v === "manual") return; const d = v === "asc" ? 1 : -1
-    set([...hotels].sort((a, b) => d * ((a.prices[primaryCur]?.doublePrice ?? 0) - (b.prices[primaryCur]?.doublePrice ?? 0)))) }
-
-  // اعمال نرخ ثابت به همه هتل‌ها
-  const applyFixedPrimaryToAll = () => {
-    if (!hasSecondary || !secondaryCur) return
-    set(hotels.map(h => ({
-      ...h,
-      prices: {
-        ...h.prices,
-        [primaryCur]: fixedPrimaryRates
-      }
-    })))
-  }
-
-  useEffect(() => {
-    let ch = false
-    const next = hotels.map((h) => { 
-      const p = { ...h.prices }
-      if (hasSecondary && secondaryCur) {
-        // فقط ارز دوم را بررسی کن
-        if (!p[secondaryCur]) { p[secondaryCur] = emptyRates(); ch = true }
-      } else {
-        // برای تک ارزی
-        for (const c of curs) if (!p[c]) { p[c] = emptyRates(); ch = true }
-      }
-      return { ...h, prices: p } 
-    })
-    if (ch) set(next)
-  }, [data.primaryCurrency, data.secondaryCurrency]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // همگام‌سازی نرخ ثابت با اولین هتل
-  useEffect(() => {
-    if (hotels.length > 0 && hotels[0].prices[primaryCur]) {
-      setFixedPrimaryRates(hotels[0].prices[primaryCur]!)
-    }
-  }, [hotels.length, primaryCur]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Panel title="هتل‌ها و نرخ‌ها" description="گزینه‌های هتل این تور — کمترین نرخ، قیمت «شروع از» می‌شود"
-      action={
-        <div className="flex items-center gap-2">
-          <Select value={sort} onChange={(e) => applySort(e.target.value)} className="w-44">
-            <option value="manual">مرتب‌سازی دستی</option><option value="asc">ارزان‌ترین (دبل)</option><option value="desc">گران‌ترین (دبل)</option>
-          </Select>
-          <Button onClick={() => setOpen((v) => !v)} className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark"><Plus className="ml-2 h-4 w-4" />افزودن هتل</Button>
-        </div>
-      }>
-      <HotelPicker open={open} onClose={() => setOpen(false)} onPick={add} excludeIds={hotels.map((h) => h.hotelId)} multi />
-      
-      {/* بخش نرخ ثابت ارز اصلی (فقط وقتی تور دو ارزی است) */}
-      {hasSecondary && (
-        <div className="mb-6 rounded-lg border-2 border-primary/30 bg-primary/5 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-primary">
-              نرخ ثابت {currencyLabel(primaryCur)} ({primaryCur}) - اعمال به همه هتل‌ها
-            </h3>
-            <Button size="sm" variant="outline" onClick={applyFixedPrimaryToAll} className="rounded-sm">
-              اعمال به همه
-            </Button>
+    <Panel title={`نرخ ثابت ${currencyLabel(primaryCur)} (${primaryCur})`} description="این نرخ‌ها برای همه آیتم‌ها یکسان هستند (مثلاً هزینه پرواز)">
+      <div className="grid gap-3 md:grid-cols-5">
+        {RATE_TYPES.map((rt) => (
+          <div key={rt.key} className="space-y-1">
+            <Label className="text-[11px] font-bold text-muted-foreground">{rt.label}{rt.key === "DOUBLE" ? " *" : ""}</Label>
+            <MoneyInput value={existingRates[rt.field] ?? 0} onChange={(v) => updateRate(rt.field, v)} suffix={currencyLabels[primaryCur]} />
           </div>
-          <p className="mb-3 text-xs text-muted-foreground">
-            این نرخ‌ها برای همه هتل‌ها یکسان هستند (مثلاً هزینه پرواز). هنگام ذخیره تور، این نرخ به همه هتل‌ها اضافه می‌شود.
-          </p>
-          <div className="grid gap-3 md:grid-cols-5">
-            {RATE_TYPES.map((rt) => (
-              <div key={rt.key} className="space-y-1">
-                <Label className="text-[11px] font-bold text-muted-foreground">{rt.label}{rt.key === "DOUBLE" ? " *" : ""}</Label>
-                <MoneyInput 
-                  value={fixedPrimaryRates[rt.field] ?? 0} 
-                  onChange={(v) => setFixedPrimaryRates(prev => ({ ...prev, [rt.field]: v }))} 
-                  suffix={currencyLabels[primaryCur]} 
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      
-      {hotels.length === 0 ? (
-        <div className="py-12 text-center"><BedDouble className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" /><p className="text-sm text-muted-foreground">هنوز هتلی اضافه نشده.</p></div>
-      ) : (
-        <div className="space-y-4">
-          {hotels.map((h, i) => (
-            <div key={h.key} draggable onDragStart={() => setDragIdx(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => onDrop(i)}
-              className={`rounded-lg border border-border bg-card p-4 ${dragIdx === i ? "opacity-50" : ""}`}>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground" />
-                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">{faNum(i + 1)}</span>
-                  {h.image && <img src={h.image} alt="" className="h-8 w-11 rounded object-cover" />}
-                  <div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{h.name}</p>
-                    <p className="text-xs text-muted-foreground">{[h.city, h.country].filter(Boolean).join("، ")}</p></div>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === hotels.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => set(hotels.filter((x) => x.key !== h.key))}><Trash2 className="h-4 w-4" /></Button>
-                </div>
-              </div>
-              {/* نمایش نرخ‌ها: اگر دو ارزی است فقط ارز دوم، وگرنه همه ارزها */}
-              <RateRows 
-                curs={hasSecondary && secondaryCur ? [secondaryCur] : curs} 
-                prices={h.prices} 
-                onRate={(cur, f, v) => patchRate(h.key, cur, f, v)} 
-              />
-            </div>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
     </Panel>
   )
 }
 
+/* ═══════════ تور تکی ═══════════ */
+function SingleHotels({ data, onChange, hasSecondary }: Props & { hasSecondary: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [dragIdx, setDragIdx] = useState<number | null>(null)
+  const [sort, setSort] = useState("manual")
+  const secondaryCur = data.secondaryCurrency
+  const hotels = data.hotels
+  const set = (l: FormHotel[]) => onChange({ ...data, hotels: l })
+
+  const add = (h: AdminHotelRecord) => {
+    if (hotels.some((x) => x.hotelId === h.id)) return
+    const prices: any = {}
+    if (hasSecondary && secondaryCur) {
+      prices[secondaryCur] = emptyRates()
+    } else {
+      prices[data.primaryCurrency] = emptyRates()
+    }
+    set([...hotels, { key: uid(), hotelId: h.id, name: h.name, city: h.city, country: h.country, stars: h.stars, image: h.featuredImage, nights: 0, prices }])
+  }
+
+  const patchRate = (key: string, cur: TourCurrency, field: string, v: number) =>
+    set(hotels.map((h) => h.key === key ? { ...h, prices: { ...h.prices, [cur]: { ...(h.prices[cur] ?? emptyRates()), [field]: v } } } : h))
+
+  const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= hotels.length) return; const l = [...hotels]; [l[i], l[j]] = [l[j], l[i]]; set(l) }
+  const onDrop = (i: number) => { if (dragIdx === null || dragIdx === i) return; const l = [...hotels]; const [m] = l.splice(dragIdx, 1); l.splice(i, 0, m); set(l); setDragIdx(null) }
+
+  const applySort = (v: string) => {
+    setSort(v); if (v === "manual") return
+    const d = v === "asc" ? 1 : -1
+    const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+    set([...hotels].sort((a, b) => d * ((a.prices[cur]?.doublePrice ?? 0) - (b.prices[cur]?.doublePrice ?? 0))))
+  }
+
+  useEffect(() => {
+    let ch = false
+    const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+    const next = hotels.map((h) => { const p = { ...h.prices }; if (!p[cur]) { p[cur] = emptyRates(); ch = true } return { ...h, prices: p } })
+    if (ch) set(next)
+  }, [data.primaryCurrency, data.secondaryCurrency]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="space-y-6">
+      {hasSecondary && <FixedPrimaryRates data={data} onChange={onChange} />}
+      
+      <Panel title="هتل‌ها و نرخ‌ها" description={hasSecondary ? `نرخ ${currencyLabel(secondaryCur!)} (${secondaryCur}) برای هر هتل` : "گزینه‌های هتل این تور — کمترین نرخ، قیمت «شروع از» می‌شود"}
+        action={
+          <div className="flex items-center gap-2">
+            <Select value={sort} onChange={(e) => applySort(e.target.value)} className="w-44">
+              <option value="manual">مرتب‌سازی دستی</option><option value="asc">ارزان‌ترین (دبل)</option><option value="desc">گران‌ترین (دبل)</option>
+            </Select>
+            <Button onClick={() => setOpen((v) => !v)} className="rounded-sm bg-primary text-primary-foreground hover:bg-primary-dark"><Plus className="ml-2 h-4 w-4" />افزودن هتل</Button>
+          </div>
+        }>
+        <HotelPicker open={open} onClose={() => setOpen(false)} onPick={add} excludeIds={hotels.map((h) => h.hotelId)} multi />
+        {hotels.length === 0 ? (
+          <div className="py-12 text-center"><BedDouble className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" /><p className="text-sm text-muted-foreground">هنوز هتلی اضافه نشده.</p></div>
+        ) : (
+          <div className="space-y-4">
+            {hotels.map((h, i) => (
+              <div key={h.key} draggable onDragStart={() => setDragIdx(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => onDrop(i)}
+                className={`rounded-lg border border-border bg-card p-4 ${dragIdx === i ? "opacity-50" : ""}`}>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground" />
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">{faNum(i + 1)}</span>
+                    {h.image && <img src={h.image} alt="" className="h-8 w-11 rounded object-cover" />}
+                    <div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{h.name}</p>
+                      <p className="text-xs text-muted-foreground">{[h.city, h.country].filter(Boolean).join("، ")}</p></div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === hotels.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => set(hotels.filter((x) => x.key !== h.key))}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+                <RateRows cur={hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency} prices={h.prices} onRate={(cur, f, v) => patchRate(h.key, cur, f, v)} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </div>
+  )
+}
+
 /* ═══════════ تور ترکیبی ═══════════ */
-function CombinedHotels({ data, onChange }: Props) {
+function CombinedHotels({ data, onChange, hasSecondary }: Props & { hasSecondary: boolean }) {
   const [dests, setDests] = useState<TourDestination[]>([])
   const [pick, setPick] = useState<{ pkgKey: string; idx: number } | null>(null)
   const [dragIdx, setDragIdx] = useState<number | null>(null)
   const [sort, setSort] = useState("manual")
-  const curs = activeCurrencies(data)
+  const secondaryCur = data.secondaryCurrency
 
   useEffect(() => { listDestinations().then(setDests).catch(() => setDests([])) }, [])
   const countries = useMemo(() => dests.filter((d) => d.kind === "COUNTRY" && !d.parentId), [dests])
@@ -217,17 +171,28 @@ function CombinedHotels({ data, onChange }: Props) {
   const setPkgs = (l: FormPackage[]) => onChange({ ...data, packages: l })
   const patchPlace = (key: string, p: any) => setPlaces(data.places.map((x) => x.key === key ? { ...x, ...p } : x))
   const patchPkg = (key: string, p: any) => setPkgs(data.packages.map((x) => x.key === key ? { ...x, ...p } : x))
+
   const addPkg = () => {
-    const prices: any = {}; for (const c of curs) prices[c] = emptyRates()
+    const prices: any = {}
+    const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+    prices[cur] = emptyRates()
     setPkgs([...data.packages, { key: uid(), label: "", slots: Array(data.placeCount).fill(null), prices }])
   }
+
   const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= data.packages.length) return; const l = [...data.packages]; [l[i], l[j]] = [l[j], l[i]]; setPkgs(l) }
   const onDrop = (i: number) => { if (dragIdx === null || dragIdx === i) return; const l = [...data.packages]; const [m] = l.splice(dragIdx, 1); l.splice(i, 0, m); setPkgs(l); setDragIdx(null) }
-  const applySort = (v: string) => { setSort(v); if (v === "manual") return; const d = v === "asc" ? 1 : -1
-    setPkgs([...data.packages].sort((a, b) => d * ((a.prices[data.primaryCurrency]?.doublePrice ?? 0) - (b.prices[data.primaryCurrency]?.doublePrice ?? 0)))) }
+
+  const applySort = (v: string) => {
+    setSort(v); if (v === "manual") return
+    const d = v === "asc" ? 1 : -1
+    const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+    setPkgs([...data.packages].sort((a, b) => d * ((a.prices[cur]?.doublePrice ?? 0) - (b.prices[cur]?.doublePrice ?? 0))))
+  }
 
   return (
     <div className="space-y-6">
+      {hasSecondary && <FixedPrimaryRates data={data} onChange={onChange} />}
+
       <Panel title="مکان‌های تور" description={`برای هر مکان کشور/شهر و تعداد شب را مشخص کنید — مجموع: ${faNum(nightsTotal(data))} شب`}>
         <div className="space-y-3">
           {data.places.map((p, i) => (
@@ -250,7 +215,7 @@ function CombinedHotels({ data, onChange }: Props) {
         </div>
       </Panel>
 
-      <Panel title="ردیف‌های ترکیب هتل" description={`هر ردیف = ${faNum(data.placeCount)} هتل (یکی برای هر مکان) با یک نرخ واحد`}
+      <Panel title="ردیف‌های ترکیب هتل" description={hasSecondary ? `هر ردیف = ${faNum(data.placeCount)} هتل با نرخ ${currencyLabel(secondaryCur!)} (${secondaryCur})` : `هر ردیف = ${faNum(data.placeCount)} هتل (یکی برای هر مکان) با یک نرخ واحد`}
         action={
           <div className="flex items-center gap-2">
             <Select value={sort} onChange={(e) => applySort(e.target.value)} className="w-44">
@@ -308,7 +273,7 @@ function CombinedHotels({ data, onChange }: Props) {
                   ))}
                 </div>
 
-                <RateRows curs={curs} prices={pk.prices} onRate={(cur, f, v) => patchPkg(pk.key, { prices: { ...pk.prices, [cur]: { ...(pk.prices[cur] ?? emptyRates()), [f]: v } } })} />
+                <RateRows cur={hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency} prices={pk.prices} onRate={(cur, f, v) => patchPkg(pk.key, { prices: { ...pk.prices, [cur]: { ...(pk.prices[cur] ?? emptyRates()), [f]: v } } })} />
               </div>
             ))}
           </div>
@@ -319,10 +284,10 @@ function CombinedHotels({ data, onChange }: Props) {
 }
 
 /* ═══════════ تور کروز / قطار ═══════════ */
-function VehicleHotels({ data, onChange }: Props) {
+function VehicleHotels({ data, onChange, hasSecondary }: Props & { hasSecondary: boolean }) {
   const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false)
   const [vehicleDetail, setVehicleDetail] = useState<VehicleDetail | null>(null)
-  const curs = activeCurrencies(data)
+  const secondaryCur = data.secondaryCurrency
   const vehicleKind: "SHIP" | "TRAIN" = data.tourKind === "CRUISE" ? "SHIP" : "TRAIN"
 
   useEffect(() => {
@@ -335,23 +300,31 @@ function VehicleHotels({ data, onChange }: Props) {
     onChange({ ...data, vehicleId: v.id, vehicle: v, vehicleNights: data.vehicleNights ?? 1 })
     getVehicle(v.id).then((detail) => {
       setVehicleDetail(detail)
-      const cabins = detail.cabinTypes.map((ct, i) => ({
-        key: "cabin-" + (i + 1), name: ct.name, code: ct.code ?? null, vehicleCabinTypeId: ct.id, priority: i + 1,
-        prices: Object.fromEntries(curs.map((c) => [c, emptyRates()])),
-      }))
+      const cabins = detail.cabinTypes.map((ct, i) => {
+        const prices: any = {}
+        const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+        prices[cur] = emptyRates()
+        return {
+          key: "cabin-" + (i + 1), name: ct.name, code: ct.code ?? null, vehicleCabinTypeId: ct.id, priority: i + 1, prices,
+        }
+      })
       onChange({ ...data, vehicleId: v.id, vehicle: v, vehicleNights: data.vehicleNights ?? 1, cabins })
     })
   }
 
   const addCabin = () => {
-    const prices: Partial<Record<TourCurrency, ReturnType<typeof emptyRates>>> = {}
-    for (const c of curs) prices[c] = emptyRates()
+    const prices: any = {}
+    const cur = hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency
+    prices[cur] = emptyRates()
     onChange({ ...data, cabins: [...data.cabins, { key: uid(), name: "", code: null, priority: data.cabins.length + 1, prices }] })
   }
+
   const patchCabin = (key: string, pa: any) => onChange({ ...data, cabins: data.cabins.map((c) => c.key === key ? { ...c, ...pa } : c) })
 
   return (
     <div className="space-y-6">
+      {hasSecondary && <FixedPrimaryRates data={data} onChange={onChange} />}
+
       <Panel title="انتخاب وسیله نقلیه" description={data.tourKind === "CRUISE" ? "کشتی کروز را انتخاب کنید" : "قطار را انتخاب کنید"}>
         <VehiclePicker open={vehiclePickerOpen} onClose={() => setVehiclePickerOpen(false)} onPick={onPickVehicle} excludeId={data.vehicleId} kind={vehicleKind} />
         {data.vehicle ? (
@@ -375,7 +348,7 @@ function VehicleHotels({ data, onChange }: Props) {
       </Panel>
 
       {data.vehicle && (
-        <Panel title="انواع اتاق/کوپه" description="تایپ‌های کابین از کاتالوگ لود شده‌اند — نرخ‌های ۵گانه per ارز را وارد کنید"
+        <Panel title="انواع اتاق/کوپه" description={hasSecondary ? `تایپ‌های کابین — نرخ ${currencyLabel(secondaryCur!)} (${secondaryCur}) برای هر کابین` : "تایپ‌های کابین از کاتالوگ لود شده‌اند — نرخ‌های ۵گانه per ارز را وارد کنید"}
           action={<Button onClick={addCabin}><Plus className="ml-2 h-4 w-4" />افزودن دستی</Button>}>
           {data.cabins.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">کابینی تعریف نشده — ابتدا وسیله را انتخاب کنید یا «افزودن دستی» را بزنید.</p>
@@ -389,7 +362,7 @@ function VehicleHotels({ data, onChange }: Props) {
                     {c.code && <Badge variant="secondary">{c.code}</Badge>}
                     <Button variant="ghost" size="icon" onClick={() => onChange({ ...data, cabins: data.cabins.filter((x) => x.key !== c.key) })}><Trash2 className="h-4 w-4" /></Button>
                   </div>
-                  <RateRows curs={curs} prices={c.prices} onRate={(cur, f, v) => patchCabin(c.key, { prices: { ...c.prices, [cur]: { ...(c.prices[cur] ?? emptyRates()), [f]: v } } })} />
+                  <RateRows cur={hasSecondary && secondaryCur ? secondaryCur : data.primaryCurrency} prices={c.prices} onRate={(cur, f, v) => patchCabin(c.key, { prices: { ...c.prices, [cur]: { ...(c.prices[cur] ?? emptyRates()), [f]: v } } })} />
                 </div>
               ))}
             </div>
@@ -400,23 +373,19 @@ function VehicleHotels({ data, onChange }: Props) {
   )
 }
 
-/* ═══ ردیف‌های نرخ (مشترک) ═══ */
-function RateRows({ curs, prices, onRate }: { curs: TourCurrency[]; prices: any; onRate: (c: TourCurrency, f: string, v: number) => void }) {
+/* ═══ ردیف‌های نرخ (فقط یک ارز) ═══ */
+function RateRows({ cur, prices, onRate }: { cur: TourCurrency; prices: any; onRate: (c: TourCurrency, f: string, v: number) => void }) {
   return (
-    <>
-      {curs.map((cur) => (
-        <div key={cur} className="mb-3 rounded-md border border-border/60 bg-muted/30 p-3">
-          <p className="mb-2 text-xs font-bold text-primary">نرخ‌ها — {currencyLabel(cur)} ({cur})</p>
-          <div className="grid gap-3 md:grid-cols-5">
-            {RATE_TYPES.map((rt) => (
-              <div key={rt.key} className="space-y-1">
-                <Label className="text-[11px] font-bold text-muted-foreground">{rt.label}{rt.key === "DOUBLE" ? " *" : ""}</Label>
-                <MoneyInput value={prices[cur]?.[rt.field] ?? 0} onChange={(v) => onRate(cur, rt.field, v)} suffix={currencyLabels[cur]} />
-              </div>
-            ))}
+    <div className="rounded-md border border-border/60 bg-muted/30 p-3">
+      <p className="mb-2 text-xs font-bold text-primary">نرخ‌ها — {currencyLabel(cur)} ({cur})</p>
+      <div className="grid gap-3 md:grid-cols-5">
+        {RATE_TYPES.map((rt) => (
+          <div key={rt.key} className="space-y-1">
+            <Label className="text-[11px] font-bold text-muted-foreground">{rt.label}{rt.key === "DOUBLE" ? " *" : ""}</Label>
+            <MoneyInput value={prices[cur]?.[rt.field] ?? 0} onChange={(v) => onRate(cur, rt.field, v)} suffix={currencyLabels[cur]} />
           </div>
-        </div>
-      ))}
-    </>
+        ))}
+      </div>
+    </div>
   )
 }
