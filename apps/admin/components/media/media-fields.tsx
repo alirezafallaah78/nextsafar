@@ -112,3 +112,20 @@ export function GalleryField({ value, onChange, label }: { value?: string[] | nu
     </div>
   )
 }
+
+export function ImageSlot({ value, onChange, label }: { value?: string | null; onChange: (v: string | null) => void; label?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="space-y-1.5">
+      {label && <Label className="text-xs font-bold text-muted-foreground">{label}</Label>}
+      <div className="relative h-10 w-10">
+        <button type="button" onClick={() => setOpen(true)} title={label}
+          className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40 hover:border-primary/50">
+          {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-4 w-4 text-muted-foreground" />}
+        </button>
+        {value && <button type="button" onClick={() => onChange(null)} className="absolute -left-1.5 -top-1.5 rounded-full bg-destructive p-0.5 text-white"><X className="h-3 w-3" /></button>}
+      </div>
+      <MediaModal open={open} onClose={() => setOpen(false)} onPick={(u) => onChange(u[0] ?? null)} />
+    </div>
+  )
+}

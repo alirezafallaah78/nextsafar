@@ -369,6 +369,7 @@ model TourCategory {
   name  String @unique
   slug  String @unique
   image String?
+  banner String?
   tours Tour[]
 }
 
@@ -384,6 +385,7 @@ model TourDestination {
   kind           DestKind            @default(COUNTRY)
   isDomestic     Boolean             @default(false)
   image          String?
+  banner         String?
   description    String?
   sortOrder      Int                 @default(0)
   isActive       Boolean             @default(true)

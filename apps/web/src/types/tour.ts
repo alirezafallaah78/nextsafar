@@ -33,6 +33,8 @@ export interface ApiTourDestination {
   id: string;
   name: string;
   slug: string;
+  image?: string | null;
+  banner?: string | null;
 }
 
 export interface ApiTourCategory {
@@ -40,6 +42,7 @@ export interface ApiTourCategory {
   name: string;
   slug: string;
   image?: string | null;
+  banner?: string | null;
 }
 
 export interface ApiTour {

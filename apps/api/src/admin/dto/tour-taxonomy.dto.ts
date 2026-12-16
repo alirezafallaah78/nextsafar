@@ -7,11 +7,13 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class CreateTourCategoryDto {
   @IsOptional() @IsString() image?: string;
+  @IsOptional() @IsString() banner?: string;
   @IsString() name: string;
   @IsString() @Matches(SLUG_RE, { message: 'slug باید لاتین و kebab-case باشد' }) slug: string;
 }
 export class UpdateTourCategoryDto {
   @IsOptional() @IsString() image?: string;
+  @IsOptional() @IsString() banner?: string;
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsString() @Matches(SLUG_RE) slug?: string;
 }
@@ -23,6 +25,7 @@ export class CreateTourDestinationDto {
   @IsOptional() @IsEnum(AdminDestKind) kind?: AdminDestKind;
   @IsOptional() @IsBoolean() isDomestic?: boolean;
   @IsOptional() @IsString() image?: string;
+  @IsOptional() @IsString() banner?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsInt() @Min(0) @Type(() => Number) sortOrder?: number;
   @IsOptional() @IsBoolean() isActive?: boolean;
@@ -34,6 +37,7 @@ export class UpdateTourDestinationDto {
   @IsOptional() @IsEnum(AdminDestKind) kind?: AdminDestKind;
   @IsOptional() @IsBoolean() isDomestic?: boolean;
   @IsOptional() @IsString() image?: string;
+  @IsOptional() @IsString() banner?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsInt() @Min(0) @Type(() => Number) sortOrder?: number;
   @IsOptional() @IsBoolean() isActive?: boolean;

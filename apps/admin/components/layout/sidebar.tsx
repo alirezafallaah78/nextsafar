@@ -124,7 +124,8 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         {navSections.map((section) => (
           <div key={section.title} className="mb-6">
             {!collapsed && (
-              <h3 className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <h3 className="mb-2 flex items-center gap-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {section.icon && <section.icon className="h-3.5 w-3.5 text-primary/70" />}
                 {section.title}
               </h3>
             )}

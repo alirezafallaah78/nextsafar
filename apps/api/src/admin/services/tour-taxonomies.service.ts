@@ -20,7 +20,7 @@ export class TourTaxonomiesService {
 
   async createCategory(dto: CreateTourCategoryDto) {
     await this.assertSlugFree('tourCategory', dto.slug);
-    const data = await this.prisma.tourCategory.create({ data: { name: dto.name, slug: dto.slug, image: dto.image ?? null } });
+    const data = await this.prisma.tourCategory.create({ data: { name: dto.name, slug: dto.slug, image: dto.image ?? null, banner: dto.banner ?? null } });
     return { success: true, data };
   }
 
@@ -29,7 +29,7 @@ export class TourTaxonomiesService {
     if (!existing) throw new NotFoundException('دسته‌بندی یافت نشد');
     if (dto.slug && dto.slug !== existing.slug) await this.assertSlugFree('tourCategory', dto.slug, id);
     const data = await this.prisma.tourCategory.update({
-      where: { id }, data: { name: dto.name ?? existing.name, slug: dto.slug ?? existing.slug, image: dto.image ?? existing.image },
+      where: { id }, data: { name: dto.name ?? existing.name, slug: dto.slug ?? existing.slug, image: dto.image ?? existing.image, banner: dto.banner ?? existing.banner },
     });
     return { success: true, data };
   }
@@ -63,7 +63,7 @@ export class TourTaxonomiesService {
     const data = await this.prisma.tourDestination.create({
       data: {
         name: dto.name, slug: dto.slug, parentId: kind === 'CITY' ? dto.parentId : null,
-        kind, isDomestic: dto.isDomestic ?? false, image: dto.image ?? null,
+        kind, isDomestic: dto.isDomestic ?? false, image: dto.image ?? null, banner: dto.banner ?? null,
         description: dto.description ?? null, sortOrder: dto.sortOrder ?? 0, isActive: dto.isActive ?? true,
       },
     });
@@ -86,7 +86,7 @@ export class TourTaxonomiesService {
         parentId: dto.parentId !== undefined ? (dto.parentId || null) : existing.parentId,
         kind: dto.kind ?? existing.kind,
         isDomestic: dto.isDomestic ?? existing.isDomestic,
-        image: dto.image ?? existing.image, description: dto.description ?? existing.description,
+        image: dto.image ?? existing.image, banner: dto.banner ?? existing.banner, description: dto.description ?? existing.description,
         sortOrder: dto.sortOrder ?? existing.sortOrder, isActive: dto.isActive ?? existing.isActive,
       },
     });
