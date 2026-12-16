@@ -228,7 +228,7 @@ export function DatePicker({ value, onChange, placeholder = "انتخاب تار
         type="text"
         value={inputValue}
         onChange={handleInput}
-        onClick={() => !disabled && setOpen(o => !o)}
+        onClick={() => !disabled && setOpen(true)}
         onFocus={() => !disabled && setOpen(true)}
         placeholder={placeholder}
         disabled={disabled}
