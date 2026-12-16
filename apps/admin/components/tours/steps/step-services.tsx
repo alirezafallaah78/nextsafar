@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Panel } from "@/components/dashboard/panel"
-import type { FormService, TourFormV2 } from "@/lib/tour-data"
+import type { FormService, TourFormV2 } from "@/lib/tour-form"
 
 // لیست کامل خدمات استاندارد تور
 const TOUR_SERVICES_CATALOG = {

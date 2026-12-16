@@ -6,12 +6,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Panel } from "@/components/dashboard/panel"
 import { faNum } from "@/lib/jalali"
-import { uid, type TourFormV2 } from "@/lib/tour-data"
+import { uid, type TourFormV2 } from "@/lib/tour-form"
 
 interface Props { data: TourFormV2; onChange: (f: TourFormV2) => void }
 
-export function StepItinerary({ data, onChange }): Props) {
-  if (!data) return null
+export function StepItinerary({ data, onChange }: Props) {
   const list = data.itineraries
   const set = (l: typeof list) => onChange({ ...data, itineraries: l.map((x, i) => ({ ...x, dayNumber: i + 1 })) })
   const add = () => set([...list, { key: uid(), dayNumber: list.length + 1, title: "", description: "" }])

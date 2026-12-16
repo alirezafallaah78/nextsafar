@@ -10,8 +10,8 @@ import { Badge } from "@/components/ui/badge"
 import { DatePicker } from "@/components/ui/date-picker"
 import { faNum, calcNights } from "@/lib/jalali"
 import type { TourCurrency } from "@/lib/tours-api"
-import { RATE_TYPES, activeCurrencies, currencyLabel, priceUnits } from "@/lib/tour-data"
-import type { TourFormV2, FormDate } from "@/lib/tour-data"
+import { RATE_TYPES, activeCurrencies, currencyLabel, priceUnits } from "@/lib/tour-form"
+import type { TourFormV2, FormDate } from "@/lib/tour-form"
 
 interface StepDatesProps {
   data: TourFormV2
