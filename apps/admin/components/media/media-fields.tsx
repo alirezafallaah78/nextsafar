@@ -27,7 +27,7 @@ function MediaModal({ open, onClose, onPick, multi }: { open: boolean; onClose: 
       const added: string[] = []
       for (const f of Array.from(files)) { const it = await uploadMediaFile(f); added.push(it.url) }
       toast({ title: "آپلود شد" }); load()
-      if (!multi) { onPick(added); onClose() } else setSel(s => new Set([...s, ...added]))
+      if (!multi) { onPick(added); onClose() } else setSel(s => new Set(Array.from(s).concat(added)))
     } catch (e) { toast({ title: "آپلود ناموفق", description: apiError(e), variant: "destructive" }) }
     finally { setBusy(false); if (fileRef.current) fileRef.current.value = "" }
   }
