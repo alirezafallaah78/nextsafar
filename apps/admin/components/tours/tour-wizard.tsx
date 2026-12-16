@@ -72,7 +72,7 @@ export function TourWizard({ mode, tourId }: Props) {
     return <div className="space-y-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-96 w-full rounded-lg" /></div>
   }
 
-  const stepProps = { data: form, onChange: setForm }
+  const stepProps = { form, onChange: setForm }
 
   return (
     <div className="space-y-5">
