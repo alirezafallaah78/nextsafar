@@ -174,48 +174,7 @@ export const sampleVisas: VisaRecord[] = [
   },
 ]
 
-function seedCases(): VisaCaseRecord[] {
-  return [
-    {
-      id: "VC-101",
-      visaId: "visa-1",
-      visaTitle: "ویزای توریستی شنگن",
-      customer: { name: "علی رضایی", mobile: "09121234567", email: "ali@example.com" },
-      passengers: 2,
-      totalAmount: 170000000,
-      status: "documents_incomplete",
-      documents: [
-        { id: "d1", name: "پاسپورت", fileName: "passport.pdf", uploadedAt: "۱۴۰۴/۰۸/۰۵", verified: true },
-        { id: "d2", name: "عکس", fileName: "photo.jpg", uploadedAt: "۱۴۴/۰۸/۰۵", verified: false },
-      ],
-      timeline: [
-        { id: "t1", status: "initial", note: "درخواست ثبت شد", author: "سیستم", createdAt: "۱۴۰۴/۰۸/۰۵" },
-        { id: "t2", status: "documents_incomplete", note: "عکس ناقص است", author: "کارشناس ویزا", createdAt: "۱۴۰۴/۰۸/۰۶" },
-      ],
-      assignedAgent: "حسین موسوی",
-      createdAt: "۱۴۰۴/۰۸/۰۵",
-    },
-    {
-      id: "VC-102",
-      visaId: "visa-2",
-      visaTitle: "ویزای الکترونیکی ترکیه",
-      customer: { name: "مریم کریمی", mobile: "09351112233" },
-      passengers: 1,
-      totalAmount: 3500000,
-      status: "approved",
-      documents: [
-        { id: "d3", name: "پاسپورت", fileName: "passport.pdf", uploadedAt: "۱۴۰۴/۰۸/۰۱", verified: true },
-        { id: "d4", name: "عکس", fileName: "photo.jpg", uploadedAt: "۱۴۴/۰۸/۰۱", verified: true },
-      ],
-      timeline: [
-        { id: "t3", status: "initial", note: "درخواست ثبت شد", author: "سیستم", createdAt: "۱۴۰۴/۰۸/۰۱" },
-        { id: "t4", status: "submitted", note: "ارسال شد", author: "کارشناس ویزا", createdAt: "۱۴۴/۰۸/۰۲" },
-        { id: "t5", status: "approved", note: "ویزا تأیید شد", author: "سیستم", createdAt: "۱۴۴/۰۸/۰۴" },
-      ],
-      createdAt: "۱۴۰۴/۰۸/۰۱",
-    },
-  ]
-}
+function seedCases(): VisaCaseRecord[] { return [] }
 
 function readCases(): VisaCaseRecord[] {
   if (typeof window === "undefined") return seedCases()

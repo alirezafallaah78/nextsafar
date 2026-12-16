@@ -84,30 +84,7 @@ export const refundStatusMap: Record<RefundStatus, { label: string; variant: "ou
 }
 
 /* ─── داده نمونه ─── */
-function seed(): OrdersDB {
-  return {
-    orders: [
-      { id: "ORD-1024", customer: { name: "علی رضایی", mobile: "09121234567" }, tourTitle: "تور استانبول ۵ روزه", departureDate: "۱۴۴/۰۸/۱۲", passengers: [ { name: "علی رضایی", type: "adult", price: 18500000 }, { name: "مریم رضایی", type: "adult", price: 18500000 }, { name: "آرمین رضایی", type: "child", price: 14000000 } ], totalAmount: 51000000, paidAmount: 51000000, discount: 0, status: "confirmed", paymentStatus: "paid", createdAt: "۱۴۴/۰۸/۰۵ ۱۰:۲۰" },
-      { id: "ORD-1023", customer: { name: "مریم کریمی", mobile: "09351112233" }, tourTitle: "تور شمال ۳ روزه", departureDate: "۱۴۰۴/۰۸/۲۰", passengers: [ { name: "مریم کریمی", type: "adult", price: 5900000 } ], totalAmount: 5900000, paidAmount: 0, discount: 0, status: "pending", paymentStatus: "unpaid", createdAt: "۱۴۰۴/۰۸/۰۴ ۱۸:۴۵" },
-      { id: "ORD-1022", customer: { name: "حسین موسوی", mobile: "09903334455" }, tourTitle: "تور مشهد زیارتی", departureDate: "۱۴۴/۰۸/۱۵", passengers: [ { name: "حسین موسوی", type: "adult", price: 12400000 }, { name: "زهرا موسوی", type: "adult", price: 12400000 } ], totalAmount: 24800000, paidAmount: 24800000, discount: 0, status: "processing", paymentStatus: "paid", createdAt: "۱۴۰۴/۰۸/۰۳ ۰۹:۱۰" },
-      { id: "ORD-1021", customer: { name: "زهرا احمدی", mobile: "09127778899" }, tourTitle: "تور کیش لوکس", departureDate: "۱۴۰۴/۰۸/۱۰", passengers: [ { name: "زهرا احمدی", type: "adult", price: 24800000 } ], totalAmount: 24800000, paidAmount: 24800000, discount: 0, status: "cancelled", paymentStatus: "refunded", createdAt: "۱۴۴/۰۸/۰۲ ۱۴:۳۰" },
-      { id: "ORD-1020", customer: { name: "امیر تهرانی", mobile: "09364445566" }, tourTitle: "تور شیراز و پرسپولیس", departureDate: "۱۴۰۴/۰۸/۱۸", passengers: [ { name: "امیر تهرانی", type: "adult", price: 7200000 }, { name: "سارا تهرانی", type: "child", price: 5200000 } ], totalAmount: 12400000, paidAmount: 6200000, discount: 0, status: "confirmed", paymentStatus: "partial", createdAt: "۱۴۰۴/۰۸/۰۱ ۱۱:۰۰" },
-      { id: "ORD-1019", customer: { name: "نگار محمدی", mobile: "09120001122" }, tourTitle: "تور استانبول ۵ روزه", departureDate: "۱۴۴/۰۷/۲۸", passengers: [ { name: "نگار محمدی", type: "adult", price: 18500000 } ], totalAmount: 18500000, paidAmount: 18500000, discount: 0, status: "completed", paymentStatus: "paid", createdAt: "۱۴۰۴/۰۷/۲۵ ۱۶:۲۰" },
-    ],
-    payments: [
-      { id: "PAY-2041", orderId: "ORD-1024", amount: 51000000, gateway: "zarinpal", status: "success", trackingCode: "888123456", createdAt: "۱۴۰۴/۰۸/۰۵ ۱۰:۲۲" },
-      { id: "PAY-2040", orderId: "ORD-1023", amount: 5900000, gateway: "zarinpal", status: "failed", trackingCode: "-", createdAt: "۱۴۴/۰۸/۰۴ ۱۸:۵۰" },
-      { id: "PAY-2039", orderId: "ORD-1022", amount: 24800000, gateway: "zarinpal", status: "success", trackingCode: "888123111", createdAt: "۱۴۰۴/۰۸/۰۳ ۰۹:۱۲" },
-      { id: "PAY-2038", orderId: "ORD-1021", amount: 24800000, gateway: "zarinpal", status: "refunded", trackingCode: "888122999", createdAt: "۱۴۰۴/۰۸/۰۲ ۱۴:۳۲" },
-      { id: "PAY-2037", orderId: "ORD-1020", amount: 6200000, gateway: "zarinpal", status: "success", trackingCode: "888122777", createdAt: "۱۴۰۴/۰۸/۰۱ ۱۱:۰۵" },
-      { id: "PAY-2036", orderId: "ORD-1019", amount: 18500000, gateway: "zarinpal", status: "success", trackingCode: "888122555", createdAt: "۱۴۰۴/۰۷/۲۵ ۱۶:۲۲" },
-    ],
-    refunds: [
-      { id: "REF-301", orderId: "ORD-1021", amount: 24800000, reason: "لغو سفر به دلیل بیماری", status: "completed", createdAt: "۱۴۰۴/۰۸/۰۲ ۱۵:۰۰" },
-      { id: "REF-302", orderId: "ORD-1020", amount: 6200000, reason: "انصراف مسافر دوم", status: "requested", createdAt: "۱۴۰۴/۰۸/۰۶ ۰۸:۳۰" },
-    ],
-  }
-}
+function seed(): OrdersDB { return { orders: [], payments: [], refunds: [] } }
 
 function read(): OrdersDB {
   if (typeof window === "undefined") return seed()
