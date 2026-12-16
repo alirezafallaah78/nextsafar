@@ -47,12 +47,12 @@ export function StepDates({ data, onChange }: StepDatesProps) {
           <p className="text-sm mt-2">روی «افزودن تاریخ» کلیک کنید</p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {dates.map((date, i) => {
             const nights = nightsBetween(date.startDate, date.endDate)
             return (
               <div key={date.key} className="border border-border rounded-lg p-4 space-y-4">
-                <div className="flex items-start justify-between">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Badge variant="outline" className="font-mono">تاریخ {faNum(i + 1)}</Badge>
                     {nights !== null && <Badge variant="secondary">{faNum(nights)} شب</Badge>}
@@ -62,16 +62,16 @@ export function StepDates({ data, onChange }: StepDatesProps) {
                   </Button>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>تاریخ رفت و برگشت</Label>
-                  <DateRangePicker
-                    value={{ from: date.startDate || undefined, to: date.endDate || undefined }}
-                    minDate={minDep}
-                    onChange={({ from, to }) => updateDate(i, { startDate: from ?? "", endDate: to ?? "" })}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* ═══ هر ۴ فیلد در یک ردیف ═══ */}
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 items-end">
+                  <div className="space-y-2">
+                    <Label>تاریخ رفت و برگشت</Label>
+                    <DateRangePicker
+                      value={{ from: date.startDate || undefined, to: date.endDate || undefined }}
+                      minDate={minDep}
+                      onChange={({ from, to }) => updateDate(i, { startDate: from ?? "", endDate: to ?? "" })}
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label>ظرفیت کل (نفر)</Label>
                     <Input type="number" min={1} value={date.totalCapacity}

@@ -1,60 +1,79 @@
-"use client";
+"use client"
+
 import { useEffect, useState } from "react"
-import { Ship, Train, Search, X, Star } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { createPortal } from "react-dom"
+import { Search, Ship, Train, X } from "lucide-react"
+import api from "@/lib/api"
+import type { Vehicle } from "@/lib/tours-api"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
-import { listVehicles, type Vehicle } from "@/lib/tours-api"
+import { Badge } from "@/components/ui/badge"
 
-interface Props { open: boolean; onClose: () => void; onPick: (v: Vehicle) => void; excludeId?: string | null; title?: string }
+interface Props {
+  open: boolean
+  onClose: () => void
+  onPick: (v: Vehicle) => void
+  excludeId?: string | null
+  kind?: "SHIP" | "TRAIN"
+  title?: string
+}
 
-export function VehiclePicker({ open, onClose, onPick, excludeId, title }: Props) {
-  const [kind, setKind] = useState<"SHIP" | "TRAIN">("SHIP");
-  const [q, setQ] = useState("");
-  const [rows, setRows] = useState<Vehicle[]>([]);
-  const [busy, setBusy] = useState(false);
+export function VehiclePicker({ open, onClose, onPick, excludeId, kind, title }: Props) {
+  const [items, setItems] = useState<Vehicle[]>([])
+  const [loading, setLoading] = useState(false)
+  const [q, setQ] = useState("")
 
   useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(async () => { setBusy(true); try { setRows(await listVehicles(kind)); } catch { setRows([]); } finally { setBusy(false); } }, 200);
-    return () => clearTimeout(t);
-  }, [open, kind, q]);
+    if (!open) return
+    let alive = true
+    setLoading(true)
+    api.get("/admin/fleet/vehicles", { params: { limit: 200 } })
+      .then((r) => { if (alive) setItems(r.data?.data ?? []) })
+      .catch(() => { if (alive) setItems([]) })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [open])
 
-  if (!open) return null;
-  const filtered = rows.filter((v) => v.id !== excludeId && (!q || `${v.name} ${v.nameEn ?? ""} ${v.slug} ${v.operator ?? ""}`.toLowerCase().includes(q.toLowerCase())));
+  if (!open) return null
+  const list = items.filter((v) =>
+    (!kind || v.kind === kind) && v.id !== excludeId &&
+    (!q.trim() || v.name.includes(q.trim()) || (v.operator ?? "").includes(q.trim()))
+  )
 
-  return (
-    <div className="mb-5 rounded-lg border border-primary/30 bg-primary/5 p-4">
-      <div className="mb-3 flex items-center gap-2">
-        {title && <span className="shrink-0 text-xs font-bold text-primary">{title}</span>}
-        <Select value={kind} onChange={(e) => setKind(e.target.value as any)} className="w-28 text-xs">
-          <option value="SHIP">کشتی</option><option value="TRAIN">قطار</option>
-        </Select>
-        <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجو..." className="pr-10" />
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div className="w-full max-w-lg overflow-hidden rounded-lg border border-border bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-border p-4">
+          <h3 className="font-bold text-foreground">{title ?? (kind === "TRAIN" ? "انتخاب قطار" : "انتخاب کشتی")}</h3>
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button>
+        <div className="p-4 space-y-3">
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="جستجوی نام / اپراتور..." value={q} onChange={(e) => setQ(e.target.value)} className="pr-10" />
+          </div>
+          <div className="max-h-[360px] overflow-y-auto space-y-2">
+            {loading ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">در حال بارگذاری...</p>
+            ) : list.length === 0 ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">وسیله‌ای یافت نشد — ابتدا از بخش «ناوگان» اضافه کنید.</p>
+            ) : (
+              list.map((v) => (
+                <button key={v.id} type="button" onClick={() => { onPick(v); onClose() }}
+                  className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-right transition hover:border-primary/50 hover:bg-primary/5">
+                  {v.featuredImage ? <img src={v.featuredImage} alt="" className="h-12 w-16 rounded object-cover" />
+                    : v.kind === "SHIP" ? <Ship className="h-10 w-10 text-muted-foreground" /> : <Train className="h-10 w-10 text-muted-foreground" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-foreground">{v.name}</span>
+                    <span className="block text-xs text-muted-foreground">{v.operator ?? ""}</span>
+                  </span>
+                  <Badge variant="secondary">{v.kind === "SHIP" ? "کشتی" : "قطار"}</Badge>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
       </div>
-      <div className="max-h-72 space-y-1.5 overflow-y-auto">
-        {busy ? <p className="py-4 text-center text-sm text-muted-foreground">در حال جستجو...</p>
-          : filtered.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">وسیله‌ای یافت نشد — ابتدا از بخش «ناوگان» اضافه کنید.</p>
-          : filtered.map((v) => (
-            <button key={v.id} type="button" onClick={() => { onPick(v); onClose(); }}
-              className="flex w-full items-center gap-3 rounded-md border border-border bg-card p-2 text-right transition hover:border-primary">
-              {v.featuredImage
-                ? <img src={v.featuredImage} alt="" className="h-10 w-14 rounded object-cover" />
-                : <div className="flex h-10 w-14 items-center justify-center rounded bg-muted">{v.kind === "SHIP" ? <Ship className="h-4 w-4 text-muted-foreground" /> : <Train className="h-4 w-4 text-muted-foreground" />}</div>}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-foreground">{v.name}</p>
-                <p className="text-xs text-muted-foreground">{[v.operator, v.kind === "SHIP" ? "کشتی" : "قطار"].filter(Boolean).join(" · ")}</p>
-              </div>
-              {!!v.stars && <span className="flex items-center gap-0.5 text-xs text-muted-foreground"><Star className="h-3 w-3 fill-primary text-primary" />{v.stars}</span>}
-              <Badge variant="success">انتخاب</Badge>
-            </button>
-          ))}
-      </div>
-    </div>
-  );
+    </div>,
+    document.body
+  )
 }

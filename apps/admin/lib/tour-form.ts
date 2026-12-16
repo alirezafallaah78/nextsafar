@@ -19,7 +19,7 @@ export interface FormPlace { key: string; index?: number; countryId: string; cit
 export interface FormPackageSlot { hotelId: string; name: string; city?: string | null; country?: string | null; stars?: number | null; image?: string | null }
 export interface FormPackage { key: string; label: string; priority?: number; slots: (FormPackageSlot | null)[]; prices: Partial<Record<TourCurrency, Rates>> }
 export interface FormCabin { key: string; name: string; code?: string | null; vehicleCabinTypeId?: string | null; priority?: number; prices: Partial<Record<TourCurrency, Rates>> }
-export interface FormSegment { key: string; kind: SegmentKind; priority?: number; label?: string | null; destinationId?: string | null; destinationText?: string | null; hotelId?: string | null; hotel?: any; nights: number; originText?: string | null; roundTrip: boolean; prices?: Partial<Record<TourCurrency, Rates>> }
+export interface FormSegment { key: string; kind: SegmentKind; priority?: number; label?: string | null; destinationId?: string | null; destinationText?: string | null; hotelId?: string | null; hotel?: any; nights: number; originText?: string | null; roundTrip: boolean; airline?: string; prices?: Partial<Record<TourCurrency, Rates>> }
 export interface FormDate { key: string; id?: string; startDate: string; endDate: string; totalCapacity: number; remainingCapacity: number; status: string; adjustments: any[] }
 export interface FormItinerary { key: string; dayNumber: number; title: string; description: string; order?: number }
 export interface FormService { key?: string; id?: string; name: string; description: string; isIncluded: boolean; airline?: string }
@@ -102,12 +102,17 @@ export const buildPayload = (f: TourFormV2) => {
   const cabins = (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? f.cabins.map((c, i) => ({
     name: c.name, code: c.code ?? undefined, vehicleCabinTypeId: c.vehicleCabinTypeId ?? undefined, priority: c.priority ?? i + 1, prices: mkPrices(c.prices),
   })) : undefined;
-  const segments = f.segments.map((s, i) => ({
-    kind: s.kind, priority: s.priority ?? i + 1, label: s.label ?? undefined, destinationId: s.destinationId ?? undefined,
-    hotelId: s.hotelId ?? undefined, nights: s.kind === "HOTEL" ? s.nights : 0,
-    originText: s.originText ?? undefined, destinationText: s.destinationText ?? undefined, roundTrip: s.roundTrip,
-    prices: (s.prices && Object.keys(s.prices).length) ? mkPrices(s.prices) : undefined,
-  }));
+  const segments = f.segments.map((s, i) => {
+    const sp: any = (s.prices && Object.keys(s.prices).length) ? mkPrices(s.prices) : undefined;
+    if (sp && !sp[f.primaryCurrency]) { const first = Object.values(sp)[0]; if (first) sp[f.primaryCurrency] = first; }
+    const label = [s.label, (s.kind === "FLIGHT" || s.kind === "TRAIN") && s.airline ? `ایرلاین/اپراتور: ${s.airline}` : ""].filter(Boolean).join(" — ") || undefined;
+    return {
+      kind: s.kind, priority: s.priority ?? i + 1, label, destinationId: s.destinationId ?? undefined,
+      hotelId: s.hotelId ?? undefined, nights: s.kind === "HOTEL" ? s.nights : 0,
+      originText: s.originText ?? undefined, destinationText: s.destinationText ?? undefined, roundTrip: s.roundTrip,
+      prices: sp,
+    };
+  });
   const dates = f.dates.map((d) => ({
     startDate: d.startDate, endDate: d.endDate, totalCapacity: d.totalCapacity, remainingCapacity: d.remainingCapacity, status: d.status,
     adjustments: (d.adjustments ?? []).map((a: any) => ({

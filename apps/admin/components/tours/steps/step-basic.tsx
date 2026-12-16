@@ -40,8 +40,9 @@ export function StepBasic({ data, onChange }: Props) {
 
   return (
     <div className="space-y-6">
-      <Panel title="اطلاعات پایه" description="عنوان، مقصد (کشور/شهر)، دسته‌بندی و نوع تور">
+      <Panel title="اطلاعات پایه" description="عنوان، نوع تور، مقصد (کشور/شهر) و دسته‌بندی">
         <div className="grid gap-5">
+          {/* عنوان + slug */}
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-muted-foreground">عنوان تور *</Label>
@@ -53,7 +54,14 @@ export function StepBasic({ data, onChange }: Props) {
             </div>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
+          {/* نوع تور + کشور + شهر + دسته‌بندی (یک ردیف) */}
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-bold text-muted-foreground">نوع تور *</Label>
+              <Select value={data.tourKind} onChange={(e) => set({ tourKind: e.target.value as any, placeCount: data.placeCount || 2 })}>
+                {TOUR_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </Select>
+            </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-muted-foreground">کشور *</Label>
               <Select value={data.countryId} onChange={(e) => set({ countryId: e.target.value, cityId: "" })}>
@@ -77,6 +85,23 @@ export function StepBasic({ data, onChange }: Props) {
             </div>
           </div>
 
+          {/* تعداد مکان‌ها (فقط ترکیبی) + راهنما */}
+          {data.tourKind === "COMBINED" && (
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">تعداد مکان‌ها * (۲ تا ۶)</Label>
+                <Select value={String(data.placeCount)} onChange={(e) => set({ placeCount: Number(e.target.value) })}>
+                  {PLACE_COUNTS.map((n) => <option key={n} value={n}>{faNum(n)} مکان</option>)}
+                </Select>
+              </div>
+              <p className="self-end text-xs text-muted-foreground">در مرحله «هتل‌ها» برای هر مکان یک هتل انتخاب می‌کنید و هر ردیف ترکیب، یک نرخ واحد دارد.</p>
+            </div>
+          )}
+          {data.tourKind === "CRUISE" && (
+            <p className="text-xs text-muted-foreground">در کروز، اتاق‌های کشتی + هتل‌های اختیاری + پرواز رفت‌وبرگشت را تنظیم می‌کنید.</p>
+          )}
+
+          {/* حمل‌ونقل + وضعیت */}
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-muted-foreground">نوع تور (حمل‌ونقل)</Label>
@@ -103,32 +128,6 @@ export function StepBasic({ data, onChange }: Props) {
           </div>
         </div>
       </Panel>
-      <Panel title="نوع تور" description="تکی، ترکیبی (چند مکان) یا کشتی کروز">
-        <div className={data.tourKind === "COMBINED" ? "grid gap-5 md:grid-cols-2" : "grid gap-5"}>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-muted-foreground">نوع تور *</Label>
-            <Select value={data.tourKind} onChange={(e) => set({ tourKind: e.target.value as any, placeCount: data.placeCount || 2 })}>
-              {TOUR_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </Select>
-          </div>
-          {data.tourKind === "COMBINED" && (
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-muted-foreground">تعداد مکان‌ها * (۲ تا ۶)</Label>
-              <Select value={String(data.placeCount)} onChange={(e) => set({ placeCount: Number(e.target.value) })}>
-                {PLACE_COUNTS.map((n) => <option key={n} value={n}>{faNum(n)} مکان</option>)}
-              </Select>
-            </div>
-          )}
-        </div>
-        {data.tourKind === "COMBINED" && (
-          <p className="mt-3 text-xs text-muted-foreground">در مرحله «هتل‌ها» برای هر مکان یک هتل انتخاب می‌کنید و هر ردیف ترکیب، یک نرخ واحد دارد.</p>
-        )}
-        {data.tourKind === "CRUISE" && (
-          <p className="mt-3 text-xs text-muted-foreground">در کروز، اتاق‌های کشتی + هتل‌های اختیاری + پرواز رفت‌وبرگشت را تنظیم می‌کنید.</p>
-        )}
-      </Panel>
-
-
 
       <Panel title="ارز تور" description="ارز اصلی الزامی است؛ در صورت نیاز ارز دوم را فعال کنید (نرخ‌ها دو ردیفی می‌شوند)">
         <div className="grid gap-5 md:grid-cols-2">
