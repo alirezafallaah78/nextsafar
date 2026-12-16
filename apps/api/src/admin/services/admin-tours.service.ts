@@ -15,6 +15,7 @@ const VEHICLE_CARD = { id: true, name: true, nameEn: true, slug: true, kind: tru
 const DEST_INC = { include: { parent: { select: { id: true, name: true, slug: true } } } } as const;
 
 const FULL_INCLUDE: Prisma.TourInclude = {
+  
   category: true, destination: DEST_INC, vehicle: { select: VEHICLE_CARD },
   places: { orderBy: { index: 'asc' }, include: { destination: DEST_INC } },
   dates: { orderBy: { startDate: 'asc' }, include: { adjustments: true } },
@@ -106,7 +107,8 @@ export class AdminToursService {
     if (dto.destinationId && !(await this.prisma.tourDestination.findUnique({ where: { id: dto.destinationId } }))) throw new BadRequestException('مقصد نامعتبر است');
     if (dto.categoryId && !(await this.prisma.tourCategory.findUnique({ where: { id: dto.categoryId } }))) throw new BadRequestException('دسته‌بندی نامعتبر است');
     const assertHotelIds = async (ids: string[]) => { if (!ids.length) return; const found = await this.prisma.hotel.findMany({ where: { id: { in: ids } }, select: { id: true } }); if (found.length !== new Set(ids).size) throw new BadRequestException('یک یا چند هتل در سیستم وجود ندارند'); };
-    const priceMap = (raw: any, label: string, optional = false) => {
+    const fixedPrimary = dto.fixedPrimaryRates ? this.rates(dto.fixedPrimaryRates) : null;
+      const priceMap = (raw: any, label: string, optional = false) => {
       const out: Partial<Record<TourCurrency, Rates>> = {};
       for (const cur of currencies) { if (!raw?.[cur]) continue; const r = this.rates(raw[cur]); if (r.doublePrice <= 0) throw new BadRequestException(`نرخ دبل ${label} در ارز ${cur} الزامی است`); out[cur] = r; }
       if (!optional && !out[primary]) throw new BadRequestException(`نرخ‌های ارز اصلی برای ${label} وارد نشده است`);
@@ -177,10 +179,10 @@ export class AdminToursService {
     });
 
     const nights = tourKind === 'COMBINED' ? places.reduce((s, p) => s + p.nights, 0) : isVehicle ? (vehicleNights ?? 0) + segments.filter((x) => x.kind === 'HOTEL').reduce((s, x) => s + x.nights, 0) : (dto.durationNights ?? null);
-    return { tourKind, placeCount, slug: dto.slug, title: dto.title, description: dto.description ?? null, shortDescription: dto.shortDescription ?? null, categoryId: dto.categoryId ?? null, destinationId: dto.destinationId ?? null, status: (dto.status ?? 'DRAFT') as TourStatus, vehicleId, vehicleNights, durationNights: nights, durationDays: (tourKind === 'COMBINED' || isVehicle) ? (nights ? nights + 1 : null) : (dto.durationDays ?? null), transportType: dto.transportType ?? null, images: dto.images ?? null, primary, secondary, discounts, hotels, places, packages, cabins, segments, units, dates, currencies, itineraries: dto.itineraries ?? [], services: dto.services ?? [] };
+    return { tourKind, placeCount, slug: dto.slug, title: dto.title, description: dto.description ?? null, shortDescription: dto.shortDescription ?? null, categoryId: dto.categoryId ?? null, destinationId: dto.destinationId ?? null, status: (dto.status ?? 'DRAFT') as TourStatus, vehicleId, vehicleNights, durationNights: nights, durationDays: (tourKind === 'COMBINED' || isVehicle) ? (nights ? nights + 1 : null) : (dto.durationDays ?? null), transportType: dto.transportType ?? null, images: dto.images ?? null, primary, secondary, discounts, fixedPrimary, hotels, places, packages, cabins, segments, units, dates, currencies, itineraries: dto.itineraries ?? [], services: dto.services ?? [] };
   }
 
-  private scalar(n: any): any { return { title: n.title, slug: n.slug, description: n.description, shortDescription: n.shortDescription, categoryId: n.categoryId, destinationId: n.destinationId, status: n.status, tourKind: n.tourKind, placeCount: n.placeCount, vehicleId: n.vehicleId, vehicleNights: n.vehicleNights, durationDays: n.durationDays, durationNights: n.durationNights, transportType: n.transportType, images: n.images ?? Prisma.JsonNull, primaryCurrency: n.primary, secondaryCurrency: n.secondary, discounts: n.discounts }; }
+  private scalar(n: any): any { return { fixedPrimaryRates: n.fixedPrimary ?? Prisma.JsonNull, title: n.title, slug: n.slug, description: n.description, shortDescription: n.shortDescription, categoryId: n.categoryId, destinationId: n.destinationId, status: n.status, tourKind: n.tourKind, placeCount: n.placeCount, vehicleId: n.vehicleId, vehicleNights: n.vehicleNights, durationDays: n.durationDays, durationNights: n.durationNights, transportType: n.transportType, images: n.images ?? Prisma.JsonNull, primaryCurrency: n.primary, secondaryCurrency: n.secondary, discounts: n.discounts }; }
 
   private async writeChildren(tx: Prisma.TransactionClient, tourId: string, n: any) {
     const unitIdByKey = new Map<string, { relationId?: string; packageId?: string; cabinId?: string }>();

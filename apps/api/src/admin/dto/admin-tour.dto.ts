@@ -109,6 +109,8 @@ export class CreateAdminTourDto {
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => TourDateInputDto) dates?: TourDateInputDto[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => TourItineraryDto) itineraries?: TourItineraryDto[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => TourServiceDto) services?: TourServiceDto[];
+
+  @IsOptional() @Allow() fixedPrimaryRates?: any;
 }
 export class UpdateAdminTourDto extends CreateAdminTourDto {}
 export class AdminTourQueryDto {

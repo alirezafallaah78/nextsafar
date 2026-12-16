@@ -58,7 +58,7 @@ export function toViewModel(t: any) {
     categoryId: t.categoryId ?? null, destinationId: t.destinationId ?? null,
     placeCount: t.placeCount ?? 2, vehicleId: t.vehicleId ?? null, vehicleNights: t.vehicleNights ?? null, vehicle: t.vehicle ?? null,
     durationDays: t.durationDays ?? null, durationNights: t.durationNights ?? null, transportType: t.transportType ?? null, images: t.images ?? null,
-    primaryCurrency: (t.primaryCurrency ?? "IRR") as TourCurrency, secondaryCurrency: t.secondaryCurrency ?? null, discounts: t.discounts ?? {},
+    primaryCurrency: (t.primaryCurrency ?? "IRR") as TourCurrency, secondaryCurrency: t.secondaryCurrency ?? null, discounts: t.discounts ?? {}, fixedPrimaryRates: t.fixedPrimaryRates ?? null,
     hotels, places: (t.places ?? []).map((p: any) => ({ key: `place-${p.index}`, index: p.index, destinationId: p.destinationId, nights: p.nights, label: p.label, countryId: p.destination?.parentId ?? p.destinationId, cityId: p.destination?.parentId ? p.destinationId : "" })),
     packages, cabins, segments,
     dates: (t.dates ?? []).map((d: any) => ({

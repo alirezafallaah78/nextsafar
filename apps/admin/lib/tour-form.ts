@@ -25,6 +25,7 @@ export interface FormItinerary { key: string; dayNumber: number; title: string; 
 export interface FormService { key?: string; id?: string; name: string; description: string; isIncluded: boolean; airline?: string }
 
 export interface TourFormV2 {
+  fixedPrimaryRates?: Rates | null;
   id?: string; title: string; slug: string; tourKind: TourKind; status?: string;
   countryId?: string; cityId?: string;
   description?: string | null; shortDescription?: string | null; categoryId?: string | null; destinationId?: string | null;
@@ -59,6 +60,7 @@ export const tourMins = (f: TourFormV2): Record<TourCurrency, Record<string, num
       segSum[cur].double += p.doublePrice ?? 0; segSum[cur].single += p.singlePrice ?? 0;
       segSum[cur].extraBed += p.extraBedPrice ?? 0; segSum[cur].childNoBed += p.childNoBedPrice ?? 0; segSum[cur].infant += p.infantPrice ?? 0;
     }
+    if (cur === f.primaryCurrency && f.fixedPrimaryRates) { const fpAdd = f.fixedPrimaryRates; segSum[cur].double += fpAdd.doublePrice ?? 0; segSum[cur].single += fpAdd.singlePrice ?? 0; segSum[cur].extraBed += fpAdd.extraBedPrice ?? 0; segSum[cur].childNoBed += fpAdd.childNoBedPrice ?? 0; segSum[cur].infant += fpAdd.infantPrice ?? 0; }
     out[cur] = { double: Infinity, single: Infinity, extraBed: Infinity, childNoBed: Infinity, infant: Infinity };
     for (const u of units) {
       const p = u.prices[cur]; if (!p) continue;
@@ -135,7 +137,7 @@ export const buildPayload = (f: TourFormV2) => {
       currency: a.currency, rateType: a.rateType, delta: a.delta,
     })),
   }));
-  return {
+  return { fixedPrimaryRates: f.fixedPrimaryRates ?? undefined,
     title: f.title, slug: f.slug, tourKind: f.tourKind, status: f.status ?? "DRAFT",
     description: f.description ?? undefined, shortDescription: f.shortDescription ?? undefined,
     categoryId: f.categoryId ?? undefined, destinationId: f.destinationId || f.cityId || f.countryId || undefined,

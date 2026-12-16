@@ -1,4 +1,5 @@
 "use client"
+import { CabinTypeSelect } from "@/components/tours/cabin-type-select"
 
 import { useEffect, useMemo, useState } from "react"
 import { ArrowDown, ArrowUp, BedDouble, Car, GripVertical, MapPin, Plane, Plus, Ship, Star, Train, Trash2 } from "lucide-react"
@@ -358,7 +359,7 @@ function VehicleHotels({ data, onChange, hasSecondary }: Props & { hasSecondary:
                 <div key={c.key} className="rounded-lg border border-border bg-card p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
-                    <Input value={c.name} onChange={(e) => patchCabin(c.key, { name: e.target.value })} placeholder="نام کابین" className="h-8 flex-1" />
+                    <CabinTypeSelect vehicleId={data.vehicleId} value={c.vehicleCabinTypeId ?? ""} onPick={(t) => { patchCabin(c.key, { name: t.name, code: t.code ?? null, vehicleCabinTypeId: t.id }) }} />
                     {c.code && <Badge variant="secondary">{c.code}</Badge>}
                     <Button variant="ghost" size="icon" onClick={() => onChange({ ...data, cabins: data.cabins.filter((x) => x.key !== c.key) })}><Trash2 className="h-4 w-4" /></Button>
                   </div>

@@ -428,6 +428,7 @@ model Tour {
   primaryCurrency   TourCurrency        @default(IRR)
   secondaryCurrency TourCurrency?
   discounts         Json                @default("{}") // مثال: {"IRR":10,"USD":5}
+  fixedPrimaryRates Json?
 }
 
 model TourDate {

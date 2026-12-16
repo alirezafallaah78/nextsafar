@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import api from "./api"
 export type VehicleKind = "SHIP" | "TRAIN"
 export interface CabinType { id: string; vehicleId: string; name: string; code?: string | null; category: string; maxOccupancy?: number | null; description?: string | null; sortOrder?: number }
@@ -11,12 +12,20 @@ export interface VehicleRecord {
 }
 export const WP_ADMIN_URL = process.env.NEXT_PUBLIC_WP_URL || "http://localhost:8080"
 export const wpEditUrl = (wpPostId?: number | null) => wpPostId ? `${WP_ADMIN_URL}/wp-admin/post.php?post=${wpPostId}&action=edit` : null
-export async function listFleet(kind: VehicleKind, search = ""): Promise<VehicleRecord[]> {
-  const res = await api.get("/admin/fleet/vehicles", { params: { kind, limit: 200, search: search || undefined } }); return res.data?.data ?? []
+
+// اگر بدنه 2xx ولی success:false بود، خطا پرتاب کن تا ذخیرهٔ ناموفق «موفق» جا نزند
+function unwrap(res: any) {
+  const b = res?.data
+  if (b?.success === false) throw new Error(b?.message ?? "خطا در سرور")
+  return b?.data
 }
-export async function getFleet(id: string): Promise<VehicleRecord> { const res = await api.get(`/admin/fleet/vehicles/${id}`); return res.data?.data }
+
+export async function listFleet(kind: VehicleKind, search = ""): Promise<VehicleRecord[]> {
+  const res = await api.get("/admin/fleet/vehicles", { params: { kind, limit: 200, search: search || undefined } }); return unwrap(res) ?? []
+}
+export async function getFleet(id: string): Promise<VehicleRecord> { const res = await api.get(`/admin/fleet/vehicles/${id}`); return unwrap(res) }
 export async function deleteFleet(id: string) { await api.delete(`/admin/fleet/vehicles/${id}`) }
-export async function listCabinTypes(vehicleId: string): Promise<CabinType[]> { const res = await api.get(`/admin/fleet/vehicles/${vehicleId}/cabin-types`); return res.data?.data ?? [] }
-export async function createCabinType(vehicleId: string, p: Partial<CabinType>) { const res = await api.post(`/admin/fleet/vehicles/${vehicleId}/cabin-types`, p); return res.data?.data }
-export async function updateCabinType(cabinId: string, p: Partial<CabinType>) { const res = await api.patch(`/admin/fleet/cabin-types/${cabinId}`, p); return res.data?.data }
+export async function listCabinTypes(vehicleId: string): Promise<CabinType[]> { const res = await api.get(`/admin/fleet/vehicles/${vehicleId}/cabin-types`); return unwrap(res) ?? [] }
+export async function createCabinType(vehicleId: string, p: Partial<CabinType>) { const res = await api.post(`/admin/fleet/vehicles/${vehicleId}/cabin-types`, p); return unwrap(res) }
+export async function updateCabinType(cabinId: string, p: Partial<CabinType>) { const res = await api.patch(`/admin/fleet/cabin-types/${cabinId}`, p); return unwrap(res) }
 export async function deleteCabinType(cabinId: string) { await api.delete(`/admin/fleet/cabin-types/${cabinId}`) }

@@ -133,7 +133,7 @@ export default function LoginPage() {
           </div>
 
           <div className="animate-rise anim-delay-2 flex flex-col items-center gap-1.5 text-center">
-            <h1 className="text-xl font-extrabold text-text-strong">سفر بعدی ایرانیان</h1>
+            <h1 className="text-xl font-extrabold text-text-strong mt-3">سفر بعدی ایرانیان</h1>
             <span className="text-xs font-bold text-primary" dir="ltr">Nextsafar Iranian</span>
           </div>
 
