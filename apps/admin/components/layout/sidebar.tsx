@@ -88,7 +88,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         href={item.href}
         onClick={onNavigate}
         className={cn(
-          "group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all hover:text-white",
+          "group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all",
           active
             ? "bg-primary text-primary-foreground shadow-sm"
             : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -177,7 +177,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                       <Link
                         href={item.href}
                         onClick={onNavigate}
-                        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium hover:text-white transition-all"
+                        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium"
                       >
                         <Icon className={cn("h-5 w-5 flex-shrink-0", active && "scale-110")} />
                         <span className="flex-1 truncate">{item.title}</span>
