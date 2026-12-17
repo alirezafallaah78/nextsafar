@@ -49,28 +49,12 @@ export function extractTourImages(images: unknown): string[] {
     .filter(Boolean);
 }
 
-/* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال (ارز اصلی) ═══ */
+/* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال ═══ */
 export function minTourPrice(t: ApiTour): number {
   const prices = (t.dates || [])
     .map((d) => Number(d.adultPrice) || 0)
     .filter((p) => p > 0);
   return prices.length ? Math.min(...prices) : 0;
-}
-
-/* ═══ کمترین قیمت ارز دوم از computedPrices ═══ */
-export function minTourSecondaryPrice(t: ApiTour): number | null {
-  if (!t.secondaryCurrency) return null;
-  
-  const cur = t.secondaryCurrency;
-  const prices = (t.dates || [])
-    .map((d) => {
-      const computed = (d as any).computedPrices;
-      if (!computed || !computed[cur]) return 0;
-      return Number(computed[cur].double) || 0;
-    })
-    .filter((p) => p > 0);
-  
-  return prices.length ? Math.min(...prices) : null;
 }
 
 /* ═══ نزدیک‌ترین تاریخ فعال در آینده ═══ */
@@ -88,6 +72,27 @@ export function splitTourServices(t: ApiTour) {
   return {
     included: services.filter((s) => s.isIncluded),
     excluded: services.filter((s) => !s.isIncluded),
+  };
+}
+
+/* ═══ تبدیل ApiTour به فرمت نمایشی (TourCard) ═══ */
+export function toTourDisplay(t: ApiTour) {
+  const price = minTourPrice(t);
+  const images = extractTourImages(t.images);
+  const nextDate = nextTourDate(t);
+  
+  return {
+    slug: t.slug,
+    title: t.title,
+    image: images[0] || null,
+    price: price,
+    price_unit: t.primaryCurrency === "IRR" ? "تومان" : t.primaryCurrency,
+    duration_days: t.durationDays || (nextDate ? Math.ceil((new Date(nextDate.endDate).getTime() - new Date(nextDate.startDate).getTime()) / 86400000) : null),
+    difficulty: "متوسط", // می‌تواند از meta یا دسته‌بندی استخراج شود
+    category: t.category?.name || "تور",
+    featured: false,
+    destination: t.destination?.name || "",
+    transport_type: t.transportType || "",
   };
 }
 

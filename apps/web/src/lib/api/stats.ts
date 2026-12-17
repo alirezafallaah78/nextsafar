@@ -1,42 +1,40 @@
-/* ═══════════════════════════════════════════════════════════
-   آمار زنده سایت
-   ۱) اول endpoint اختصاصی پلاگین (timeout ۳ ثانیه)
-   ۲) فال‌بک: تست چند rest_base — همه با یک ددلاین مشترک ۶ ثانیه
-═══════════════════════════════════════════════════════ */
 import { buildApiUrl } from "./config";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
 export type SiteStats = Record<string, number>;
 
-export async function getSiteStats(): Promise<SiteStats> {
-  /* ─── روش ۱: endpoint اختصاصی ─── */
+/* ═══ گرفتن تعداد تورهای فعال از بک‌اند اصلی (نه وردپرس) ═══ */
+async function getActiveToursCount(signal: AbortSignal): Promise<number | null> {
   try {
-    const res = await fetch(buildApiUrl("nextsafar/v1/stats"), {
+    const res = await fetch(`${API_BASE}/tours?per_page=1`, {
       next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(3000),
+      signal,
     });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.counts) return data.counts as SiteStats;
-    }
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.meta?.total ?? data?.total ?? null;
   } catch {
-    /* رفت به فال‌بک */
+    return null;
   }
+}
 
-  /* ─── روش ۲: فال‌بک با ددلاین مشترک ───
-     یک AbortSignal برای همه‌ی درخواست‌ها: بعد از ۶ ثانیه
-     همه abort می‌شوند و شمارنده‌ها صفر می‌مانند. */
+export async function getSiteStats(): Promise<SiteStats> {
+  const deadline = AbortSignal.timeout(6000);
+
+  /* ─── ۱) تورها از بک‌اند اصلی ─── */
+  const toursCount = await getActiveToursCount(deadline);
+
+  /* ─── ۲) بقیه شمارنده‌ها از وردپرس (fallback) ─── */
   const candidates: Record<string, string[]> = {
     hotel: ["hotel", "hotels"],
     destination: ["destination", "destinations"],
-    tour: ["tour", "tours"],
     visa: ["visa", "visas"],
     travelguide: ["travelguide", "travelguides", "travel-guide"],
     restaurant: ["restaurant", "restaurants"],
   };
 
-  const deadline = AbortSignal.timeout(6000);
   const out: SiteStats = {};
-
   await Promise.all(
     Object.entries(candidates).map(async ([key, bases]) => {
       for (const base of bases) {
@@ -50,6 +48,9 @@ export async function getSiteStats(): Promise<SiteStats> {
       out[key] = 0;
     }),
   );
+
+  /* تور را از نتیجهٔ بک‌اند پر می‌کنیم (اگر API در دسترس نبود = ۰) */
+  out.tour = toursCount ?? 0;
   return out;
 }
 

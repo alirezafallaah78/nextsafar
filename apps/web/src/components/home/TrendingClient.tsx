@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
-import { HotelGridCard, TourCategoryCard } from "@/components/shared/cards";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { HotelGridCard, TourCard } from "@/components/shared/cards";
 import type { Hotel } from "@/types/hotel";
 
 export interface HotelItem {
@@ -17,26 +18,67 @@ export interface HotelItem {
   rating: number | null;
 }
 
-export interface TourCatItem {
+export interface TourItem {
   slug: string;
-  name: string;
-  count: number;
+  title: string;
   image: string | null;
-  duration?: number | null;
+  price: number;
+  price_unit: string;
+  duration_days: number | null;
+  difficulty: string;
+  category: string;
+  featured: boolean;
+}
+
+/* ═══ نسخهٔ Client از SectionHeader — دقیقاً هم‌شکل نسخهٔ اصلی پروژه ═══ */
+function SectionHeader({
+  title,
+  subtitle,
+  href,
+  linkLabel = "مشاهده همه",
+  className = "",
+}: {
+  title: string;
+  subtitle?: string;
+  href?: string;
+  linkLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 mb-5 md:mb-6 ${className}`}
+    >
+      {/* بلوک عنوان */}
+      <div className="min-w-0">
+        <h2 className="ns-section-title !mb-1">{title}</h2>
+        {subtitle && (
+          <p className="text-xs md:text-sm text-text-muted line-clamp-1 md:line-clamp-2">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      {/* دکمه مشاهده — دقیقاً هم‌شکل سکشن ویزا */}
+      {href && (
+        <Link
+          href={href}
+          className="flex items-center gap-1.5 shrink-0 whitespace-nowrap px-3 py-2.5 md:px-4 md:py-2.5 rounded-md border border-border bg-white text-[11px] md:text-xs font-bold text-text-muted hover:border-primary hover:text-primary-dark hover:bg-primary-lightest/30 transition"
+        >
+          {linkLabel}
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+        </Link>
+      )}
+    </div>
+  );
 }
 
 export default function TrendingClient({
   hotels,
-  tourCats,
+  tours,
 }: {
   hotels: HotelItem[];
-  tourCats: TourCatItem[];
+  tours: TourItem[];
 }) {
-  const [tab, setTab] = useState<"hotel" | "tour">(
-    hotels.length ? "hotel" : "tour",
-  );
-
-  // تبدیل HotelItem به Hotel type
   const convertToHotel = (item: HotelItem): Hotel => ({
     id: item.id || 0,
     title: item.title,
@@ -54,81 +96,47 @@ export default function TrendingClient({
     country: "",
     city: item.city,
     coordinates: { lat: 0, lng: 0 },
-    description: "",  // ← اضافه شد
+    description: "",
   });
 
-  // کانتینر مشترک
   const containerCls =
     "ns-bleed-x flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-5 md:overflow-visible md:pb-0";
 
   return (
-    <div>
-      {/* Header با title و tabs */}
-      <div className="flex items-end justify-between mb-5 gap-4 flex-wrap">
+    <div className="space-y-12">
+      {/* ═══ سکشن ۱: تورهای داغ (اول) ═══ */}
+      {tours.length > 0 && (
         <div>
-          <h2 className="ns-section-title !mb-1">داغ‌ترین‌های هفته</h2>
-          <p className="text-xs md:text-sm text-text-muted">
-            پیشنهادهایی که همین حالا بیشترین رزرو را دارند
-          </p>
-        </div>
-        <div className="flex items-center gap-1 bg-bg-sec border border-border rounded-lg p-1">
-          <button
-            onClick={() => setTab("hotel")}
-            className={`px-4 py-2 rounded-md text-xs md:text-sm font-bold transition-all duration-300 cursor-pointer ${
-              tab === "hotel"
-                ? "bg-primary text-white shadow-md"
-                : "text-text-muted hover:text-primary-dark"
-            }`}
-          >
-            هتل‌ها
-          </button>
-          <button
-            onClick={() => setTab("tour")}
-            className={`px-4 py-2 rounded-md text-xs md:text-sm font-bold transition-all duration-300 cursor-pointer ${
-              tab === "tour"
-                ? "bg-tour text-white shadow-md"
-                : "text-text-muted hover:text-tour-hover"
-            }`}
-          >
-            تورها
-          </button>
-        </div>
-      </div>
-
-      {/* Tab: هتل‌ها */}
-      {tab === "hotel" &&
-        (hotels.length === 0 ? (
-          <div className="rounded-[10px] md:rounded-lg border border-border bg-white p-10 text-center text-sm text-text-muted">
-            هنوز هتلی ثبت نشده است
+          <SectionHeader
+            title="تورهای داغ هفته"
+            subtitle="بهترین تورها برای سفر بعدی شما"
+            href="/tours"
+            linkLabel="همه تورها"
+          />
+          <div className={containerCls}>
+            {tours.map((tour) => (
+              <TourCard key={tour.slug} tour={tour} />
+            ))}
           </div>
-        ) : (
+        </div>
+      )}
+
+      {/* ═══ سکشن ۲: هتل‌های داغ (دوم) ═══ */}
+      {hotels.length > 0 && (
+        <div>
+          <SectionHeader
+            title="هتل‌های داغ هفته"
+            subtitle="اقامتگاه‌هایی که بیشترین رزرو را دارند"
+            href="/hotels"
+            linkLabel="همه هتل‌ها"
+          />
           <div className={containerCls}>
             {hotels.map((h) => (
               <HotelGridCard key={h.slug} hotel={convertToHotel(h)} />
             ))}
           </div>
-        ))}
-
-      {/* Tab: تورها */}
-      {tab === "tour" &&
-        (tourCats.length === 0 ? (
-          <div className="rounded-[10px] md:rounded-lg border border-border bg-white p-10 text-center text-sm text-text-muted">
-            هنوز دسته‌بندی توری ثبت نشده است
-          </div>
-        ) : (
-          <div className={containerCls}>
-            {tourCats.map((c) => (
-              <TourCategoryCard
-                key={c.slug}
-                slug={c.slug}
-                name={c.name}
-                count={c.count}
-                image={c.image}
-                duration={c.duration}
-              />
-            ))}
-          </div>
-        ))}
+        </div>
+      )}
     </div>
   );
 }

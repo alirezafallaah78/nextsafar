@@ -88,19 +88,35 @@ export function StepServices({ data, onChange }: StepServicesProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set(Object.keys(TOUR_SERVICES_CATALOG)))
   const services = data.services || []
 
-  const isSelected = (id: string) => services.some(s => s.id === id)
-  const getAirline = (id: string) => services.find(s => s.id === id)?.airline ?? ""
+  /* ═══ تطبیق بر اساس نام (چون id کاتالوگ در دیتابیس ذخیره نمی‌شود) ═══ */
+  const findServiceNameById = (id: string): string => {
+    for (const cat of Object.values(TOUR_SERVICES_CATALOG)) {
+      const found = cat.services.find((s) => s.id === id);
+      if (found) return found.name;
+    }
+    return "";
+  }
+
+  const isSelected = (id: string) => {
+    const name = findServiceNameById(id);
+    return services.some((s) => s.name === name);
+  }
+  const getAirline = (id: string) => {
+    const name = findServiceNameById(id);
+    return services.find((s) => s.name === name)?.airline ?? "";
+  }
 
   const toggleService = (service: { id: string; name: string; description: string; flight?: boolean }) => {
     if (isSelected(service.id)) {
-      onChange({ ...data, services: services.filter(s => s.id !== service.id) })
+      onChange({ ...data, services: services.filter((s) => s.name !== service.name) })
     } else {
       const ns: FormService = { key: service.id, id: service.id, name: service.name, description: service.description, isIncluded: true, airline: service.flight ? "" : undefined }
       onChange({ ...data, services: [...services, ns] })
     }
   }
   const setAirline = (id: string, airline: string) => {
-    onChange({ ...data, services: services.map(s => s.id === id ? { ...s, airline } : s) })
+    const name = findServiceNameById(id);
+    onChange({ ...data, services: services.map((s) => (s.name === name ? { ...s, airline } : s)) })
   }
   const toggleCategory = (key: string) => {
     const next = new Set(expanded)

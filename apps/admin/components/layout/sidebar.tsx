@@ -30,7 +30,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
       .then((r) => { if (alive) setLeadsCount(r.data?.meta?.total ?? 0) })
       .catch(() => {})
     return () => { alive = false }
-  }, [pathname]) // هر بار که صفحه عوض شود دوباره چک کن
+  }, [pathname])
 
   const isActive = (href: string) => {
     const exactMatchRoutes = ["/dashboard", "/users"]
@@ -41,7 +41,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
   const hasActiveChild = (item: NavItem) =>
     !!item.children?.some((c) => isActive(c.href))
 
-  /* ─── زیرمنوهای باز (خودکار وقتی فرزند فعال است) ─── */
   const [expanded, setExpanded] = useState<Set<string>>(() => {
     const s = new Set<string>()
     for (const sec of navSections)
@@ -72,7 +71,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
     router.push("/login")
   }
 
-  // بج داینامیک: برای leads از API، برای بقیه از config
   const getBadge = (item: NavItem): number | string | undefined => {
     if (item.href === "/leads") return leadsCount > 0 ? leadsCount : undefined
     return item.badge
@@ -90,8 +88,8 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         className={cn(
           "group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all",
           active
-            ? "bg-primary text-primary-foreground shadow-sm"
-            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            ? "bg-primary !text-white shadow-sm hover:bg-primary hover:!text-white"
+            : "text-muted-foreground hover:bg-accent hover:!text-foreground",
           collapsed && "justify-center px-2"
         )}
         title={collapsed ? item.title : undefined}
@@ -104,7 +102,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                  active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
+                  active ? "bg-white/20 !text-white" : "bg-primary/10 text-primary"
                 )}
               >
                 {badge}
@@ -124,7 +122,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         className
       )}
     >
-      {/* Header */}
       <div className="flex h-[60px] items-center justify-between border-b border-border px-4">
         {!collapsed && <Logo size="sm" />}
         <Button
@@ -137,7 +134,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         </Button>
       </div>
 
-      {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {navSections.map((section) => (
           <div key={section.title} className="mb-6">
@@ -154,7 +150,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                 const childActive = hasActiveChild(item)
                 const active = isActive(item.href) && !childActive
 
-                /* بدون فرزند یا سایدبار جمع‌شده → لینک ساده */
                 if (!item.children?.length || collapsed) {
                   return renderSimpleLink(item, isActive(item.href))
                 }
@@ -163,21 +158,23 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
 
                 return (
                   <div key={item.href}>
-                    {/* ردیف والد: لینک + فلش زیرمنو */}
                     <div
                       className={cn(
                         "group flex items-center rounded-md transition-all",
-                        active
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : childActive
-                            ? "bg-accent text-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        (active || childActive)
+                          ? "bg-primary !text-white shadow-sm hover:bg-primary"
+                          : "text-muted-foreground hover:bg-accent hover:!text-foreground"
                       )}
                     >
                       <Link
                         href={item.href}
                         onClick={onNavigate}
-                        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium"
+                        className={cn(
+                          "flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all",
+                          (active || childActive)
+                            ? "!text-white hover:!text-white"
+                            : "!text-muted-foreground hover:!text-foreground"
+                        )}
                       >
                         <Icon className={cn("h-5 w-5 flex-shrink-0", active && "scale-110")} />
                         <span className="flex-1 truncate">{item.title}</span>
@@ -185,7 +182,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                           <span
                             className={cn(
                               "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                              active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
+                              active ? "bg-white/20 !text-white" : "bg-primary/10 text-primary"
                             )}
                           >
                             {getBadge(item)}
@@ -203,7 +200,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                       </button>
                     </div>
 
-                    {/* زیرمنو */}
                     {open && (
                       <div className="mt-1 space-y-1 ms-4 border-s border-border/60 ps-2">
                         {item.children.map((child) => {
@@ -217,8 +213,8 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                               className={cn(
                                 "flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium transition-all",
                                 cActive
-                                  ? "bg-primary text-primary-foreground shadow-sm"
-                                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                                  ? "bg-primary !text-white shadow-sm hover:bg-primary hover:!text-white"
+                                  : "text-muted-foreground hover:bg-accent hover:!text-foreground"
                               )}
                             >
                               {ChildIcon && <ChildIcon className="h-4 w-4 flex-shrink-0" />}
@@ -227,7 +223,7 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
                                 <span
                                   className={cn(
                                     "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                                    cActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
+                                    cActive ? "bg-white/20 !text-white" : "bg-primary/10 text-primary"
                                   )}
                                 >
                                   {child.badge}
@@ -246,7 +242,6 @@ export function Sidebar({ className, onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      {/* Footer */}
       <div className="border-t border-border p-3">
         <button
           onClick={handleLogout}

@@ -108,10 +108,22 @@ export class AdminToursService {
     if (dto.categoryId && !(await this.prisma.tourCategory.findUnique({ where: { id: dto.categoryId } }))) throw new BadRequestException('دسته‌بندی نامعتبر است');
     const assertHotelIds = async (ids: string[]) => { if (!ids.length) return; const found = await this.prisma.hotel.findMany({ where: { id: { in: ids } }, select: { id: true } }); if (found.length !== new Set(ids).size) throw new BadRequestException('یک یا چند هتل در سیستم وجود ندارند'); };
     const fixedPrimary = dto.fixedPrimaryRates ? this.rates(dto.fixedPrimaryRates) : null;
-      const priceMap = (raw: any, label: string, optional = false) => {
+    if (fixedPrimary && fixedPrimary.doublePrice <= 0) throw new BadRequestException('نرخ دبل در «نرخ ثابت ارز اصلی» الزامی است');
+    const priceMap = (raw: any, label: string, optional = false, isUnit = false) => {
       const out: Partial<Record<TourCurrency, Rates>> = {};
-      for (const cur of currencies) { if (!raw?.[cur]) continue; const r = this.rates(raw[cur]); if (r.doublePrice <= 0) throw new BadRequestException(`نرخ دبل ${label} در ارز ${cur} الزامی است`); out[cur] = r; }
-      if (!optional && !out[primary]) throw new BadRequestException(`نرخ‌های ارز اصلی برای ${label} وارد نشده است`);
+      for (const cur of currencies) {
+        // وقتی نرخ ثابت فعال است، نرخ ارز اصلیِ واحدها از fixedPrimaryRates تأمین می‌شود؛
+        // مقادیر قدیمی/اضافی هرگز ذخیره نمی‌شوند — منبع یکتا = نرخ ثابت
+        if (isUnit && fixedPrimary && cur === primary) continue;
+        if (!raw?.[cur]) continue;
+        const r = this.rates(raw[cur]);
+        if (r.doublePrice <= 0) throw new BadRequestException(`نرخ دبل ${label} در ارز ${cur} الزامی است`);
+        out[cur] = r;
+      }
+      if (!optional) {
+        if (!fixedPrimary && !out[primary]) throw new BadRequestException(`نرخ‌های ارز اصلی برای ${label} وارد نشده است`);
+        if (fixedPrimary && secondary && isUnit && !out[secondary]) throw new BadRequestException(`نرخ‌های ارز دوم (${secondary}) برای ${label} وارد نشده است`);
+      }
       return out;
     };
 
@@ -131,7 +143,7 @@ export class AdminToursService {
     const hotels: (PriceUnit & { hotelId: string; nights: number; priority: number })[] = [];
     if (tourKind === 'SINGLE' && dto.hotels?.length) {
       const ids = dto.hotels.map((h) => h.hotelId); if (new Set(ids).size !== ids.length) throw new BadRequestException('هتل تکراری در لیست تور'); await assertHotelIds(ids);
-      dto.hotels.forEach((h, i) => hotels.push({ key: h.hotelId, hotelId: h.hotelId, nights: h.nights ?? 0, priority: h.priority ?? i + 1, prices: priceMap(h.prices, `هتل ${i + 1}`) }));
+      dto.hotels.forEach((h, i) => hotels.push({ key: h.hotelId, hotelId: h.hotelId, nights: h.nights ?? 0, priority: h.priority ?? i + 1, prices: priceMap(h.prices, `هتل ${i + 1}`, false, true) }));
     }
 
     // places + packages (COMBINED)
@@ -141,7 +153,7 @@ export class AdminToursService {
       for (let i = 0; i < inPlaces.length; i++) { const p = inPlaces[i]; if (p.destinationId && !(await this.prisma.tourDestination.findUnique({ where: { id: p.destinationId } }))) throw new BadRequestException(`مقصد مکان ${i + 1} نامعتبر است`); places.push({ index: i + 1, destinationId: p.destinationId ?? null, nights: p.nights ?? 2, label: p.label ?? null }); }
       const inPk = dto.packages ?? []; if (!inPk.length) throw new BadRequestException('حداقل یک ردیف ترکیب هتل لازم است');
       const allHotelIds: string[] = [];
-      inPk.forEach((pk, i) => { const items = pk.items ?? []; if (items.length !== placeCount) throw new BadRequestException(`ردیف ${i + 1} باید دقیقاً ${placeCount} هتل داشته باشد`); const idxs = items.map((x) => Number(x.placeIndex)); if (new Set(idxs).size !== idxs.length) throw new BadRequestException(`مکان تکراری در ردیف ${i + 1}`); for (const x of items) { if (x.placeIndex < 1 || x.placeIndex > placeCount!) throw new BadRequestException(`شماره مکان نامعتبر در ردیف ${i + 1}`); allHotelIds.push(x.hotelId); } packages.push({ key: `pkg-${i + 1}`, priority: pk.priority ?? i + 1, label: pk.label ?? null, prices: priceMap(pk.prices, `ردیف ${i + 1}`), items: items.map((x) => ({ placeIndex: Number(x.placeIndex), hotelId: x.hotelId })) }); });
+      inPk.forEach((pk, i) => { const items = pk.items ?? []; if (items.length !== placeCount) throw new BadRequestException(`ردیف ${i + 1} باید دقیقاً ${placeCount} هتل داشته باشد`); const idxs = items.map((x) => Number(x.placeIndex)); if (new Set(idxs).size !== idxs.length) throw new BadRequestException(`مکان تکراری در ردیف ${i + 1}`); for (const x of items) { if (x.placeIndex < 1 || x.placeIndex > placeCount!) throw new BadRequestException(`شماره مکان نامعتبر در ردیف ${i + 1}`); allHotelIds.push(x.hotelId); } packages.push({ key: `pkg-${i + 1}`, priority: pk.priority ?? i + 1, label: pk.label ?? null, prices: priceMap(pk.prices, `ردیف ${i + 1}`, false, true), items: items.map((x) => ({ placeIndex: Number(x.placeIndex), hotelId: x.hotelId })) }); });
       await assertHotelIds(allHotelIds);
     }
 
@@ -149,7 +161,7 @@ export class AdminToursService {
     const cabins: (PriceUnit & { name: string; code: string | null; priority: number; vehicleCabinTypeId: string | null })[] = [];
     if (isVehicle) {
       const inCab = dto.cabins ?? []; if (!inCab.length) throw new BadRequestException('حداقل یک تایپ اتاق/کوپه لازم است');
-      inCab.forEach((c, i) => { if (c.vehicleCabinTypeId && !cabinTypeIds.has(c.vehicleCabinTypeId)) throw new BadRequestException(`تایپ کابین ${i + 1} متعلق به این وسیله نیست`); cabins.push({ key: `cabin-${i + 1}`, name: c.name, code: c.code ?? null, priority: c.priority ?? i + 1, vehicleCabinTypeId: c.vehicleCabinTypeId ?? null, prices: priceMap(c.prices, `اتاق ${c.name}`) }); });
+      inCab.forEach((c, i) => { if (c.vehicleCabinTypeId && !cabinTypeIds.has(c.vehicleCabinTypeId)) throw new BadRequestException(`تایپ کابین ${i + 1} متعلق به این وسیله نیست`); cabins.push({ key: `cabin-${i + 1}`, name: c.name, code: c.code ?? null, priority: c.priority ?? i + 1, vehicleCabinTypeId: c.vehicleCabinTypeId ?? null, prices: priceMap(c.prices, `اتاق ${c.name}`, false, true) }); });
     }
 
     // segments (ALL kinds)
@@ -194,7 +206,7 @@ export class AdminToursService {
     const segIdByIndex = new Map<number, string>();
     for (const [i, sg] of n.segments.entries()) { const seg = await tx.tourCruiseSegment.create({ data: { tourId, kind: sg.kind as any, priority: sg.priority, label: sg.label, destinationId: sg.destinationId, hotelId: sg.hotelId, nights: sg.nights, originText: sg.originText, destinationText: sg.destinationText, roundTrip: sg.roundTrip } }); segIdByIndex.set(i + 1, seg.id); for (const [cur, r] of Object.entries(sg.prices)) await tx.tourCruiseSegmentPrice.create({ data: { segmentId: seg.id, currency: cur as TourCurrency, ...(r as Rates) } }); }
     for (const d of n.dates) {
-      const computed = this.computeDatePrices(n.units, n.segments, d.adjustments, n.currencies);
+      const computed = this.computeDatePrices(n.units, n.segments, d.adjustments, n.currencies, n.fixedPrimary, n.primary);
       const disc = n.discounts[n.primary] ?? 0; const p = computed[n.primary] ?? { double: 0, single: 0, extraBed: 0, childNoBed: 0, infant: 0 }; const aft = (v: number) => Math.round(v * (1 - disc / 100));
       const date = await tx.tourDate.create({ data: { tourId, startDate: d.startDate, endDate: d.endDate, totalCapacity: d.totalCapacity, remainingCapacity: d.remainingCapacity, status: d.status, computedPrices: computed, adultPrice: aft(p.double), singlePrice: aft(p.single), childPrice: aft(p.childNoBed), infantPrice: aft(p.infant) } });
       for (const a of d.adjustments) {
@@ -207,17 +219,29 @@ export class AdminToursService {
     for (const s of n.services) await tx.tourService.create({ data: { tourId, name: s.name, description: s.description ?? '', isIncluded: s.isIncluded ?? true } });
   }
 
-  private computeDatePrices(units: PriceUnit[], segments: any[], adjustments: NormAdj[], currencies: TourCurrency[]) {
+  private computeDatePrices(units: PriceUnit[], segments: any[], adjustments: NormAdj[], currencies: TourCurrency[], fixedPrimary: Rates | null, primary: TourCurrency) {
     const out: Record<string, Record<string, number>> = {};
     for (const cur of currencies) {
       const segSum: Record<string, number> = {}; const segDelta: Record<string, number> = {};
-      for (const rate of ALL_RATES) { segSum[RATE_KEY[rate]] = segments.reduce((s, sg) => s + (sg.prices[cur]?.[RATE_FIELD[rate]] ?? 0), 0); segDelta[RATE_KEY[rate]] = adjustments.filter((a) => a.segmentIndex != null && a.currency === cur && a.rateType === rate).reduce((s, a) => s + a.delta, 0); }
-      const withCur = units.filter((u) => u.prices[cur]); out[cur] = {};
       for (const rate of ALL_RATES) {
-        if (!withCur.length) { out[cur][RATE_KEY[rate]] = 0; continue }
+        segSum[RATE_KEY[rate]] = segments.reduce((s, sg) => s + (sg.prices[cur]?.[RATE_FIELD[rate]] ?? 0), 0);
+        segDelta[RATE_KEY[rate]] = adjustments.filter((a) => a.segmentIndex != null && a.currency === cur && a.rateType === rate).reduce((s, a) => s + a.delta, 0);
+      }
+      const isFixedPrimary = !!fixedPrimary && cur === primary;
+      // نرخ ثابت ارز اصلی = پایهٔ مشترک همهٔ واحدها (جایگزین نرخ قدیمیِ تک‌تک هتل‌ها)
+      if (isFixedPrimary) for (const rate of ALL_RATES) segSum[RATE_KEY[rate]] += fixedPrimary![RATE_FIELD[rate]] ?? 0;
+      const withCur = isFixedPrimary ? units : units.filter((u) => u.prices[cur]);
+      out[cur] = {};
+      for (const rate of ALL_RATES) {
+        const common = segSum[RATE_KEY[rate]] + segDelta[RATE_KEY[rate]];
+        if (!withCur.length) { out[cur][RATE_KEY[rate]] = Math.max(0, Math.round(common)); continue; }
         let min = Infinity;
-        for (const u of withCur) { const base = u.prices[cur]![RATE_FIELD[rate]] ?? 0; const unitDelta = adjustments.find((a) => a.unitKey === u.key && a.currency === cur && a.rateType === rate)?.delta ?? 0; min = Math.min(min, base + segSum[RATE_KEY[rate]] + segDelta[RATE_KEY[rate]] + unitDelta); }
-        out[cur][RATE_KEY[rate]] = Number.isFinite(min) ? Math.max(0, Math.round(min)) : 0;
+        for (const u of withCur) {
+          const base = isFixedPrimary ? 0 : (u.prices[cur]?.[RATE_FIELD[rate]] ?? 0);
+          const unitDelta = adjustments.find((a) => a.unitKey === u.key && a.currency === cur && a.rateType === rate)?.delta ?? 0;
+          min = Math.min(min, base + common + unitDelta);
+        }
+        out[cur][RATE_KEY[rate]] = Number.isFinite(min) ? Math.max(0, Math.round(min)) : Math.max(0, Math.round(common));
       }
     }
     return out;

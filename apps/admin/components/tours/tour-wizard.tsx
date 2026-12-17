@@ -39,13 +39,18 @@ export function TourWizard({ mode, tourId }: Props) {
     })()
   }, [mode, tourId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const dualFixed = !!form.fixedPrimaryRates && !!form.secondaryCurrency && form.secondaryCurrency !== form.primaryCurrency;
+  const rateCur = dualFixed ? form.secondaryCurrency! : form.primaryCurrency;
+  const unitOk = (prices: any) => (prices[rateCur]?.doublePrice ?? 0) > 0;
+  const fixedOk = !dualFixed || (form.fixedPrimaryRates!.doublePrice ?? 0) > 0;
+
   const completed: Record<TourTabId, boolean> = {
     basic: !!form.title.trim() && SLUG_RE.test(form.slug) && !!form.countryId,
     hotels: form.tourKind === "COMBINED"
-      ? form.packages.length > 0 && form.packages.every((p) => p.slots.every(Boolean) && (p.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0)
+      ? form.packages.length > 0 && form.packages.every((p) => p.slots.every(Boolean) && unitOk(p.prices)) && fixedOk
       : (form.tourKind === "CRUISE" || form.tourKind === "TRAIN")
-        ? !!form.vehicleId && form.cabins.length > 0 && form.cabins.every((c) => (c.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0)
-        : form.hotels.length > 0 && form.hotels.every((h) => (h.prices[form.primaryCurrency]?.doublePrice ?? 0) > 0),
+        ? !!form.vehicleId && form.cabins.length > 0 && form.cabins.every((c) => unitOk(c.prices)) && fixedOk
+        : form.hotels.length > 0 && form.hotels.every((h) => unitOk(h.prices)) && fixedOk,
     dates: form.dates.length > 0,
     pricing: priceUnits(form).length > 0,
     itinerary: form.itineraries.some((x) => x.title.trim()),

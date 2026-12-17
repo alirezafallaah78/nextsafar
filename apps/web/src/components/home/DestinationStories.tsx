@@ -62,7 +62,7 @@ export default async function DestinationStories() {
 // ...
 
 return (
-  <section className="ns-container mt-8 md:mt-12">
+  <section className="ns-container py-8 md:py-12">
     <SectionHeader
       title="امروز کجا بریم؟"
       subtitle="مقاصد و جاذبه‌هایی که همین حالا ترند هستند"

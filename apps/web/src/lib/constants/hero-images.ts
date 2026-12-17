@@ -12,27 +12,27 @@ export const HERO_TABS: Record<string, HeroTabConfig> = {
   flight: {
     title: "پروازت رو هوشمندانه انتخاب کن",
     subtitle: "مقایسه لحظه‌ای قیمت همه ایرلاین‌ها",
-    images: ["/images/hero/Flight.png"],
+    images: ["/images/hero/Flights.png"],
   },
   hotel: {
     title: "اقامتی که لایقته",
     subtitle: "هتل‌های داخلی و خارجی با تضمین بهترین قیمت",
-    images: ["/images/hero/Hotel.png"],
+    images: ["/images/hero/Hotels.png"],
   },
   tour: {
     title: "ماجراجویی بعدی از اینجا شروع می‌شه",
     subtitle: "تورهای داخلی و خارجی با برنامه‌ریزی کامل",
-    images: ["/images/hero/Tour.png"],
+    images: ["/images/hero/Tours.png"],
   },
   destination: {
     title: "به کجا می‌خواهید بروید؟",
     subtitle: "صدها مقصد منتظر کشف شدن هستند",
-    images: ["/images/hero/Travel-Destinations.png"],
+    images: ["/images/hero/Destinations.png"],
   },
   visa: {
     title: "ویزا بدون دردسر",
     subtitle: "چک‌لیست مدارک و پیگیری مرحله‌به‌مرحله",
-    images: ["/images/hero/Visa.png"],
+    images: ["/images/hero/Visas.png"],
   },
   restaurant: {
     title: "شکم‌گردی در سفر",
@@ -42,12 +42,12 @@ export const HERO_TABS: Record<string, HeroTabConfig> = {
   airport: {
     title: "فرودگاه رو مثل حرفه‌ای‌ها بشناس",
     subtitle: "اطلاعات پرواز، خدمات و تشریفات فرودگاهی",
-    images: ["/images/hero/Airport.png"],
+    images: ["/images/hero/Airports.png"],
   },
   hospital: {
     title: "سفری برای سلامتی",
     subtitle: "بیمارستان‌های معتبر با پکیج کامل درمان و اقامت",
-    images: ["/images/hero/Hospital.png"],
+    images: ["/images/hero/Hospitals.png"],
   },
   travelguide: {
     title: "مثل یک محلی سفر کن",

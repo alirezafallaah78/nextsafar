@@ -53,24 +53,27 @@ export const priceUnits = (f: TourFormV2) => f.tourKind === "COMBINED" ? f.packa
 export const tourMins = (f: TourFormV2): Record<TourCurrency, Record<string, number>> => {
   const out = {} as Record<TourCurrency, Record<string, number>>;
   const units = priceUnits(f); const segSum: Record<string, Record<string, number>> = {};
+  const zero = { doublePrice: 0, singlePrice: 0, extraBedPrice: 0, childNoBedPrice: 0, infantPrice: 0 };
   for (const cur of activeCurrencies(f)) {
+    const isFixedPrimary = cur === f.primaryCurrency && !!f.fixedPrimaryRates;
     segSum[cur] = { double: 0, single: 0, extraBed: 0, childNoBed: 0, infant: 0 };
     for (const s of f.segments) {
       const p = s.prices?.[cur]; if (!p) continue;
       segSum[cur].double += p.doublePrice ?? 0; segSum[cur].single += p.singlePrice ?? 0;
       segSum[cur].extraBed += p.extraBedPrice ?? 0; segSum[cur].childNoBed += p.childNoBedPrice ?? 0; segSum[cur].infant += p.infantPrice ?? 0;
     }
-    if (cur === f.primaryCurrency && f.fixedPrimaryRates) { const fpAdd = f.fixedPrimaryRates; segSum[cur].double += fpAdd.doublePrice ?? 0; segSum[cur].single += fpAdd.singlePrice ?? 0; segSum[cur].extraBed += fpAdd.extraBedPrice ?? 0; segSum[cur].childNoBed += fpAdd.childNoBedPrice ?? 0; segSum[cur].infant += fpAdd.infantPrice ?? 0; }
+    if (isFixedPrimary) { const fp = f.fixedPrimaryRates!; segSum[cur].double += fp.doublePrice ?? 0; segSum[cur].single += fp.singlePrice ?? 0; segSum[cur].extraBed += fp.extraBedPrice ?? 0; segSum[cur].childNoBed += fp.childNoBedPrice ?? 0; segSum[cur].infant += fp.infantPrice ?? 0; }
+    const withCur = isFixedPrimary ? units : units.filter((u) => u.prices[cur]);
     out[cur] = { double: Infinity, single: Infinity, extraBed: Infinity, childNoBed: Infinity, infant: Infinity };
-    for (const u of units) {
-      const p = u.prices[cur]; if (!p) continue;
+    for (const u of withCur) {
+      const p = isFixedPrimary ? zero : (u.prices[cur] ?? zero);
       out[cur].double = Math.min(out[cur].double, (p.doublePrice ?? 0) + segSum[cur].double);
       out[cur].single = Math.min(out[cur].single, (p.singlePrice ?? 0) + segSum[cur].single);
       out[cur].extraBed = Math.min(out[cur].extraBed, (p.extraBedPrice ?? 0) + segSum[cur].extraBed);
       out[cur].childNoBed = Math.min(out[cur].childNoBed, (p.childNoBedPrice ?? 0) + segSum[cur].childNoBed);
       out[cur].infant = Math.min(out[cur].infant, (p.infantPrice ?? 0) + segSum[cur].infant);
     }
-    for (const k of Object.keys(out[cur])) if (out[cur][k] === Infinity) out[cur][k] = 0;
+    for (const k of Object.keys(out[cur])) if (out[cur][k] === Infinity) out[cur][k] = segSum[cur][k];
   }
   return out;
 };
@@ -94,30 +97,38 @@ export const ensureCombined = (f: TourFormV2): TourFormV2 => {
 
 // تبدیل فرم → payload بک‌اند
 export const buildPayload = (f: TourFormV2) => {
+  const fixedActive = !!f.fixedPrimaryRates;
   const mkPrices = (prices: Partial<Record<TourCurrency, Rates>>) => Object.fromEntries(Object.entries(prices).map(([c, r]) => [c, { doublePrice: r?.doublePrice ?? 0, singlePrice: r?.singlePrice ?? 0, extraBedPrice: r?.extraBedPrice ?? 0, childNoBedPrice: r?.childNoBedPrice ?? 0, infantPrice: r?.infantPrice ?? 0 }]));
+  const unitPrices = (prices: Partial<Record<TourCurrency, Rates>>) => {
+    const p = { ...prices };
+    if (fixedActive) delete p[f.primaryCurrency]; // منبع یکتا = نرخ ثابت؛ مقدار قدیمی ارسال نشود
+    return mkPrices(p);
+  };
   const hotels = f.tourKind === "SINGLE" ? f.hotels.map((h, i) => {
       const prices = { ...h.prices };
-      // اگر تور دو ارزی است و نرخ ارز اصلی در هتل نیست، از اولین هتل کپی کن
-      if (f.secondaryCurrency && !prices[f.primaryCurrency]) {
+      if (fixedActive) {
+        delete prices[f.primaryCurrency];
+      } else if (f.secondaryCurrency && !prices[f.primaryCurrency]) {
+        // تور دو ارزیِ قدیمی بدون نرخ ثابت: از اولین هتل کپی کن
         const firstHotelWithPrimary = f.hotels.find(hotel => hotel.prices[f.primaryCurrency]);
         if (firstHotelWithPrimary) {
           prices[f.primaryCurrency] = firstHotelWithPrimary.prices[f.primaryCurrency];
         }
       }
-      return { 
-        hotelId: h.hotelId, 
-        nights: h.nights, 
-        priority: h.priority ?? i + 1, 
-        prices: mkPrices(prices) 
+      return {
+        hotelId: h.hotelId,
+        nights: h.nights,
+        priority: h.priority ?? i + 1,
+        prices: mkPrices(prices)
       };
     }) : undefined;
   const places = f.tourKind === "COMBINED" ? f.places.map((p) => ({ destinationId: p.cityId || p.countryId || undefined, nights: p.nights, label: p.label ?? undefined })) : undefined;
   const packages = f.tourKind === "COMBINED" ? f.packages.map((pk, i) => ({
-    priority: pk.priority ?? i + 1, label: pk.label || undefined, prices: mkPrices(pk.prices),
+    priority: pk.priority ?? i + 1, label: pk.label || undefined, prices: unitPrices(pk.prices),
     items: pk.slots.map((s, j) => ({ placeIndex: j + 1, hotelId: s?.hotelId ?? "" })).filter((x) => x.hotelId),
   })) : undefined;
   const cabins = (f.tourKind === "CRUISE" || f.tourKind === "TRAIN") ? f.cabins.map((c, i) => ({
-    name: c.name, code: c.code ?? undefined, vehicleCabinTypeId: c.vehicleCabinTypeId ?? undefined, priority: c.priority ?? i + 1, prices: mkPrices(c.prices),
+    name: c.name, code: c.code ?? undefined, vehicleCabinTypeId: c.vehicleCabinTypeId ?? undefined, priority: c.priority ?? i + 1, prices: unitPrices(c.prices),
   })) : undefined;
   const segments = f.segments.map((s, i) => {
     const sp: any = (s.prices && Object.keys(s.prices).length) ? mkPrices(s.prices) : undefined;

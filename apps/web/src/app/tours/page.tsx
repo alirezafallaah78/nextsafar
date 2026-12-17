@@ -5,7 +5,7 @@ import ToursList from "@/components/tours/ToursList";
 import { getTours } from "@/lib/api/tours";
 import { faDigits } from "@/lib/api/hotels";
 
-const TOUR_HERO_IMAGE = "/images/hero/Travel-Guide.png";
+const TOUR_HERO_IMAGE = "/images/hero/Tours.png";
 
 export const metadata: Metadata = {
   title: "تورهای مسافرتی | سفر بعدی ایرانیان",
