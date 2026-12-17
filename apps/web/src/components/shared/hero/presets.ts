@@ -193,11 +193,11 @@ export const AIRPORT_HERO_INFO_PROPS = {
 // 🖼️ تصاویر ثابت برای هر دسته‌بندی
 // ═══════════════════════════════════════════════════════════
 export const CATEGORY_HERO_IMAGES = {
-  hotels: "/images/hero/Hotel.png",
-  destinations: "/images/hero/Travel-Destinations.png", // می‌توانید تغییر دهید
+  hotels: "/images/hero/Hotels.png",
+  destinations: "/images/hero/Destinations.png", // می‌توانید تغییر دهید
   restaurants: "/images/hero/Restaurants.png", // برای آینده
   guides: "/images/hero/Travel-Guide.png", // برای آینده
-  airports: "/images/hero/Airport.png", // برای آینده
+  airports: "/images/hero/Airports.png", // برای آینده
 } as const;
 
 // ═══════════════════════════════════════════════════════════

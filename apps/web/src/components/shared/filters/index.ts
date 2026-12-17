@@ -7,6 +7,7 @@ export { default as AmenitiesFilter } from "./AmenitiesFilter";
 export { default as CheckboxGroupFilter } from "./CheckboxGroupFilter";
 export { default as FilterChips } from "./FilterChips";
 export { default as MobileFilterSheet } from "./MobileFilterSheet";
+export { default as DateRangeFilter } from "./DateRangeFilter"
 
 export type {
   FilterOption,
@@ -20,4 +21,5 @@ export type {
   FilterChip,
   FilterChipsProps,
   MobileFilterSheetProps,
+  DateRangeFilterProps
 } from "./types";
