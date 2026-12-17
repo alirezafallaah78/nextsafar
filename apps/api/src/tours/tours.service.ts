@@ -55,6 +55,7 @@ export class ToursService {
         include: {
           destination: { include: { parent: { select: { id: true, name: true, slug: true } } } },
           category: true,
+          vehicle: { select: { id: true, name: true, nameEn: true, slug: true, kind: true, operator: true, featuredImage: true } },
           dates: { where: { status: 'ACTIVE', startDate: { gte: new Date() } }, orderBy: { startDate: 'asc' }, take: 3 },
           hotelRelations: { orderBy: { priority: 'asc' }, include: { hotel: { select: HOTEL_CARD_SELECT }, prices: true } },
           places: { orderBy: { index: 'asc' }, include: { destination: { include: { parent: { select: { id: true, name: true, slug: true } } } } } },
@@ -75,6 +76,7 @@ export class ToursService {
       include: {
         destination: { include: { parent: true } },
         category: true,
+        vehicle: { select: { id: true, name: true, nameEn: true, slug: true, kind: true, operator: true, featuredImage: true } },
         dates: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'asc' } },
         itineraries: { orderBy: { dayNumber: 'asc' } },
         services: true,

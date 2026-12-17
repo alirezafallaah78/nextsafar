@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
-  Clock, Plane, MapPin, Calendar, Check, X, Home, ChevronLeft,
+  Clock, Plane, MapPin, Check, X, Home, ChevronLeft,
 } from "lucide-react";
 import {
   getTourBySlug,
@@ -13,6 +13,9 @@ import {
 } from "@/lib/api/tours";
 import { faDigits } from "@/lib/api/hotels";
 import TourHotels from "@/components/tours/TourHotels";
+import TourKindSections from "@/components/tours/TourKindSections";
+import TourBookingPanel from "@/components/tours/TourBookingPanel";
+import { TOUR_KIND_LABEL } from "@/lib/api/tours";
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -45,10 +48,6 @@ export default async function TourDetailPage({ params }: Props) {
 
   const images = extractTourImages(tour.images);
   const { included, excluded } = splitTourServices(tour);
-  const nextDates = (tour.dates || [])
-    .filter((d) => d.status === "ACTIVE" && new Date(d.startDate) > new Date())
-    .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    .slice(0, 5);
 
   return (
     <div className="min-h-screen bg-white">
@@ -86,6 +85,9 @@ export default async function TourDetailPage({ params }: Props) {
       <div className="ns-container py-8 md:py-12">
         {/* Badges */}
         <div className="flex flex-wrap items-center gap-2 mb-6">
+          {tour.tourKind && tour.tourKind !== "SINGLE" && (
+            <span className="px-3 py-1.5 rounded-full bg-tour text-white text-xs font-bold">{TOUR_KIND_LABEL[tour.tourKind] || tour.tourKind}</span>
+          )}
           {tour.category && (
             <span className="px-3 py-1.5 rounded-full bg-tour/10 text-tour text-xs font-bold">
               {tour.category.name}
@@ -124,6 +126,8 @@ export default async function TourDetailPage({ params }: Props) {
                 </p>
               </section>
             )}
+
+            <TourKindSections tour={tour} />
 
             {/* Itinerary */}
             {tour.itineraries && tour.itineraries.length > 0 && (
@@ -210,32 +214,7 @@ export default async function TourDetailPage({ params }: Props) {
 
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 space-y-4">
-            {nextDates.length > 0 && (
-              <div className="rounded-lg border border-border bg-white overflow-hidden">
-                <div className="px-4 py-3 border-b border-border bg-bg-sec flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-tour" />
-                  <h3 className="text-sm font-extrabold text-text-strong">تاریخ‌های برگزاری</h3>
-                </div>
-                <div className="divide-y divide-border/60">
-                  {nextDates.map((d) => (
-                    <div key={d.startDate} className="px-4 py-3 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-text-strong">
-                          {new Date(d.startDate).toLocaleDateString("fa-IR")}
-                        </div>
-                        <div className="text-[10px] text-text-muted mt-0.5">
-                          ظرفیت باقی‌مانده: {faDigits(d.remainingCapacity)} نفر
-                        </div>
-                      </div>
-                      <div className="text-end shrink-0">
-                        <div className="text-sm font-black text-tour">{faDigits(d.adultPrice.toLocaleString())}</div>
-                        <div className="text-[9px] text-text-muted">تومان / نفر</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <TourBookingPanel tour={tour} />
 
             <Link
               href="/contact-us"

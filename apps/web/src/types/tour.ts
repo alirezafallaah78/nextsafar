@@ -13,8 +13,9 @@ export interface ApiTourDate {
   adultPrice: number;
   childPrice: number;
   infantPrice: number;
+  singlePrice?: number | null;
   status: string; // ACTIVE | ...
-  computedPrices?: Record<string, { adult: number; child: number; infant: number; single?: number; extraBed?: number; childNoBed?: number }>;
+  computedPrices?: Record<string, { double?: number; single?: number; extraBed?: number; childNoBed?: number; infant?: number; adult?: number; child?: number }>;
 }
 
 export interface ApiTourService {
@@ -61,6 +62,10 @@ export interface ApiTour {
   destination?: ApiTourDestination | null;
   category?: ApiTourCategory | null;
   hotelRelations?: ApiTourHotelRelation[];
+  primaryCurrency?: string;
+  secondaryCurrency?: string | null;
+  discounts?: Record<string, number>;
+  fixedPrimaryRates?: Record<string, number> | null;
 }
 
 export interface ApiToursResponse {

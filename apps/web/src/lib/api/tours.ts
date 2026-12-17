@@ -57,6 +57,19 @@ export function minTourPrice(t: ApiTour): number {
   return prices.length ? Math.min(...prices) : 0;
 }
 
+/* ═══ کمترین قیمت ارز دوم بین تاریخ‌های فعال ═══ */
+export function minTourSecondaryPrice(t: ApiTour): number {
+  const sec = t.secondaryCurrency;
+  if (!sec) return 0;
+  const prices = (t.dates || [])
+    .map((d) => {
+      const c = d.computedPrices?.[sec];
+      return Number(c?.double ?? c?.adult) || 0;
+    })
+    .filter((p) => p > 0);
+  return prices.length ? Math.min(...prices) : 0;
+}
+
 /* ═══ نزدیک‌ترین تاریخ فعال در آینده ═══ */
 export function nextTourDate(t: ApiTour): ApiTourDate | null {
   const now = Date.now();
@@ -138,3 +151,17 @@ export async function getAllTourSlugs(): Promise<string[]> {
   const tours = await getTours({ limit: 100 });
   return tours.map((t) => t.slug);
 }
+
+export const TOUR_KIND_LABEL: Record<string, string> = { SINGLE: "تور تکی", COMBINED: "تور ترکیبی", CRUISE: "کشتی کروز", TRAIN: "قطار" };
+
+export const tourNights = (t: ApiTour): number => t.durationNights ?? 0;
+
+export const tourHasFlight = (t: ApiTour): boolean => (t.cruiseSegments || []).some((x) => x.kind === "FLIGHT") || /پرواز|هواپیما/.test(t.transportType || "");
+
+export const tourHasHotel = (t: ApiTour): boolean => (t.hotelRelations || []).length > 0 || (t.hotelPackages || []).length > 0 || (t.cruiseSegments || []).some((x) => x.kind === "HOTEL");
+
+export const tourHasTransfer = (t: ApiTour): boolean => (t.cruiseSegments || []).some((x) => x.kind === "TRANSFER");
+
+export const tourMinRemaining = (t: ApiTour): number => { const r = (t.dates || []).filter((d) => d.status === "ACTIVE").map((d) => d.remainingCapacity).filter((n) => n > 0); return r.length ? Math.min(...r) : 0; };
+
+export const tourDiscountPct = (t: ApiTour): number => Number(t.discounts?.[t.primaryCurrency || "IRR"]) || 0;

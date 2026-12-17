@@ -1076,3 +1076,48 @@ model TourCruiseSegmentPrice {
 
   @@unique([segmentId, currency])
 }
+
+// ==========================================
+// 10. MEDIA MANAGEMENT MODULE
+// ==========================================
+model MediaFolder {
+  id          String        @id @default(uuid())
+  name        String
+  slug        String        @unique
+  parentId    String?
+  parent      MediaFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    MediaFolder[] @relation("FolderTree")
+  files       MediaFile[]
+  description String?
+  color       String?       // رنگ آیکون پوشه (اختیاری)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([parentId])
+  @@index([name])
+}
+
+model MediaFile {
+  id          String       @id @default(uuid())
+  name        String       // نام اصلی فایل
+  filename    String       @unique // نام ذخیره‌شده در دیسک
+  mimeType    String       // نوع فایل (image/png, image/jpeg, etc.)
+  size        Int          // حجم فایل به bytes
+  width       Int?         // عرض تصویر (فقط برای تصاویر)
+  height      Int?         // ارتفاع تصویر
+  url         String       // URL کامل فایل
+  folderId    String?
+  folder      MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  uploadedBy  String?      // ID کاربر آپلودکننده
+  alt         String?      // متن جایگزین (SEO)
+  title       String?      // عنوان نمایشی
+  metadata    Json?        // متادیتای اضافی (EXIF, etc.)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([folderId])
+  @@index([mimeType])
+  @@index([createdAt])
+  @@index([name])
+}

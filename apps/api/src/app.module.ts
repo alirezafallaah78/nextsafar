@@ -13,12 +13,17 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { AdminModule } from './admin/admin.module';
 import { UsersModule } from './users/users.module';
 import { PassengersModule } from './passengers/passengers.module';
-
 import { FleetModule } from './fleet/fleet.module';
 import { MediaModule } from './media/media.module';
+import { MediaFolderModule } from './media-folder/media-folder.module';
+import { MediaFileModule } from './media-file/media-file.module';
 
 @Module({
-  imports: [FleetModule, MediaModule, 
+  imports: [
+    FleetModule,
+    MediaModule,
+    MediaFolderModule,
+    MediaFileModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
