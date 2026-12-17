@@ -67,13 +67,13 @@ export default function PaymentsPage() {
           <table className="w-full min-w-[800px] text-right text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-3 font-medium">کد پرداخت</th>
-                <th className="pb-3 font-medium">سفارش</th>
-                <th className="pb-3 font-medium">مبلغ</th>
-                <th className="pb-3 font-medium">درگاه</th>
-                <th className="pb-3 font-medium">کد رهگیری</th>
-                <th className="pb-3 font-medium">تاریخ</th>
-                <th className="pb-3 font-medium">وضعیت</th>
+                <th className="py-3 font-medium">کد پرداخت</th>
+                <th className="py-3 font-medium">سفارش</th>
+                <th className="py-3 font-medium">مبلغ</th>
+                <th className="py-3 font-medium">درگاه</th>
+                <th className="py-3 font-medium">کد رهگیری</th>
+                <th className="py-3 font-medium">تاریخ</th>
+                <th className="py-3 font-medium">وضعیت</th>
               </tr>
             </thead>
             <tbody>

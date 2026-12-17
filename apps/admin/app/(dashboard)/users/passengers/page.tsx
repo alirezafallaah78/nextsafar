@@ -167,12 +167,12 @@ export default function PassengersPage() {
             <table className="w-full min-w-[900px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">نام</th>
-                  <th className="pb-3 font-medium">کد ملی</th>
-                  <th className="pb-3 font-medium">تاریخ تولد</th>
-                  <th className="pb-3 font-medium">جنسیت</th>
-                  <th className="pb-3 font-medium">نسبت</th>
-                  <th className="pb-3 font-medium">مالک (کاربر)</th>
+                  <th className="py-3 font-medium">نام</th>
+                  <th className="py-3 font-medium">کد ملی</th>
+                  <th className="py-3 font-medium">تاریخ تولد</th>
+                  <th className="py-3 font-medium">جنسیت</th>
+                  <th className="py-3 font-medium">نسبت</th>
+                  <th className="py-3 font-medium">مالک (کاربر)</th>
                 </tr>
               </thead>
               <tbody>

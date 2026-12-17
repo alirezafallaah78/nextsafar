@@ -23,7 +23,7 @@ export function StatCard({
   accent = "blue",
 }: StatCardProps) {
   return (
-    <div className="rounded-lg border border-border bg-card p-6 transition hover:shadow-card-hover">
+    <div className="rounded-lg border border-border bg-card p-4 sm:p-6 transition hover:shadow-card-hover">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{title}</p>

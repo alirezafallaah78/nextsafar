@@ -45,12 +45,12 @@ export function RecentOrders({ orders }: { orders: OrderRow[] }) {
       <table className="w-full min-w-[700px] text-right text-sm">
         <thead>
           <tr className="border-b border-border text-muted-foreground">
-            <th className="pb-3 font-medium">شناسه</th>
-            <th className="pb-3 font-medium">مشتری</th>
-            <th className="pb-3 font-medium">تور</th>
-            <th className="pb-3 font-medium">تاریخ</th>
-            <th className="pb-3 font-medium">مبلغ</th>
-            <th className="pb-3 font-medium">وضعیت</th>
+            <th className="py-3 font-medium">شناسه</th>
+            <th className="py-3 font-medium">مشتری</th>
+            <th className="py-3 font-medium">تور</th>
+            <th className="py-3 font-medium">تاریخ</th>
+            <th className="py-3 font-medium">مبلغ</th>
+            <th className="py-3 font-medium">وضعیت</th>
           </tr>
         </thead>
         <tbody>

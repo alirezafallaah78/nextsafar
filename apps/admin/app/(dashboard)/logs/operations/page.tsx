@@ -89,30 +89,30 @@ export default function OperationLogsPage() {
             <table className="w-full min-w-[800px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">عملیات</th>
-                  <th className="pb-3 font-medium">موجودیت</th>
-                  <th className="pb-3 font-medium">کاربر</th>
-                  <th className="pb-3 font-medium">شرح</th>
-                  <th className="pb-3 font-medium">زمان</th>
-                  <th className="pb-3 font-medium">IP</th>
+                  <th className="py-3 font-medium">عملیات</th>
+                  <th className="py-3 font-medium">موجودیت</th>
+                  <th className="py-3 font-medium">کاربر</th>
+                  <th className="py-3 font-medium">شرح</th>
+                  <th className="py-3 font-medium">زمان</th>
+                  <th className="py-3 font-medium">IP</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((l) => (
                   <tr key={l.id} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
-                    <td className="py-3">
+                    <td className="py-3 px-4">
                       <span className={`whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-bold ${actionMap[l.action]?.color ?? "bg-muted text-muted-foreground"}`}>
                         {actionMap[l.action]?.icon} {actionMap[l.action]?.label ?? l.action}
                       </span>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 px-4">
                       <p className="font-bold text-foreground">{entityMap[l.entity] ?? l.entity}</p>
                       {l.entityLabel && <p className="text-xs text-muted-foreground">{l.entityLabel}</p>}
                     </td>
-                    <td className="py-3 text-foreground">{l.userName}</td>
-                    <td className="max-w-[320px] py-3 text-xs text-muted-foreground">{l.description}</td>
-                    <td className="py-3 whitespace-nowrap text-xs text-muted-foreground">{l.createdAt}</td>
-                    <td className="py-3 font-mono text-xs text-muted-foreground" dir="ltr">{l.ipAddress || "—"}</td>
+                    <td className="py-3 px-4 text-foreground">{l.userName}</td>
+                    <td className="max-w-[320px] py-3 px-4 text-xs text-muted-foreground">{l.description}</td>
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-muted-foreground">{l.createdAt}</td>
+                    <td className="py-3 px-4 font-mono text-xs text-muted-foreground" dir="ltr">{l.ipAddress || "—"}</td>
                   </tr>
                 ))}
               </tbody>

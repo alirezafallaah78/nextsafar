@@ -78,10 +78,10 @@ export default function VisaDetailPage() {
               <table className="w-full min-w-[600px] text-right text-sm">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
-                    <th className="pb-3 font-medium">نوع ویزا</th>
-                    <th className="pb-3 font-medium">مدت</th>
-                    <th className="pb-3 font-medium">شخص</th>
-                    <th className="pb-3 font-medium">قیمت</th>
+                    <th className="py-3 font-medium">نوع ویزا</th>
+                    <th className="py-3 font-medium">مدت</th>
+                    <th className="py-3 font-medium">شخص</th>
+                    <th className="py-3 font-medium">قیمت</th>
                   </tr>
                 </thead>
                 <tbody>

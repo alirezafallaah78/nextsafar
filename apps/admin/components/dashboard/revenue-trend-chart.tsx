@@ -75,7 +75,7 @@ export function RevenueTrendChart() {
         </div>
       }
     >
-      <div className="h-[300px] w-full">
+      <div className="h-[300px] w-full ps-4 py-3">
         {loading ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -90,7 +90,7 @@ export function RevenueTrendChart() {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 10, right: 5, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
@@ -101,12 +101,13 @@ export function RevenueTrendChart() {
               <XAxis
                 dataKey="label"
                 className="text-xs"
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, dy: 5 }}
                 axisLine={{ stroke: "hsl(var(--border))" }}
               />
               <YAxis
                 className="text-xs"
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                width={40}
+                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, dx: -5 }}
                 axisLine={{ stroke: "hsl(var(--border))" }}
                 tickFormatter={(value) => {
                   if (value >= 1000000000) return `${(value / 1000000000).toFixed(1)}B`

@@ -50,9 +50,9 @@ export default function DashboardPage() {
 
   if (loading || !data) {
     return (
-      <div className="grid gap-6 xl:grid-cols-4">
-        <div className="space-y-6 xl:col-span-3">
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-4">
+        <div className="space-y-4 sm:space-y-6 xl:col-span-3">
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-32 rounded-lg" />
             ))}
@@ -60,7 +60,7 @@ export default function DashboardPage() {
           <Skeleton className="h-[400px] rounded-lg" />
           <Skeleton className="h-64 rounded-lg" />
         </div>
-        <div className="space-y-6 xl:col-span-1">
+        <div className="space-y-4 sm:space-y-6 xl:col-span-1">
           <Skeleton className="h-96 rounded-lg" />
           <Skeleton className="h-72 rounded-lg" />
         </div>
@@ -75,11 +75,11 @@ export default function DashboardPage() {
     .filter((t): t is number => t !== null)
 
   return (
-    <div className="grid gap-6 xl:grid-cols-4">
+    <div className="grid gap-4 sm:gap-6 xl:grid-cols-4">
       {/* ═══ ستون راست: ۳/۴ ═══ */}
-      <div className="space-y-6 xl:col-span-3">
+      <div className="space-y-4 sm:space-y-6 xl:col-span-3">
         {/* ۴ کارت آماری */}
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="تورهای فعال"
             value={formatNumber(overview.activeTours)}
@@ -118,7 +118,7 @@ export default function DashboardPage() {
         </Panel>
 
         {/* درخواست‌ها + فعالیت‌ها */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
           <Panel title="درخواست‌های اخیر" description="لیدها و پیام‌های مشتریان">
             <LeadMessages leads={recentLeads} />
           </Panel>
@@ -129,7 +129,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ═══ ستون چپ: ۱/۴ ═══ */}
-      <div className="space-y-6 xl:col-span-1">
+      <div className="space-y-4 sm:space-y-6 xl:col-span-1">
         <DashboardCalendar markedTimes={markedTimes} />
         <UpcomingTours className="space-y-4" />
       </div>

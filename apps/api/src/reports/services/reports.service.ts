@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -6,6 +6,10 @@ export class ReportsService {
   constructor(private prisma: PrismaService) {}
 
   async getRevenueReport(startDate: Date, endDate: Date) {
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw new BadRequestException('Invalid date range');
+    }
+
     const orders = await this.prisma.order.findMany({
       where: {
         status: 'PAID',
@@ -14,8 +18,9 @@ export class ReportsService {
           lte: endDate,
         },
       },
-      include: {
-        items: true,
+      select: {
+        finalAmount: true,
+        createdAt: true,
       },
     });
 
@@ -23,10 +28,16 @@ export class ReportsService {
     const totalOrders = orders.length;
     const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
-    // Group by day
+    // Group by day based on Asia/Tehran local date (not UTC)
+    const dayFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
     const revenueByDay: Record<string, number> = {};
     orders.forEach(order => {
-      const day = order.createdAt.toISOString().split('T')[0];
+      const day = dayFmt.format(order.createdAt); // YYYY-MM-DD
       revenueByDay[day] = (revenueByDay[day] || 0) + order.finalAmount;
     });
 

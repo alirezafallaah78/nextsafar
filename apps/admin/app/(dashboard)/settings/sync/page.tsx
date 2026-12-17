@@ -109,11 +109,11 @@ export default function SyncPage() {
           <table className="w-full min-w-[600px] text-right text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-3 font-medium">زمان</th>
-                <th className="pb-3 font-medium">پست وردپرس</th>
-                <th className="pb-3 font-medium">رویداد</th>
-                <th className="pb-3 font-medium">وضعیت</th>
-                <th className="pb-3 font-medium">خطا</th>
+                <th className="py-3 font-medium">زمان</th>
+                <th className="py-3 font-medium">پست وردپرس</th>
+                <th className="py-3 font-medium">رویداد</th>
+                <th className="py-3 font-medium">وضعیت</th>
+                <th className="py-3 font-medium">خطا</th>
               </tr>
             </thead>
             <tbody>

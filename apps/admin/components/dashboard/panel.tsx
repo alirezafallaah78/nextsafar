@@ -29,7 +29,7 @@ export function Panel({ title, description, action, children, className, icon: I
         </div>
         {action && <div className="flex-shrink-0">{action}</div>}
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   )
 }

@@ -66,24 +66,24 @@ export function DashboardCalendar({ markedTimes = [] }: DashboardCalendarProps) 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border p-4">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             aria-label="ماه قبل"
             onClick={() => setViewMonth(cal.addMonths(viewMonth, -1))}
-            className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-          <h3 className="min-w-[104px] text-center text-sm font-bold text-foreground">
+          <h3 className="min-w-[76px] text-center text-xs font-bold text-foreground">
             {monthLabel}
           </h3>
           <button
             type="button"
             aria-label="ماه بعد"
             onClick={() => setViewMonth(cal.addMonths(viewMonth, 1))}
-            className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -91,14 +91,14 @@ export function DashboardCalendar({ markedTimes = [] }: DashboardCalendarProps) 
         <button
           type="button"
           onClick={switchCalendar}
-          className="rounded-sm bg-muted px-2.5 py-1.5 text-[11px] font-bold text-foreground transition hover:bg-accent"
+          className="shrink-0 rounded-sm bg-muted px-2 py-1 text-[10px] font-bold text-foreground transition hover:bg-accent"
         >
           {calendar === "fa" ? "میلادی" : "شمسی"}
         </button>
       </div>
 
       {/* Body */}
-      <div className="p-4">
+      <div className="p-2 sm:p-3">
         <div className="grid grid-cols-7">
           {(calendar === "fa" ? WD_FA : WD_EN).map((w, i) => (
             <div
@@ -116,12 +116,12 @@ export function DashboardCalendar({ markedTimes = [] }: DashboardCalendarProps) 
             const isMarked = markedSet.has(t)
 
             return (
-              <div key={i} className="flex h-9 items-center justify-center">
+              <div key={i} className="flex h-9 items-center justify-center p-0.5">
                 <button
                   type="button"
                   onClick={() => setSelected(d)}
                   className={cn(
-                    "relative flex h-8 w-8 items-center justify-center rounded-sm text-sm transition",
+                    "relative flex h-8 w-8 max-w-full items-center justify-center rounded-sm text-sm transition",
                     isSelected
                       ? "bg-primary font-bold text-primary-foreground shadow"
                       : isToday
@@ -141,7 +141,7 @@ export function DashboardCalendar({ markedTimes = [] }: DashboardCalendarProps) 
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border px-3 py-2.5">
         <button
           type="button"
           onClick={() => {

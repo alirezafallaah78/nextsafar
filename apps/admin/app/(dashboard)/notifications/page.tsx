@@ -160,12 +160,12 @@ export default function NotificationsPage() {
             <table className="w-full min-w-[800px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">رویداد</th>
-                  <th className="pb-3 font-medium">کانال</th>
-                  <th className="pb-3 font-medium">موضوع</th>
-                  <th className="pb-3 font-medium">متن</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">عملیات</th>
+                  <th className="py-3 font-medium">رویداد</th>
+                  <th className="py-3 font-medium">کانال</th>
+                  <th className="py-3 font-medium">موضوع</th>
+                  <th className="py-3 font-medium">متن</th>
+                  <th className="py-3 font-medium">وضعیت</th>
+                  <th className="py-3 font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>

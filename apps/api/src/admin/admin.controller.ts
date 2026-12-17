@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards, Req, BadRequestException } from '@nestjs/common';
 import { AdminService } from './services/admin.service';
 import { ReportsService } from '../reports/services/reports.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -76,10 +76,38 @@ export class AdminController {
 
   @Get('reports/revenue')
   getRevenueReport(
-    @Query('startDate') startDate: string,
-    @Query('endDate') endDate: string,
+    @Query('range') range?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ) {
-    return this.reportsService.getRevenueReport(new Date(startDate), new Date(endDate));
+    let start: Date;
+    let end: Date;
+
+    if (startDate || endDate) {
+      start = new Date(startDate ?? '');
+      end = endDate ? new Date(endDate) : new Date();
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        throw new BadRequestException('startDate/endDate is not a valid date');
+      }
+    } else {
+      end = new Date();
+      start = new Date();
+      switch (range) {
+        case 'yearly':
+          start.setFullYear(start.getFullYear() - 1);
+          break;
+        case 'monthly':
+          start.setDate(start.getDate() - 29);
+          break;
+        case 'weekly':
+        default:
+          start.setDate(start.getDate() - 6);
+          break;
+      }
+      start.setHours(0, 0, 0, 0);
+    }
+
+    return this.reportsService.getRevenueReport(start, end);
   }
 
   @Get('reports/orders-by-status')

@@ -247,7 +247,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               sideOffset={8}
               avoidCollisions
               collisionPadding={16}
-              className="w-72 overflow-hidden rounded-lg border-border bg-card p-0 shadow-card-hover"
+              className="w-72 overflow-hidden rounded-lg border-border bg-card p-5 shadow-card-hover"
             >
               {/* بنر بالای منو */}
               <div className="relative bg-gradient-to-l from-primary to-primary-dark p-5">

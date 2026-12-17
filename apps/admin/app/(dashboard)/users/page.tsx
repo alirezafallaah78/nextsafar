@@ -146,13 +146,13 @@ export default function UsersPage() {
             <table className="w-full min-w-[950px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">کاربر</th>
-                  <th className="pb-3 font-medium">موبایل</th>
-                  <th className="pb-3 font-medium">نقش</th>
-                  <th className="pb-3 font-medium">سفارش‌ها</th>
-                  <th className="pb-3 font-medium">مجموع خرید</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">عملیات</th>
+                  <th className="py-3 font-medium">کاربر</th>
+                  <th className="py-3 font-medium">موبایل</th>
+                  <th className="py-3 font-medium">نقش</th>
+                  <th className="py-3 font-medium">سفارش‌ها</th>
+                  <th className="py-3 font-medium">مجموع خرید</th>
+                  <th className="py-3 font-medium">وضعیت</th>
+                  <th className="py-3 font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>

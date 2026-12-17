@@ -83,7 +83,7 @@ export function UpcomingTours({ className }: { className?: string }) {
             <Link
               key={`${x.tourId}-${x.startDate}-${i}`}
               href={`/tours/${x.tourId}/edit`}
-              className="flex items-center justify-between gap-3 py-3 transition hover:bg-muted/40"
+              className="flex items-center justify-between gap-3 p-3 rounded-md transition hover:bg-muted/40"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-foreground">{x.title}</p>

@@ -18,6 +18,8 @@ export class AdminService {
       activeVisaCases,
       totalHotels,
       totalTours,
+      tourBookings,
+      visaBookings,
       recentOrders,
       recentLeads,
     ] = await Promise.all([
@@ -35,8 +37,14 @@ export class AdminService {
           },
         },
       }),
-      this.prisma.hotel.count({ where: { publishStatus: 'PUBLISHED' } }),
-      this.prisma.tour.count({ where: { status: 'PUBLISHED' } }),
+      // «تمام هتل‌ها» — همه هتل‌ها، نه فقط منتشرشده‌ها
+      this.prisma.hotel.count(),
+      // «تورهای فعال» — منتشرشده + در حال فروش (مطابق تعریف پنل)
+      this.prisma.tour.count({ where: { status: { in: ['PUBLISHED', 'SELLING'] } } }),
+      // «رزروهای تور» — سفارش‌هایی که آیتم تور دارند
+      this.prisma.order.count({ where: { items: { some: { itemType: 'TOUR' } } } }),
+      // «رزروهای ویزا» — سفارش‌هایی که آیتم ویزا دارند
+      this.prisma.order.count({ where: { items: { some: { itemType: 'VISA' } } } }),
       this.prisma.order.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -59,6 +67,8 @@ export class AdminService {
           activeVisaCases,
           totalHotels,
           totalTours,
+          tourBookings,
+          visaBookings,
         },
         recentOrders,
         recentLeads,

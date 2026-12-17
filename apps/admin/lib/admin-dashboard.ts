@@ -56,8 +56,8 @@ export async function getAdminDashboard(): Promise<DashboardData> {
         activeVisaCases: data.overview?.activeVisaCases || 0,
         totalHotels: data.overview?.totalHotels || 0,
         activeTours: data.overview?.totalTours || 0,
-        tourBookings: data.overview?.totalOrders || 0,
-        visaBookings: data.overview?.activeVisaCases || 0,
+        tourBookings: data.overview?.tourBookings || 0,
+        visaBookings: data.overview?.visaBookings || 0,
       },
       recentOrders: data.recentOrders || [],
       recentLeads: data.recentLeads || [],
@@ -87,34 +87,86 @@ export async function getAdminDashboard(): Promise<DashboardData> {
 /* ═══ Revenue Series ═══ */
 
 /**
- * تولید داده‌های سری درآمد برای نمودار
- * در فاز فعلی داده‌های نمونه برمی‌گرداند
- * در آینده به /admin/reports/revenue متصل می‌شود
+ * سری درآمد واقعی از API (/admin/reports/revenue)
+ * خروجی API آبجکت revenueByDay است؛ اینجا به نقاط نمودار تبدیل می‌شود
  */
 export async function getRevenueSeries(range: RevenueRange): Promise<RevenuePoint[]> {
   try {
-    // تلاش برای دریافت از API
     const response = await api.get("/admin/reports/revenue", {
       params: { range },
     })
 
     const data = response.data?.data || response.data
-
-    // اگر API داده معتبر برگرداند
-    if (Array.isArray(data) && data.length > 0) {
-      return data.map((point: any) => ({
-        label: point.label || point.date || "",
-        value: Number(point.value || point.revenue || point.amount || 0),
-        date: point.date || point.label || "",
-      }))
-    }
+    const byDay: Record<string, number> = data?.revenueByDay || {}
+    return buildSeriesFromRevenueByDay(range, byDay)
   } catch (error) {
-    // API ممکن است پیاده‌سازی نشده باشد یا خطا دهد
-    console.warn("Revenue API not ready, using fallback data")
+    console.error("getRevenueSeries error:", error)
+    // به‌جای داده جعلی، سری خالی برمی‌گردانیم تا چارت حالت «داده‌ای نیست» نشان دهد
+    return []
+  }
+}
+
+/** کلید روز محلی به‌صورت YYYY-MM-DD */
+function dayKey(d: Date): string {
+  return d.toLocaleDateString("en-CA")
+}
+
+/** تبدیل revenueByDay به نقاط نمودار (روزهای بدون فروش = صفر) */
+function buildSeriesFromRevenueByDay(
+  range: RevenueRange,
+  byDay: Record<string, number>
+): RevenuePoint[] {
+  const now = new Date()
+  const points: RevenuePoint[] = []
+
+  const sumLastDays = (end: Date, days: number) => {
+    let sum = 0
+    for (let i = 0; i < days; i++) {
+      const d = new Date(end)
+      d.setDate(d.getDate() - i)
+      sum += Number(byDay[dayKey(d)] || 0)
+    }
+    return sum
   }
 
-  // Fallback: داده‌های نمونه برای نمایش
-  return generateFallbackRevenueData(range)
+  if (range === "weekly") {
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(now)
+      date.setDate(date.getDate() - i)
+      points.push({
+        label: date.toLocaleDateString("fa-IR", { weekday: "short" }),
+        value: Number(byDay[dayKey(date)] || 0),
+        date: dayKey(date),
+      })
+    }
+  } else if (range === "monthly") {
+    for (let i = 3; i >= 0; i--) {
+      const end = new Date(now)
+      end.setDate(end.getDate() - i * 7)
+      points.push({
+        label: `هفته ${4 - i}`,
+        value: sumLastDays(end, 7),
+        date: dayKey(end),
+      })
+    }
+  } else {
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0)
+      let sum = 0
+      for (const [day, value] of Object.entries(byDay)) {
+        const d = new Date(`${day}T00:00:00`)
+        if (d >= start && d <= end) sum += Number(value) || 0
+      }
+      points.push({
+        label: start.toLocaleDateString("fa-IR", { month: "long" }),
+        value: sum,
+        date: dayKey(start),
+      })
+    }
+  }
+
+  return points
 }
 
 /**

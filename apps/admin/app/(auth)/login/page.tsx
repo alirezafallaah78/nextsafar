@@ -73,12 +73,11 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      const result = await auth.login(mobile.trim(), password)
-      console.log("✅ Login successful:", result)
+      await auth.login(mobile.trim(), password)
       toast({ title: "ورود موفق", description: "در حال انتقال..." })
       setTimeout(() => router.replace("/dashboard"), 250)
     } catch (err: any) {
-      console.error("❌ Login error:", err)
+      console.error("Login failed:", err?.response?.status ?? err?.message ?? "unknown error")
       let msg = "خطایی رخ داد؛ دوباره تلاش کنید"
       
       if (err?.code === "ERR_NETWORK") {

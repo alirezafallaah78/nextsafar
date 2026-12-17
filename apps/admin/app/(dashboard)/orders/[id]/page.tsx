@@ -131,9 +131,9 @@ export default function OrderDetailPage() {
           <table className="w-full min-w-[500px] text-right text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-3 font-medium">نام</th>
-                <th className="pb-3 font-medium">نوع</th>
-                <th className="pb-3 font-medium">قیمت</th>
+                <th className="py-3 font-medium">نام</th>
+                <th className="py-3 font-medium">نوع</th>
+                <th className="py-3 font-medium">قیمت</th>
               </tr>
             </thead>
             <tbody>

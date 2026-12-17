@@ -102,12 +102,12 @@ export default function HotelsPage() {
             <table className="w-full min-w-[760px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">هتل</th>
-                  <th className="pb-3 font-medium">موقعیت</th>
-                  <th className="pb-3 font-medium">ستاره</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">آخرین همگام‌سازی</th>
-                  <th className="pb-3 font-medium">منبع</th>
+                  <th className="py-3 font-medium">هتل</th>
+                  <th className="py-3 font-medium">موقعیت</th>
+                  <th className="py-3 font-medium">ستاره</th>
+                  <th className="py-3 font-medium">وضعیت</th>
+                  <th className="py-3 font-medium">آخرین همگام‌سازی</th>
+                  <th className="py-3 font-medium">منبع</th>
                 </tr>
               </thead>
               <tbody>

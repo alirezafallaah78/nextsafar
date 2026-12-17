@@ -54,13 +54,13 @@ export default function VisaCasesPage() {
           <table className="w-full min-w-[900px] text-right text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-3 font-medium">کد پرونده</th>
-                <th className="pb-3 font-medium">مشتری</th>
-                <th className="pb-3 font-medium">ویزا</th>
-                <th className="pb-3 font-medium">مسافران</th>
-                <th className="pb-3 font-medium">مبلغ</th>
-                <th className="pb-3 font-medium">کارشناس</th>
-                <th className="pb-3 font-medium">وضعیت</th>
+                <th className="py-3 font-medium">کد پرونده</th>
+                <th className="py-3 font-medium">مشتری</th>
+                <th className="py-3 font-medium">ویزا</th>
+                <th className="py-3 font-medium">مسافران</th>
+                <th className="py-3 font-medium">مبلغ</th>
+                <th className="py-3 font-medium">کارشناس</th>
+                <th className="py-3 font-medium">وضعیت</th>
               </tr>
             </thead>
             <tbody>

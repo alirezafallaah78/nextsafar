@@ -82,34 +82,34 @@ export default function AdminLoginLogsPage() {
             <table className="w-full min-w-[850px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">کاربر</th>
-                  <th className="pb-3 font-medium">نقش</th>
-                  <th className="pb-3 font-medium">IP / موقعیت</th>
-                  <th className="pb-3 font-medium">مرورگر</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">زمان</th>
+                  <th className="py-3 font-medium">کاربر</th>
+                  <th className="py-3 font-medium">نقش</th>
+                  <th className="py-3 font-medium">IP / موقعیت</th>
+                  <th className="py-3 font-medium">مرورگر</th>
+                  <th className="py-3 font-medium">وضعیت</th>
+                  <th className="py-3 font-medium">زمان</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((l) => (
                   <tr key={l.id} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
-                    <td className="py-3">
+                    <td className="py-3 px-4">
                       <p className="font-bold text-foreground">{l.userName}</p>
                       <p className="font-mono text-xs text-muted-foreground" dir="ltr">{l.mobile}</p>
                     </td>
-                    <td className="py-3 text-foreground">{l.role}</td>
-                    <td className="py-3">
+                    <td className="py-3 px-4 text-foreground">{l.role}</td>
+                    <td className="py-3 px-4">
                       <p className="font-mono text-xs text-foreground" dir="ltr">{l.ipAddress}</p>
                       <p className="text-xs text-muted-foreground">{l.location || "—"}</p>
                     </td>
-                    <td className="max-w-[200px] truncate py-3 text-xs text-muted-foreground" dir="ltr">{l.userAgent}</td>
-                    <td className="py-3">
+                    <td className="max-w-[200px] truncate py-3 px-4 text-xs text-muted-foreground" dir="ltr">{l.userAgent}</td>
+                    <td className="py-3 px-4">
                       <Badge variant={l.status === "success" ? "success" : "destructive"}>
                         {l.status === "success" ? "موفق" : "ناموفق"}
                       </Badge>
                       {l.failedReason && <p className="mt-1 text-[11px] text-destructive">{l.failedReason}</p>}
                     </td>
-                    <td className="py-3 whitespace-nowrap text-xs text-muted-foreground">{l.createdAt}</td>
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-muted-foreground">{l.createdAt}</td>
                   </tr>
                 ))}
               </tbody>

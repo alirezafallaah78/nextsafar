@@ -107,13 +107,13 @@ export default function ToursPage() {
             <table className="w-full min-w-[900px] text-right text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="pb-3 font-medium">تور</th>
-                  <th className="pb-3 font-medium">مقصد</th>
-                  <th className="pb-3 font-medium">نزدیک‌ترین حرکت</th>
-                  <th className="pb-3 font-medium">ظرفیت</th>
-                  <th className="pb-3 font-medium">شروع قیمت</th>
-                  <th className="pb-3 font-medium">وضعیت</th>
-                  <th className="pb-3 font-medium">عملیات</th>
+                  <th className="py-3 font-medium">تور</th>
+                  <th className="py-3 font-medium">مقصد</th>
+                  <th className="py-3 font-medium">نزدیک‌ترین حرکت</th>
+                  <th className="py-3 font-medium">ظرفیت</th>
+                  <th className="py-3 font-medium">شروع قیمت</th>
+                  <th className="py-3 font-medium">وضعیت</th>
+                  <th className="py-3 font-medium">عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,7 +159,9 @@ export default function ToursPage() {
                           : "استعلامی"}
                         {tour.secondaryCurrency && <span className="mr-1 text-xs text-muted-foreground">+ {tour.secondaryCurrency}</span>}
                       </td>
-                      <td className="py-4"><Badge variant={st.variant}>{st.label}</Badge></td>
+                      <td className="py-4">
+                        <Badge variant={st.variant}>{st.label}</Badge>
+                      </td>
                       <td className="py-4">
                         <div className="flex items-center gap-1">
                           <Button asChild variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary-dark">

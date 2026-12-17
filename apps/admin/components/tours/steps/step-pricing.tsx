@@ -23,8 +23,8 @@ export function StepPricing({ data, onChange }: Props) {
           <table className="w-full min-w-[520px] text-right text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-3 font-medium">نوع نرخ</th>
-                {curs.map((c) => <th key={c} className="pb-3 font-medium">{currencyLabel(c)}</th>)}
+                <th className="py-3 font-medium">نوع نرخ</th>
+                {curs.map((c) => <th key={c} className="py-3 font-medium">{currencyLabel(c)}</th>)}
               </tr>
             </thead>
             <tbody>
