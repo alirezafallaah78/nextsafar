@@ -35,7 +35,6 @@ const cspHeader = isProd
 
 const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: ALLOW_TS_ERRORS },
-  eslint: { ignoreDuringBuilds: ALLOW_TS_ERRORS },
   allowedDevOrigins: ['nextsafar.local', 'localhost', '127.0.0.1'],
 
   images: {

@@ -245,7 +245,7 @@ export default async function TourDetailPage({ params }: Props) {
 
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 space-y-4">
-            <TourBookingPanel tour={tour} />
+            <TourBookingPanel tour={tour} now={Date.now()} />
           </aside>
         </div>
       </div>

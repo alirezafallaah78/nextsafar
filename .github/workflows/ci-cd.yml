@@ -18,18 +18,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
       - run: pnpm install --no-frozen-lockfile
-      - name: Type check (report)
+      - name: Type check
         run: pnpm --filter nextsafar-frontend type-check
-        continue-on-error: true
-      - name: Lint (report)
+      - name: Lint
         run: pnpm --filter nextsafar-frontend lint
-        continue-on-error: true
       - name: Build web
         env:
           NEXT_PUBLIC_SITE_URL: https://nextsafar.com
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
           WP_API_URL: http://localhost:8080/wp-json
-          NS_ALLOW_TS_ERRORS: '1'
         run: pnpm --filter nextsafar-frontend build
 
   api:

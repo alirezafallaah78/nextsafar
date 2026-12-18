@@ -60,7 +60,7 @@ export default function TourCard({
         <div className="flex items-center gap-3 text-[10px] text-text-muted mb-2">
           <span className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
-            {faDigits(tour.duration_days)} روز
+            {faDigits(tour.duration_days ?? 0)} روز
           </span>
           <span className="flex items-center gap-1">
             <Calendar className="w-3 h-3" />
@@ -69,7 +69,7 @@ export default function TourCard({
         </div>
         <div className="mt-auto flex items-baseline gap-1 pt-2 border-t border-border/50">
           <span className="text-base font-black text-tour">
-            {faDigits(tour.price.toLocaleString())}
+            {faDigits((tour.price ?? 0).toLocaleString())}
           </span>
           <span className="text-[10px] text-text-muted">{tour.price_unit}</span>
         </div>

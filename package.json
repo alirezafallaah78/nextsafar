@@ -24,15 +24,5 @@
   "type": "module",
   "devDependencies": {
     "turbo": "^2.11.10"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "unrs-resolver",
-      "@prisma/client",
-      "prisma",
-      "esbuild",
-      "@swc/core"
-    ]
   }
 }

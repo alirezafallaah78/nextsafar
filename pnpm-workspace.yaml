@@ -24,3 +24,7 @@ onlyBuiltDependencies:
   - prisma
   - esbuild
   - '@swc/core'
+
+overrides:
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0

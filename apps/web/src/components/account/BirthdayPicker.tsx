@@ -131,7 +131,7 @@ export default function BirthdayPicker({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [open]);
 
   const clampMonth = (d: Date) => {

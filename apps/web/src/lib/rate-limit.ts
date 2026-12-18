@@ -39,7 +39,7 @@ export class RateLimiter {
   private readonly name: string;
   constructor(private options: RateLimitOptions) {
     this.name = options.name ?? "default";
-    if (!REDIS_ON && !warned && process.env.NODE_ENV === "production") {
+    if (!REDIS_ON && !warned && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
       warned = true;
       console.warn("[rate-limit] Redis تنظیم نشده — rate limit فقط per-instance است.");
     }

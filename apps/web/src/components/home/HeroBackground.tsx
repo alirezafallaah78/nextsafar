@@ -19,7 +19,7 @@ export default function HeroBackground({ activeTab }: { activeTab: string }) {
       6000,
     );
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [activeTab, activeImages.length]);
 
   /* ✅ preload تصویر بعدیِ چرخش (فقط یک تصویر) */

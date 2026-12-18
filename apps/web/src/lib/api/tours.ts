@@ -46,7 +46,7 @@ export function extractTourImages(images: unknown): string[] {
       }
       return "";
     })
-    .filter(Boolean);
+    .filter((x): x is string => Boolean(x));
 }
 
 /* ═══ کمترین قیمت بزرگسال بین تاریخ‌های فعال ═══ */
@@ -99,7 +99,7 @@ export function toTourDisplay(t: ApiTour) {
     title: t.title,
     image: images[0] || null,
     price: price,
-    price_unit: t.primaryCurrency === "IRR" ? "تومان" : t.primaryCurrency,
+    price_unit: t.primaryCurrency === "IRR" ? "تومان" : (t.primaryCurrency ?? "تومان"),
     duration_days: t.durationDays || (nextDate ? Math.ceil((new Date(nextDate.endDate).getTime() - new Date(nextDate.startDate).getTime()) / 86400000) : null),
     difficulty: "متوسط", // می‌تواند از meta یا دسته‌بندی استخراج شود
     category: t.category?.name || "تور",

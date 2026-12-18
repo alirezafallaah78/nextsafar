@@ -63,9 +63,9 @@ export function Header({ onMenuClick }: HeaderProps) {
   const topNotifications = notifications.slice(0, 5)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md">
+    <header className="sticky top-0 h-[60px] z-30 border-b border-border bg-card/95 backdrop-blur-md">
       {/* ═══ ارتفاع ثابت ۶۰px ═══ */}
-      <div className="flex h-[60px] items-center justify-between gap-4 px-4 md:px-6">
+      <div className="flex h-full items-center justify-between gap-4 px-4 md:px-6">
         {/* راست: عنوان */}
         <div className="flex items-center gap-3">
           <Button

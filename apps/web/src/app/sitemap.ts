@@ -4,7 +4,7 @@ import { getWpHotels } from "@/lib/api/hotels-wp";
 import { getWpDestinations } from "@/lib/api/destinations-wp";
 
 export const revalidate = 3600;
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://nextsafar.com";
+import { SITE_URL as SITE } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const statics = ["", "/tours", "/hotels", "/destinations", "/visas", "/flights", "/ai-trip", "/about-us", "/contact-us", "/terms", "/privacy"];

@@ -72,6 +72,7 @@ export interface ApiTour {
   cruiseSegments?: ApiTourSegment[];
   places?: ApiTourPlace[];
   hotelPackages?: ApiTourHotelPackage[];
+  cabinCategories?: ApiTourCabinCategory[];
 }
 
 export interface ApiRatePrice {
@@ -119,6 +120,17 @@ export interface ApiTourHotelPackage {
   id: string;
   priority?: number;
   label?: string | null;
+  prices?: ApiRatePrice[];
+}
+
+export interface ApiTourCabinCategory {
+  id: string;
+  name: string;
+  code?: string | null;
+  category?: string;
+  maxOccupancy?: number | null;
+  description?: string | null;
+  sortOrder?: number;
   prices?: ApiRatePrice[];
 }
 

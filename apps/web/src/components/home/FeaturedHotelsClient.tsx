@@ -155,7 +155,6 @@ function SmallCard({ hotel }: { hotel: FeaturedHotel }) {
       className="group relative block w-full h-full overflow-hidden rounded-[10px] md:rounded-lg border border-border hover:shadow-card-hover hover:border-primary-light transition-all duration-500 ease-out"
     >
 
-    // جدید:
     {hotel.image ? (
       <img
         src={hotel.image}

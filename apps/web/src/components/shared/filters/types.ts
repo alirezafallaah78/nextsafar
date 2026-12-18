@@ -79,3 +79,8 @@ export interface MobileFilterSheetProps {
   resultLabel?: string;
   children: React.ReactNode;
 }
+
+export interface DateRangeFilterProps {
+  value: [Date | null, Date | null];
+  onChange: (value: [Date | null, Date | null]) => void;
+}

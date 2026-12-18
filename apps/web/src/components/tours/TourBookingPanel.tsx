@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Calendar, Users, BadgePercent, Home } from "lucide-react";
 import { faDigits } from "@/lib/api/hotels";
@@ -10,18 +10,15 @@ import type { ApiTour } from "@/types/tour";
 const CUR: Record<string, string> = { IRR: "تومان", USD: "دلار", EUR: "یورو", AED: "درهم", TRY: "لیر", GBP: "پوند" };
 const LABEL: Record<string, string> = { double: "دبل / نفر", single: "سنگل", extraBed: "تخت اضافه", childNoBed: "کودک بدون تخت", infant: "نوزاد" };
 
-export default function TourBookingPanel({ tour }: { tour: ApiTour }) {
-  const [mounted, setMounted] = useState(false);
+/** now از سرور می‌آید تا رندر خالص بماند (بدون hydration mismatch) */
+export default function TourBookingPanel({ tour, now }: { tour: ApiTour; now: number }) {
   const [sel, setSel] = useState(0);
-  useEffect(() => setMounted(true), []);
 
-  const all = useMemo(
-    () => (tour.dates || []).filter((d) => d.status === "ACTIVE").sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    [tour.dates],
-  );
   const dates = useMemo(
-    () => (mounted ? all.filter((d) => new Date(d.startDate).getTime() > Date.now()) : all),
-    [all, mounted],
+    () => (tour.dates || [])
+      .filter((d) => d.status === "ACTIVE" && new Date(d.startDate).getTime() > now)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [tour.dates, now],
   );
   const d = dates[Math.min(sel, Math.max(0, dates.length - 1))];
   const currencies = [tour.primaryCurrency || "IRR", ...(tour.secondaryCurrency ? [tour.secondaryCurrency] : [])];
