@@ -2,12 +2,14 @@ import type { ApiTour, ApiTourDate } from "@/types/tour";
 
 export type KindKey = "ALL" | "SINGLE" | "COMBINED" | "CRUISE" | "TRAIN";
 export interface KindTheme { label: string; a: string; b: string; c: string }
+/** پالت ثابت برند — بدون تغییر رنگ بر اساس نوع تور (بدون افکت رنگ) */
+const BRAND = { a: "var(--color-primary)", b: "var(--color-primary-dark)", c: "var(--color-primary)" };
 export const KIND_THEME: Record<KindKey, KindTheme> = {
-  ALL:      { label: "همه تورها",  a: "#0e5563", b: "#22d3ee", c: "#f59e0b" },
-  SINGLE:   { label: "تور تکی",    a: "#065f46", b: "#10b981", c: "#a3e635" },
-  COMBINED: { label: "تور ترکیبی", a: "#4c1d95", b: "#d946ef", c: "#f59e0b" },
-  CRUISE:   { label: "کشتی کروز",  a: "#0c4a6e", b: "#38bdf8", c: "#22d3ee" },
-  TRAIN:    { label: "قطار",       a: "#7c2d12", b: "#f59e0b", c: "#ef4444" },
+  ALL:      { label: "همه تورها",  ...BRAND },
+  SINGLE:   { label: "تور تکی",    ...BRAND },
+  COMBINED: { label: "تور ترکیبی", ...BRAND },
+  CRUISE:   { label: "کشتی کروز",  ...BRAND },
+  TRAIN:    { label: "قطار",       ...BRAND },
 };
 export const CUR_LABEL: Record<string, string> = { IRR: "تومان", USD: "دلار", EUR: "یورو", AED: "درهم", TRY: "لیر", GBP: "پوند" };
 export const RATE_ROWS = [

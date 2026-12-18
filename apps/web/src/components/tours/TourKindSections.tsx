@@ -51,7 +51,7 @@ export default function TourKindSections({ tour }: { tour: ApiTour }) {
             <div className="min-w-0">
               <div className="text-sm font-extrabold text-text-strong flex items-center gap-2"><Icon className="w-4 h-4 text-tour" />{tour.vehicle.name}</div>
               {tour.vehicle.operator && <div className="text-xs text-text-muted mt-0.5">{tour.vehicle.operator}</div>}
-              {tour.vehicleNights ? <div className="text-[11px] text-text-muted mt-0.5 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{faDigits(tour.vehicleNights)} شب روی {kind === "CRUISE" ? "کشتی" : "قطار"}</div> : null}
+              {tour.vehicleNights ? <div className="text-[12px] text-text-muted mt-0.5 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{faDigits(tour.vehicleNights)} شب روی {kind === "CRUISE" ? "کشتی" : "قطار"}</div> : null}
             </div>
           </div>
         )}
@@ -76,7 +76,7 @@ export default function TourKindSections({ tour }: { tour: ApiTour }) {
                   {s.label && <span className="text-text-muted font-normal">— {s.label}</span>}
                   {s.kind === "HOTEL" && s.nights > 0 && <span className="text-text-muted font-normal inline-flex items-center gap-1"><Clock className="w-3 h-3" />{faDigits(s.nights)} شب</span>}
                 </div>
-                {(s.originText || s.destinationText) && <div className="text-[11px] text-text-muted inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.originText} → {s.destinationText}</div>}
+                {(s.originText || s.destinationText) && <div className="text-[12px] text-text-muted inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{s.originText} → {s.destinationText}</div>}
                 <RateTable prices={s.prices} currencies={currencies} discounts={tour.discounts} />
               </div>); })}
           </div>

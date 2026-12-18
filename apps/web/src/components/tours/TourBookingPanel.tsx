@@ -37,7 +37,7 @@ export default function TourBookingPanel({ tour, now }: { tour: ApiTour; now: nu
           <div className="p-3 flex flex-wrap gap-2 border-b border-border/60">
             {dates.slice(0, 6).map((x, i) => (
               <button key={x.id} onClick={() => setSel(i)}
-                className={`px-3 py-1.5 rounded-md text-[11px] font-bold transition ${i === sel ? "bg-tour text-white" : "bg-bg-sec text-text hover:bg-tour/10"}`}>
+                className={`px-3 py-1.5 rounded-md text-[12px] font-bold transition ${i === sel ? "bg-tour text-white" : "bg-bg-sec text-text hover:bg-tour/10"}`}>
                 {faDigits(formatJalaliDate(new Date(x.startDate)))}
               </button>
             ))}
@@ -46,8 +46,8 @@ export default function TourBookingPanel({ tour, now }: { tour: ApiTour; now: nu
             {currencies.map((c) => (
               <div key={c}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-bold text-text-muted">{CUR[c] || c}</span>
-                  {disc(c) > 0 && <span className="inline-flex items-center gap-1 text-[10px] font-bold text-danger"><BadgePercent className="w-3 h-3" />٪{faDigits(disc(c))} تخفیف</span>}
+                  <span className="text-[12px] font-bold text-text-muted">{CUR[c] || c}</span>
+                  {disc(c) > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-bold text-danger"><BadgePercent className="w-3 h-3" />٪{faDigits(disc(c))} تخفیف</span>}
                 </div>
                 <div className="rounded-md border border-border divide-y divide-border/60">
                   {RATE_KEYS.map((k) => (
@@ -59,7 +59,7 @@ export default function TourBookingPanel({ tour, now }: { tour: ApiTour; now: nu
                 </div>
               </div>
             ))}
-            {d && <div className="flex items-center gap-1 text-[11px] text-text-muted"><Users className="w-3 h-3" />ظرفیت باقی‌مانده: {faDigits(d.remainingCapacity)} نفر</div>}
+            {d && <div className="flex items-center gap-1 text-[12px] text-text-muted"><Users className="w-3 h-3" />ظرفیت باقی‌مانده: {faDigits(d.remainingCapacity)} نفر</div>}
           </div>
         </>
       )}

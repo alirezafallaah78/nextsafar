@@ -30,7 +30,7 @@ export default function RatingFilter({
             >
               {faDigits(opt.val)}+
             </div>
-            <div className="text-[9px] text-text-muted mt-0.5">{opt.label}</div>
+            <div className="text-[12px] text-text-muted mt-0.5">{opt.label}</div>
           </button>
         );
       })}

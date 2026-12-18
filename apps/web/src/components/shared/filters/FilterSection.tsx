@@ -1,48 +1,36 @@
 "use client";
-
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { faDigits } from "@/lib/api/hotels";
 import type { FilterSectionProps } from "./types";
 
-export default function FilterSection({
-  title,
-  icon,
-  badge,
-  defaultOpen = true,
-  children,
-}: FilterSectionProps) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+export default function FilterSection({ title, icon, badge, defaultOpen = true, children }: FilterSectionProps) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  if (!title) return <div className="py-2">{children}</div>;
 
   return (
-    <div className="border-b border-border last:border-0 pb-4 mb-5 last:pb-0 last:mb-4">
+    <div className="border-b border-border/70 last:border-b-0">
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between gap-2 py-1.5 cursor-pointer group"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="group flex w-full cursor-pointer items-center gap-2 py-3 text-right"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          {icon && (
-            <span className="flex items-center justify-center w-5 h-5 rounded text-primary/80 group-hover:text-primary transition-colors">
-              {icon}
-            </span>
-          )}
-          <span className="text-xs font-bold text-text-strong truncate">
-            {title}
+        {icon && (
+          <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${badge ? "bg-primary text-white" : "bg-primary-lightest text-primary group-hover:bg-primary-light"}`}>
+            {icon}
           </span>
-          {badge && badge > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-primary text-white text-[9px] font-bold shrink-0">
-              {badge}
-            </span>
-          )}
-        </div>
-        <ChevronDown
-          className={`w-4 h-4 text-text-muted group-hover:text-text-strong transition-all duration-200 shrink-0 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
+        )}
+        <span className="flex-1 text-[13px] font-extrabold text-text-strong">{title}</span>
+        {!!badge && (
+          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[12px] font-bold text-white">
+            {faDigits(badge)}
+          </span>
+        )}
+        <ChevronDown className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
-
-      {isOpen && <div className="mt-1">{children}</div>}
+      {open && <div className="pb-4 pt-0.5">{children}</div>}
     </div>
   );
 }

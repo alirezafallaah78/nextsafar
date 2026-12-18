@@ -4,54 +4,41 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { SlidersHorizontal, Search, LayoutGrid, Rows3, Heart, Scale, X, RotateCcw, Backpack, Undo2 } from "lucide-react";
 import { faDigits } from "@/lib/api/hotels";
-import { minTourPrice, nextTourDate, tourNights, tourHasFlight, tourHasHotel, tourHasTransfer, tourMinRemaining, tourDiscountPct, extractTourImages } from "@/lib/api/tours";
+import { extractTourImages } from "@/lib/api/tours";
 import type { ApiTour } from "@/types/tour";
 import { SortSelect } from "@/components/shared/common";
-import { FilterSection, CheckboxGroupFilter, FilterChips, MobileFilterSheet, type FilterChip } from "@/components/shared/filters";
+import { FilterChips, MobileFilterSheet, type FilterChip } from "@/components/shared/filters";
 import { KIND_THEME, CUR_LABEL, type KindKey } from "./theme";
 import { TourGridCard, TourBoardRow } from "./TourCard";
 import { QuickView, CompareModal } from "./QuickView";
-import { ExperienceSwitcher, DestinationRail, SpotlightRail, PriceHistogram, type DestItem } from "./Rails";
+import { ExperienceSwitcher } from "./ExperienceSwitcher";
+import TourFiltersSidebar from "../sections/TourFiltersSidebar";
+import {
+  DEFAULT_TOUR_FILTERS, DURATION_BUCKETS, SERVICE_LABELS, TRANSPORT_LABELS, STAR_LABELS,
+  AVAILABILITY_LABELS, DEPARTURE_OPTIONS, buildTourFilterOptions, matchesTour, sortTours,
+  countActiveFilters, priceFilterActive, monthLabel,
+  type TourFiltersState, type Availability,
+} from "../filters/tour-filter-engine";
 
 const SORTS = [
-  { key: "popular", label: "محبوب‌ترین" }, { key: "price_asc", label: "ارزان‌ترین" },
-  { key: "price_desc", label: "گران‌ترین" }, { key: "duration", label: "کوتاه‌ترین" },
-  { key: "departure", label: "نزدیک‌ترین حرکت" }, { key: "discount", label: "بیشترین تخفیف" },
+  { key: "popular", label: "محبوب‌ترین" },
+  { key: "price_asc", label: "ارزان‌ترین" },
+  { key: "price_desc", label: "گران‌ترین" },
+  { key: "duration", label: "کوتاه‌ترین" },
+  { key: "departure", label: "نزدیک‌ترین حرکت" },
+  { key: "discount", label: "بیشترین تخفیف" },
+  { key: "capacity", label: "بیشترین ظرفیت" },
 ] as const;
-const DURS = [
-  { id: "1-3", label: "۱ تا ۳ شب", min: 1, max: 3 }, { id: "4-6", label: "۴ تا ۶ شب", min: 4, max: 6 },
-  { id: "7-9", label: "۷ تا ۹ شب", min: 7, max: 9 }, { id: "10+", label: "۱۰ شب و بیشتر", min: 10, max: 999 },
-];
-const FEATS = [{ id: "flight", label: "پرواز" }, { id: "hotel", label: "هتل" }, { id: "transfer", label: "ترانسفر" }, { id: "limited", label: "ظرفیت محدود" }];
+
 const PAGE = 9;
 const FAV_KEY = "tqx-favs";
 
-const CSS = `
-.tqx-rail::-webkit-scrollbar{height:8px}
-.tqx-rail::-webkit-scrollbar-track{background:rgba(14,85,99,.08);border-radius:99px}
-.tqx-rail::-webkit-scrollbar-thumb{background:var(--ex-b);border-radius:99px}
-.tqx-rail::-webkit-scrollbar-thumb:hover{background:var(--ex-a)}
-.tqx-drawer::-webkit-scrollbar{width:8px}
-.tqx-drawer::-webkit-scrollbar-track{background:rgba(14,85,99,.06)}
-.tqx-drawer::-webkit-scrollbar-thumb{background:var(--ex-b);border-radius:99px}
-.tqx-drawer::-webkit-scrollbar-thumb:hover{background:var(--ex-a)}
-@keyframes tqxFloat{0%{transform:translate3d(-3%,-2%,0) scale(1)}100%{transform:translate3d(4%,3%,0) scale(1.14)}}
-.tqx-aurora{animation:tqxFloat 16s ease-in-out infinite alternate}
-.tqx-board{transition:transform .3s,border-color .3s,box-shadow .3s}
-.tqx-board:hover{transform:translateX(-3px);box-shadow:0 8px 24px rgba(10,40,50,.10)}
-`;
-
 export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
   const [kind, setKind] = useState<KindKey>("ALL");
-  const [dest, setDest] = useState<string | null>(null);
-  const [cats, setCats] = useState<string[]>([]);
-  const [durs, setDurs] = useState<string[]>([]);
-  const [feats, setFeats] = useState<string[]>([]);
-  const [dep, setDep] = useState("any");
+  const [filters, setFilters] = useState<TourFiltersState>(DEFAULT_TOUR_FILTERS);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("popular");
   const [view, setView] = useState<"grid" | "board">("grid");
-  const [range, setRange] = useState<[number, number] | null>(null);
   const [savedOnly, setSavedOnly] = useState(false);
   const [favs, setFavs] = useState<string[]>([]);
   const [cmp, setCmp] = useState<string[]>([]);
@@ -69,95 +56,59 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") { e.preventDefault(); searchRef.current?.focus(); }
       if (e.key === "Escape") { setQuick(null); setShowCmp(false); setMobile(false); }
     };
-    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
   }, []);
 
   const th = KIND_THEME[kind];
+
   const counts = useMemo(() => {
     const c: Record<KindKey, number> = { ALL: tours.length, SINGLE: 0, COMBINED: 0, CRUISE: 0, TRAIN: 0 };
     tours.forEach((t) => { const k = (t.tourKind || "SINGLE") as KindKey; if (c[k] != null) c[k]++; });
     return c;
   }, [tours]);
 
-  const kindTours = useMemo(() => tours.filter((t) =>
-    (kind === "ALL" || (t.tourKind || "SINGLE") === kind) && (!dest || t.destination?.id === dest)
-  ), [tours, kind, dest]);
+  const kindTours = useMemo(
+    () => tours.filter((t) => kind === "ALL" || (t.tourKind || "SINGLE") === kind),
+    [tours, kind],
+  );
 
-  const dests: DestItem[] = useMemo(() => {
-    const m = new Map<string, DestItem>();
-    tours.filter((t) => kind === "ALL" || (t.tourKind || "SINGLE") === kind).forEach((t) => {
-      const d = t.destination; if (!d) return;
-      const e = m.get(d.id) || { id: d.id, name: d.name, count: 0, min: Infinity, image: d.image || d.banner || extractTourImages(t.images)[0] || "" };
-      e.count++; const p = minTourPrice(t); if (p > 0) e.min = Math.min(e.min, p);
-      m.set(d.id, e);
-    });
-    return [...m.values()].map((x) => ({ ...x, min: Number.isFinite(x.min) ? x.min : 0 })).sort((a, b) => b.count - a.count).slice(0, 12);
-  }, [tours, kind]);
-
-  const catOpts = useMemo(() => {
-    const m = new Map<string, { label: string; count: number }>();
-    kindTours.forEach((t) => { if (t.category) { const e = m.get(t.category.id) || { label: t.category.name, count: 0 }; e.count++; m.set(t.category.id, e); } });
-    return [...m.entries()].map(([id, v]) => ({ id, label: v.label, count: v.count }));
-  }, [kindTours]);
-
-  const priceCur = useMemo(() => {
-    const m = new Map<string, number>();
-    kindTours.forEach((t) => { const c = t.primaryCurrency || "IRR"; m.set(c, (m.get(c) || 0) + 1); });
-    return [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "IRR";
-  }, [kindTours]);
-  const bounds = useMemo<[number, number]>(() => {
-    const ps = kindTours.filter((t) => (t.primaryCurrency || "IRR") === priceCur).map(minTourPrice).filter((p) => p > 0);
-    return ps.length ? [Math.min(...ps), Math.max(...ps)] : [0, 0];
-  }, [kindTours, priceCur]);
-  const step = useMemo(() => {
-    const span = bounds[1] - bounds[0]; if (span <= 0) return 1;
-    const raw = span / 40; const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    return Math.max(1, Math.round(raw / mag) * mag);
-  }, [bounds]);
-
-  const spotlight = useMemo(() => [...kindTours]
-    .sort((a, b) => (tourDiscountPct(b) - tourDiscountPct(a)) || ((nextTourDate(a)?.startDate || "9999").localeCompare(nextTourDate(b)?.startDate || "9999")))
-    .slice(0, 5), [kindTours]);
+  const options = useMemo(() => buildTourFilterOptions(kindTours, now), [kindTours, now]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    let r = kindTours.filter((t) => {
-      if (query && !`${t.title} ${t.destination?.name || ""} ${t.category?.name || ""}`.toLowerCase().includes(query)) return false;
+    const ctx = { now, currency: options.currency, bounds: options.bounds };
+    const list = kindTours.filter((t) => {
+      if (query && !`${t.title} ${t.destination?.name ?? ""} ${t.category?.name ?? ""}`.toLowerCase().includes(query)) return false;
       if (savedOnly && !favs.includes(t.id)) return false;
-      if (cats.length && !cats.includes(t.category?.id || "")) return false;
-      if (durs.length) { const n = tourNights(t); if (!durs.some((id) => { const b = DURS.find((x) => x.id === id); return b && n >= b.min && n <= b.max; })) return false; }
-      if (feats.length) {
-        if (feats.includes("flight") && !tourHasFlight(t)) return false;
-        if (feats.includes("hotel") && !tourHasHotel(t)) return false;
-        if (feats.includes("transfer") && !tourHasTransfer(t)) return false;
-        if (feats.includes("limited")) { const rem = tourMinRemaining(t); if (!(rem > 0 && rem <= 5)) return false; }
-      }
-      if (dep !== "any") { const nd = nextTourDate(t); if (!nd) return false; if ((new Date(nd.startDate).getTime() - now) / 86400000 > Number(dep)) return false; }
-      if (range && (t.primaryCurrency || "IRR") === priceCur) { const p = minTourPrice(t); if (p < range[0] || p > range[1]) return false; }
-      return true;
+      return matchesTour(t, filters, ctx);
     });
-    const by = {
-      price_asc: (a: ApiTour, b: ApiTour) => minTourPrice(a) - minTourPrice(b),
-      price_desc: (a: ApiTour, b: ApiTour) => minTourPrice(b) - minTourPrice(a),
-      duration: (a: ApiTour, b: ApiTour) => tourNights(a) - tourNights(b),
-      departure: (a: ApiTour, b: ApiTour) => (nextTourDate(a)?.startDate || "9999").localeCompare(nextTourDate(b)?.startDate || "9999"),
-      discount: (a: ApiTour, b: ApiTour) => tourDiscountPct(b) - tourDiscountPct(a),
-    } as Record<string, (a: ApiTour, b: ApiTour) => number>;
-    if (by[sort]) r = [...r].sort(by[sort]);
-    return r;
-  }, [kindTours, q, savedOnly, favs, cats, durs, feats, dep, range, priceCur, sort, now]);
+    return sortTours(list, sort, now);
+  }, [kindTours, q, savedOnly, favs, filters, sort, now, options.currency, options.bounds]);
 
-  useEffect(() => { setVisible(PAGE); }, [kind, dest, q, cats, durs, feats, dep, range, sort, savedOnly]);
+  useEffect(() => { setVisible(PAGE); }, [kind, q, filters, sort, savedOnly]);
+
+  const patch = useCallback((p: Partial<TourFiltersState>) => setFilters((f) => ({ ...f, ...p })), []);
+
+  const changeKind = useCallback((k: KindKey) => {
+    setKind(k);
+    setFilters(DEFAULT_TOUR_FILTERS);
+  }, []);
 
   const toggleFav = useCallback((t: ApiTour) => {
     setFavs((prev) => {
-      if (prev.includes(t.id)) { setToast({ msg: "از ذخیره‌شده‌ها حذف شد", undo: () => setFavs((p) => [...p, t.id]) }); return prev.filter((x) => x !== t.id); }
-      setToast({ msg: "در لیست ذخیره‌شده‌ها قرار گرفت" }); return [...prev, t.id];
+      if (prev.includes(t.id)) {
+        setToast({ msg: "از ذخیره‌شده‌ها حذف شد", undo: () => setFavs((p) => [...p, t.id]) });
+        return prev.filter((x) => x !== t.id);
+      }
+      setToast({ msg: "در لیست ذخیره‌شده‌ها قرار گرفت" });
+      return [...prev, t.id];
     });
   }, []);
+
   const toggleCmp = useCallback((t: ApiTour) => {
     setCmp((prev) => {
       if (prev.includes(t.id)) return prev.filter((x) => x !== t.id);
@@ -165,103 +116,150 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
       return [...prev, t.id];
     });
   }, []);
-  const clearAll = () => { setQ(""); setCats([]); setDurs([]); setFeats([]); setDep("any"); setRange(null); setSavedOnly(false); setDest(null); };
 
-  const activeCount = cats.length + durs.length + feats.length + (q ? 1 : 0) + (dep !== "any" ? 1 : 0) + (range ? 1 : 0) + (savedOnly ? 1 : 0) + (dest ? 1 : 0);
+  const clearAll = useCallback(() => { setQ(""); setFilters(DEFAULT_TOUR_FILTERS); setSavedOnly(false); }, []);
+
+  const activeCount = countActiveFilters(filters, options.bounds);
+  const priceOn = priceFilterActive(filters, options.bounds);
+
   const chips: FilterChip[] = [
     ...(q ? [{ key: "q", label: `جستجو: ${q}`, onRemove: () => setQ("") }] : []),
-    ...(dest ? [{ key: "dest", label: dests.find((d) => d.id === dest)?.name || "مقصد", onRemove: () => setDest(null) }] : []),
     ...(savedOnly ? [{ key: "saved", label: "ذخیره‌شده‌ها", onRemove: () => setSavedOnly(false) }] : []),
-    ...cats.map((c) => ({ key: `c${c}`, label: catOpts.find((o) => o.id === c)?.label || "", onRemove: () => setCats((p) => p.filter((x) => x !== c)) })),
-    ...durs.map((d) => ({ key: `d${d}`, label: DURS.find((b) => b.id === d)?.label || "", onRemove: () => setDurs((p) => p.filter((x) => x !== d)) })),
-    ...feats.map((f) => ({ key: `f${f}`, label: FEATS.find((x) => x.id === f)?.label || "", onRemove: () => setFeats((p) => p.filter((x) => x !== f)) })),
-    ...(dep !== "any" ? [{ key: "dep", label: `حرکت تا ${faDigits(dep)} روز`, onRemove: () => setDep("any") }] : []),
-    ...(range ? [{ key: "price", label: `${faDigits(range[0].toLocaleString())} – ${faDigits(range[1].toLocaleString())}`, onRemove: () => setRange(null) }] : []),
+    ...filters.destinations.map((id) => ({
+      key: `dest-${id}`,
+      label: options.destinations.find((o) => o.id === id)?.label ?? "مقصد",
+      onRemove: () => patch({ destinations: filters.destinations.filter((x) => x !== id) }),
+    })),
+    ...filters.months.map((id) => ({
+      key: `month-${id}`, label: monthLabel(id),
+      onRemove: () => patch({ months: filters.months.filter((x) => x !== id) }),
+    })),
+    ...filters.durations.map((id) => ({
+      key: `dur-${id}`,
+      label: DURATION_BUCKETS.find((b) => b.id === id)?.label ?? id,
+      onRemove: () => patch({ durations: filters.durations.filter((x) => x !== id) }),
+    })),
+    ...filters.services.map((id) => ({
+      key: `srv-${id}`, label: SERVICE_LABELS[id] ?? id,
+      onRemove: () => patch({ services: filters.services.filter((x) => x !== id) }),
+    })),
+    ...filters.transports.map((id) => ({
+      key: `trn-${id}`, label: TRANSPORT_LABELS[id] ?? id,
+      onRemove: () => patch({ transports: filters.transports.filter((x) => x !== id) }),
+    })),
+    ...filters.hotelStars.map((id) => ({
+      key: `star-${id}`, label: STAR_LABELS[id] ?? id,
+      onRemove: () => patch({ hotelStars: filters.hotelStars.filter((x) => x !== id) }),
+    })),
+    ...filters.categories.map((id) => ({
+      key: `cat-${id}`,
+      label: options.categories.find((o) => o.id === id)?.label ?? "دسته",
+      onRemove: () => patch({ categories: filters.categories.filter((x) => x !== id) }),
+    })),
+    ...(filters.availability !== "any" ? [{
+      key: "avail", label: AVAILABILITY_LABELS[filters.availability as Availability],
+      onRemove: () => patch({ availability: "any" }),
+    }] : []),
+    ...(filters.departure !== "any" ? [{
+      key: "dep",
+      label: DEPARTURE_OPTIONS.find((d) => d.value === filters.departure)?.label ?? "حرکت",
+      onRemove: () => patch({ departure: "any" }),
+    }] : []),
+    ...(filters.discountedOnly ? [{ key: "disc", label: "تخفیف‌دار", onRemove: () => patch({ discountedOnly: false }) }] : []),
+    ...(priceOn ? [{
+      key: "price",
+      label: `${faDigits(filters.priceRange[0].toLocaleString("en-US"))} – ${faDigits(filters.priceRange[1].toLocaleString("en-US"))} ${CUR_LABEL[options.currency] ?? options.currency}`,
+      onRemove: () => patch({ priceRange: [0, 0] }),
+    }] : []),
   ];
-
-  const sidebar = (
-    <>
-      {catOpts.length > 0 && <FilterSection title="دسته‌بندی" badge={cats.length}><CheckboxGroupFilter options={catOpts} selected={cats} onChange={(v) => setCats(v as string[])} /></FilterSection>}
-      {bounds[1] > bounds[0] && <FilterSection title={`محدوده قیمت (${CUR_LABEL[priceCur] || priceCur})`}><PriceHistogram bounds={bounds} range={range} setRange={setRange} step={step} /></FilterSection>}
-      <FilterSection title="مدت سفر" badge={durs.length}><CheckboxGroupFilter options={DURS.map((b) => ({ id: b.id, label: b.label }))} selected={durs} onChange={(v) => setDurs(v as string[])} /></FilterSection>
-      <FilterSection title="نزدیک‌ترین حرکت">
-        <select value={dep} onChange={(e) => setDep(e.target.value)} className="w-full h-9 px-3 rounded-md border border-black/10 bg-white text-xs font-bold outline-none">
-          <option value="any">هر زمان</option><option value="30">تا ۳۰ روز</option><option value="60">تا ۶۰ روز</option><option value="90">تا ۹۰ روز</option>
-        </select>
-      </FilterSection>
-      <FilterSection title="امکانات" badge={feats.length}><CheckboxGroupFilter options={FEATS} selected={feats} onChange={(v) => setFeats(v as string[])} /></FilterSection>
-    </>
-  );
 
   const shown = filtered.slice(0, visible);
   const cmpTours = cmp.map((id) => tours.find((t) => t.id === id)).filter(Boolean) as ApiTour[];
 
+  const sidebar = (
+    <TourFiltersSidebar
+      filters={filters}
+      onChange={setFilters}
+      options={options}
+      filteredCount={filtered.length}
+    />
+  );
+
   return (
-    <div className="tqx relative isolate" style={{ ["--ex-a" as string]: th.a, ["--ex-b" as string]: th.b, ["--ex-c" as string]: th.c } as React.CSSProperties}>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="tqx-aurora absolute -top-24 right-[-10%] w-[520px] h-[420px] rounded-full blur-[90px] opacity-[0.16]" style={{ background: `radial-gradient(circle at 30% 30%, ${th.b}, transparent 65%)` }} />
-        <div className="tqx-aurora absolute top-[38%] left-[-12%] w-[460px] h-[380px] rounded-full blur-[100px] opacity-[0.13]" style={{ background: `radial-gradient(circle at 60% 40%, ${th.c}, transparent 65%)`, animationDelay: "-7s" }} />
-      </div>
+    <div className="tqx relative" style={{ ["--ex-a" as string]: th.a, ["--ex-b" as string]: th.b, ["--ex-c" as string]: th.c } as React.CSSProperties}>
+      <ExperienceSwitcher kind={kind} setKind={changeKind} counts={counts} />
 
-      <ExperienceSwitcher kind={kind} setKind={setKind} counts={counts} />
-      <DestinationRail dests={dests} active={dest} setDest={setDest} />
-      <SpotlightRail tours={spotlight} now={now} onQuick={setQuick} />
-
-      <div className="flex gap-6 items-start">
-        <aside className="hidden lg:block w-[264px] shrink-0 sticky top-24 max-h-[calc(100vh-130px)] overflow-y-auto tqx-drawer rounded-2xl border border-black/5 bg-white/85 backdrop-blur p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-extrabold text-text-strong inline-flex items-center gap-1.5"><SlidersHorizontal className="w-4 h-4" style={{ color: th.a }} />فیلترها</span>
-            {activeCount > 0 && <button onClick={clearAll} className="text-[11px] font-bold inline-flex items-center gap-1" style={{ color: th.a }}><RotateCcw className="w-3 h-3" />پاک کردن</button>}
-          </div>
+      <div className="flex items-start gap-6">
+        <aside className="sticky top-24 hidden max-h-[calc(100vh-130px)] w-[290px] shrink-0 overflow-y-auto lg:block">
           {sidebar}
         </aside>
 
-        <div className="flex-1 min-w-0">
-          <div className="sticky top-16 z-30 mb-4 rounded-2xl border border-black/5 bg-white/85 backdrop-blur px-3 py-2.5 shadow-sm flex items-center gap-2 flex-wrap">
-            <div className="relative flex-1 min-w-[180px]">
-              <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی تور یا مقصد…  ( / )"
-                className="w-full h-10 ps-9 pe-3 rounded-xl border border-black/10 bg-white text-xs outline-none focus:border-[color:var(--ex-b)] transition" />
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+        <div className="min-w-0 flex-1">
+          <div className="sticky top-16 z-30 mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-white px-3 py-2.5 shadow-card">
+            <div className="relative min-w-[180px] flex-1">
+              <input
+                ref={searchRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="جستجوی تور یا مقصد…  ( / )"
+                className="h-10 w-full rounded-lg border border-border bg-white pe-3 ps-9 text-[12px] outline-none transition focus:border-primary"
+              />
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             </div>
-            <span className="text-[11px] text-text-muted whitespace-nowrap"><strong className="text-text-strong">{faDigits(filtered.length)}</strong> تور</span>
-            <button onClick={() => setMobile(true)} className="lg:hidden h-10 px-3 rounded-xl border border-black/10 text-xs font-bold inline-flex items-center gap-1.5">
-              <SlidersHorizontal className="w-4 h-4" />فیلتر{activeCount > 0 && <span className="px-1.5 rounded-full text-white text-[10px]" style={{ background: th.a }}>{faDigits(activeCount)}</span>}
+            <span className="whitespace-nowrap text-[12px] text-text-muted">
+              <strong className="text-text-strong">{faDigits(filtered.length)}</strong> تور
+            </span>
+            <button onClick={() => setMobile(true)} className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-[12px] font-bold lg:hidden">
+              <SlidersHorizontal className="h-4 w-4" />فیلتر
+              {activeCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[12px] text-white">{faDigits(activeCount)}</span>}
             </button>
-            <button onClick={() => setSavedOnly((v) => !v)} className={`h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${savedOnly ? "text-white border-transparent" : "border-black/10 text-text-strong hover:bg-bg-sec"}`} style={savedOnly ? { background: th.a } : undefined}>
-              <Heart className={`w-4 h-4 ${savedOnly ? "fill-current" : ""}`} />{faDigits(favs.length)}
+            <button
+              onClick={() => setSavedOnly((v) => !v)}
+              className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-[12px] font-bold transition ${savedOnly ? "border-transparent bg-primary text-white" : "border-border text-text-strong hover:bg-bg-sec"}`}
+            >
+              <Heart className={`h-4 w-4 ${savedOnly ? "fill-current" : ""}`} />{faDigits(favs.length)}
             </button>
             <SortSelect value={sort} onChange={setSort} options={SORTS} />
-            <div className="inline-flex h-10 rounded-xl border border-black/10 p-0.5 bg-bg-sec">
-              {(["grid", "board"] as const).map((v) => { const I = v === "grid" ? LayoutGrid : Rows3; return (
-                <button key={v} onClick={() => setView(v)} className={`px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition ${view === v ? "bg-white shadow-sm text-text-strong" : "text-text-muted"}`}>
-                  <I className="w-4 h-4" /><span className="hidden sm:inline">{v === "grid" ? "کارت" : "تابلو"}</span>
-                </button>); })}
+            <div className="inline-flex h-10 rounded-lg border border-border bg-bg-sec p-0.5">
+              {(["grid", "board"] as const).map((v) => {
+                const I = v === "grid" ? LayoutGrid : Rows3;
+                return (
+                  <button key={v} onClick={() => setView(v)} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12px] font-bold transition ${view === v ? "bg-white text-text-strong shadow-sm" : "text-text-muted"}`}>
+                    <I className="h-4 w-4" /><span className="hidden sm:inline">{v === "grid" ? "کارت" : "تابلو"}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <FilterChips chips={chips} className="mb-4" />
 
           {shown.length === 0 ? (
-            <div className="rounded-2xl border border-black/5 bg-white p-14 text-center">
-              <Backpack className="w-12 h-12 mx-auto mb-3 text-text-subtle" />
-              <p className="text-sm font-extrabold text-text-strong mb-1">توری با این فیلترها پیدا نشد</p>
-              <p className="text-xs text-text-muted mb-5">محدوده قیمت یا امکانات را بازتر کنید.</p>
-              <button onClick={clearAll} className="px-5 py-2.5 rounded-xl text-white text-xs font-black" style={{ background: th.a }}>پاک کردن همه فیلترها</button>
+            <div className="rounded-lg border border-border bg-white p-14 text-center">
+              <Backpack className="mx-auto mb-3 h-12 w-12 text-text-subtle" />
+              <p className="mb-1 text-sm font-extrabold text-text-strong">توری با این فیلترها پیدا نشد</p>
+              <p className="mb-5 text-[12px] text-text-muted">محدوده قیمت، ماه حرکت یا خدمات را بازتر کنید.</p>
+              <button onClick={clearAll} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-[12px] font-black text-white">
+                <RotateCcw className="h-3.5 w-3.5" />پاک کردن همه فیلترها
+              </button>
             </div>
           ) : view === "grid" ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {shown.map((t, i) => <TourGridCard key={t.id} t={t} i={i} now={now} fav={favs.includes(t.id)} onFav={() => toggleFav(t)} cmp={cmp.includes(t.id)} onCmp={() => toggleCmp(t)} onQuick={() => setQuick(t)} />)}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shown.map((t, i) => (
+                <TourGridCard key={t.id} t={t} i={i} now={now} fav={favs.includes(t.id)} onFav={() => toggleFav(t)} cmp={cmp.includes(t.id)} onCmp={() => toggleCmp(t)} onQuick={() => setQuick(t)} />
+              ))}
             </div>
           ) : (
             <div className="space-y-2.5">
-              {shown.map((t, i) => <TourBoardRow key={t.id} t={t} i={i} now={now} fav={favs.includes(t.id)} onFav={() => toggleFav(t)} cmp={cmp.includes(t.id)} onCmp={() => toggleCmp(t)} onQuick={() => setQuick(t)} />)}
+              {shown.map((t, i) => (
+                <TourBoardRow key={t.id} t={t} i={i} now={now} fav={favs.includes(t.id)} onFav={() => toggleFav(t)} cmp={cmp.includes(t.id)} onCmp={() => toggleCmp(t)} onQuick={() => setQuick(t)} />
+              ))}
             </div>
           )}
 
           {visible < filtered.length && (
             <div className="mt-8 text-center">
-              <button onClick={() => setVisible((v) => v + PAGE)} className="px-6 py-3 rounded-xl border border-black/10 bg-white text-sm font-bold text-text-strong hover:shadow-md transition">
+              <button onClick={() => setVisible((v) => v + PAGE)} className="cursor-pointer rounded-lg border border-border bg-white px-6 py-3 text-sm font-bold text-text-strong transition hover:shadow-md">
                 نمایش بیشتر ({faDigits(filtered.length - visible)} مورد دیگر)
               </button>
             </div>
@@ -272,17 +270,21 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
       <AnimatePresence>
         {cmpTours.length > 0 && (
           <motion.div initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 90, opacity: 0 }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[900] flex items-center gap-3 rounded-2xl bg-white shadow-2xl border border-black/5 px-4 py-3">
-            <Scale className="w-4 h-4" style={{ color: th.a }} />
+            className="fixed bottom-4 left-1/2 z-[900] flex -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-2xl">
+            <Scale className="h-4 w-4 text-primary" />
             <div className="flex -space-x-2">
-              {cmpTours.map((t) => { const im = extractTourImages(t.images)[0]; return (
-                <div key={t.id} className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-white bg-bg-sec">
-                  {im ? <Image src={im} alt={t.title} fill unoptimized sizes="36px" className="object-cover" /> : null}
-                </div>); })}
+              {cmpTours.map((t) => {
+                const im = extractTourImages(t.images)[0];
+                return (
+                  <div key={t.id} className="relative h-9 w-9 overflow-hidden rounded-full border-2 border-white bg-bg-sec">
+                    {im ? <Image src={im} alt={t.title} fill unoptimized sizes="36px" className="object-cover" /> : null}
+                  </div>
+                );
+              })}
             </div>
-            <span className="text-xs font-bold text-text-strong">{faDigits(cmpTours.length)} تور انتخاب شد</span>
-            <button onClick={() => setShowCmp(true)} className="px-4 py-2 rounded-xl text-white text-xs font-black" style={{ background: th.a }}>مقایسه</button>
-            <button onClick={() => setCmp([])} className="w-8 h-8 rounded-lg grid place-items-center text-slate-500 hover:bg-bg-sec"><X className="w-4 h-4" /></button>
+            <span className="text-[12px] font-bold text-text-strong">{faDigits(cmpTours.length)} تور انتخاب شد</span>
+            <button onClick={() => setShowCmp(true)} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[12px] font-black text-white">مقایسه</button>
+            <button onClick={() => setCmp([])} className="grid h-8 w-8 cursor-pointer place-items-center rounded-md text-slate-500 hover:bg-bg-sec"><X className="h-4 w-4" /></button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -290,16 +292,23 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }}
-            className="fixed bottom-4 right-4 z-[990] flex items-center gap-3 rounded-xl bg-slate-900 text-white px-4 py-3 shadow-2xl text-xs font-bold">
+            className="fixed bottom-4 right-4 z-[990] flex items-center gap-3 rounded-lg bg-slate-900 px-4 py-3 text-[12px] font-bold text-white shadow-2xl">
             {toast.msg}
-            {toast.undo && <button onClick={() => { toast.undo?.(); setToast(null); }} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25"><Undo2 className="w-3 h-3" />بازگردانی</button>}
+            {toast.undo && (
+              <button onClick={() => { toast.undo?.(); setToast(null); }} className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white/15 px-2 py-1 hover:bg-white/25">
+                <Undo2 className="h-3 w-3" />بازگردانی
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
       <QuickView tour={quick} onClose={() => setQuick(null)} />
       {showCmp && <CompareModal tours={cmpTours} onClose={() => setShowCmp(false)} onRemove={(id) => setCmp((p) => p.filter((x) => x !== id))} />}
-      <MobileFilterSheet open={mobile} onClose={() => setMobile(false)} resultCount={filtered.length} resultLabel="نمایش نتایج">{sidebar}</MobileFilterSheet>
+
+      <MobileFilterSheet open={mobile} onClose={() => setMobile(false)} resultCount={filtered.length} resultLabel="نمایش نتایج">
+        <TourFiltersSidebar filters={filters} onChange={setFilters} options={options} filteredCount={filtered.length} compact />
+      </MobileFilterSheet>
     </div>
   );
 }

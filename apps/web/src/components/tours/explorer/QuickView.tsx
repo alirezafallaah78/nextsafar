@@ -29,19 +29,19 @@ export function QuickView({ tour, onClose }: { tour: ApiTour | null; onClose: ()
           <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", damping: 28, stiffness: 260 }}
             className="tqx-drawer fixed inset-y-0 left-0 z-[960] w-full max-w-[480px] bg-white shadow-2xl overflow-y-auto">
             <div className="relative h-[220px] bg-bg-sec">
-              {imgs.length ? <Image src={imgs[gi]} alt={tour.title} fill unoptimized sizes="480px" className="object-cover" /> : <div className="absolute inset-0" style={{ background: "linear-gradient(135deg,var(--ex-a),var(--ex-b))" }} />}
+              {imgs.length ? <Image src={imgs[gi]} alt={tour.title} fill unoptimized sizes="480px" className="object-cover" /> : <div className="absolute inset-0" style={{ background: "var(--ex-a)" }} />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
               <button onClick={onClose} className="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/90 grid place-items-center text-slate-700 hover:bg-white"><X className="w-4 h-4" /></button>
-              <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-black text-white" style={{ background: "var(--ex-a)" }}>{TOUR_KIND_LABEL[tour.tourKind || "SINGLE"]}</span>
+              <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[12px] font-black text-white" style={{ background: "var(--ex-a)" }}>{TOUR_KIND_LABEL[tour.tourKind || "SINGLE"]}</span>
               <div className="absolute bottom-3 inset-x-4">
                 <h3 className="text-white font-extrabold text-lg leading-tight line-clamp-2">{tour.title}</h3>
-                <div className="text-white/80 text-[11px] mt-1 inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{stops.join(" ← ") || tour.destination?.name}</div>
+                <div className="text-white/80 text-[12px] mt-1 inline-flex items-center gap-1"><MapPin className="w-3 h-3" />{stops.join(" ← ") || tour.destination?.name}</div>
               </div>
               {imgs.length > 1 && <div className="absolute bottom-3 left-4 flex gap-1">{imgs.slice(0, 6).map((_, k) => <button key={k} onClick={() => setGi(k)} className={`h-1.5 rounded-full transition-all ${k === gi ? "w-5 bg-white" : "w-1.5 bg-white/50"}`} />)}</div>}
             </div>
 
             <div className="p-5 space-y-5">
-              <div className="flex flex-wrap gap-2 text-[11px]">
+              <div className="flex flex-wrap gap-2 text-[12px]">
                 {tourNights(tour) > 0 && <span className="px-2.5 py-1 rounded-md bg-bg-sec inline-flex items-center gap-1"><Clock className="w-3 h-3" />{faDigits(tourNights(tour))} شب</span>}
                 {tour.vehicle && <span className="px-2.5 py-1 rounded-md bg-bg-sec">{tour.vehicle.name}</span>}
                 {tourDiscountPct(tour) > 0 && <span className="px-2.5 py-1 rounded-md bg-red-500 text-white inline-flex items-center gap-1"><BadgePercent className="w-3 h-3" />٪{faDigits(tourDiscountPct(tour))}</span>}
@@ -54,7 +54,7 @@ export function QuickView({ tour, onClose }: { tour: ApiTour | null; onClose: ()
                   <div className="flex items-center flex-wrap gap-1">
                     {stops.map((s, k) => (
                       <span key={k} className="inline-flex items-center gap-1">
-                        <span className="px-2 py-1 rounded-md text-[10px] font-bold text-white" style={{ background: k === 0 ? "var(--ex-a)" : "var(--ex-b)" }}>{s}</span>
+                        <span className="px-2 py-1 rounded-md text-[12px] font-bold text-white" style={{ background: k === 0 ? "var(--ex-a)" : "var(--ex-b)" }}>{s}</span>
                         {k < stops.length - 1 && <ChevronLeft className="w-3 h-3 text-text-muted" />}
                       </span>
                     ))}
@@ -67,14 +67,14 @@ export function QuickView({ tour, onClose }: { tour: ApiTour | null; onClose: ()
                   <h4 className="text-xs font-black text-text-strong mb-2 inline-flex items-center gap-1"><CalendarDays className="w-3 h-3" />تاریخ و نرخ‌ها</h4>
                   <div className="flex flex-wrap gap-1.5 mb-3">
                     {dates.slice(0, 6).map((x, k) => (
-                      <button key={x.id} onClick={() => setDi(k)} className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${k === di ? "text-white" : "bg-bg-sec text-text"}`} style={k === di ? { background: "var(--ex-a)" } : undefined}>{jalali(x.startDate)}</button>
+                      <button key={x.id} onClick={() => setDi(k)} className={`px-2.5 py-1 rounded-md text-[12px] font-bold ${k === di ? "text-white" : "bg-bg-sec text-text"}`} style={k === di ? { background: "var(--ex-a)" } : undefined}>{jalali(x.startDate)}</button>
                     ))}
                   </div>
                   {curs.map((c) => (
                     <div key={c} className="mb-2 rounded-lg border border-black/5 overflow-hidden">
-                      <div className="px-3 py-1.5 text-[10px] font-black bg-bg-sec text-text-muted">{CUR_LABEL[c] || c}</div>
+                      <div className="px-3 py-1.5 text-[12px] font-black bg-bg-sec text-text-muted">{CUR_LABEL[c] || c}</div>
                       {RATE_ROWS.map((r) => (
-                        <div key={r.k} className="flex justify-between px-3 py-1.5 text-[11px] border-t border-black/5">
+                        <div key={r.k} className="flex justify-between px-3 py-1.5 text-[12px] border-t border-black/5">
                           <span className="text-text-muted">{r.label}</span>
                           <span className="font-bold tabular-nums text-text-strong">{faDigits(rateOf(tour, d, c, r.k).toLocaleString())}</span>
                         </div>
@@ -89,7 +89,7 @@ export function QuickView({ tour, onClose }: { tour: ApiTour | null; onClose: ()
                   <h4 className="text-xs font-black text-text-strong mb-2">بخش‌ها</h4>
                   <div className="space-y-1.5">
                     {(tour.cruiseSegments || []).map((s) => { const I = SEG_ICON[s.kind] || Plane; return (
-                      <div key={s.id} className="flex items-center gap-2 text-[11px] text-text rounded-md bg-bg-sec px-2.5 py-1.5">
+                      <div key={s.id} className="flex items-center gap-2 text-[12px] text-text rounded-md bg-bg-sec px-2.5 py-1.5">
                         <I className="w-3.5 h-3.5" style={{ color: "var(--ex-a)" }} />{SEG_LABEL[s.kind] || s.kind}{s.label ? ` — ${s.label}` : ""}
                         {s.kind === "HOTEL" && s.nights > 0 && <span className="text-text-muted">· {faDigits(s.nights)} شب</span>}
                       </div>); })}
@@ -100,7 +100,7 @@ export function QuickView({ tour, onClose }: { tour: ApiTour | null; onClose: ()
               {(tour.services || []).length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
                   {(tour.services || []).filter((s) => s.isIncluded).slice(0, 6).map((s, k) => (
-                    <span key={k} className="inline-flex items-center gap-1 text-[10px] text-text"><Check className="w-3 h-3 text-emerald-600" />{s.name}</span>
+                    <span key={k} className="inline-flex items-center gap-1 text-[12px] text-text"><Check className="w-3 h-3 text-emerald-600" />{s.name}</span>
                   ))}
                 </div>
               )}
@@ -147,7 +147,7 @@ export function CompareModal({ tours, onClose, onRemove }: { tours: ApiTour[]; o
                   {tours.map((t) => (
                     <th key={t.id} className="p-3 bg-bg-sec min-w-[160px]">
                       <div className="font-extrabold text-text-strong line-clamp-2">{t.title}</div>
-                      <button onClick={() => onRemove(t.id)} className="mt-1 text-[10px] text-red-500 font-bold">حذف</button>
+                      <button onClick={() => onRemove(t.id)} className="mt-1 text-[12px] text-red-500 font-bold">حذف</button>
                     </th>
                   ))}
                 </tr></thead>

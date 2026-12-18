@@ -64,13 +64,13 @@ export default function PriceRangeSlider({
       {/* Display Values - حداقل سمت راست، حداکثر سمت چپ در RTL */}
       <div className="flex items-center justify-between mb-4">
         <div className="px-2 py-1.5 rounded-md bg-bg-sec border border-border min-w-[80px] text-center">
-          <div className="text-[9px] text-text-muted mb-0.5">حداقل</div>
-          <div className="text-[11px] font-black text-text-strong">{format(value[0])}</div>
+          <div className="text-[12px] text-text-muted mb-0.5">حداقل</div>
+          <div className="text-[12px] font-black text-text-strong">{format(value[0])}</div>
         </div>
         <div className="flex-1 mx-2 h-px bg-border" />
         <div className="px-2 py-1.5 rounded-md bg-bg-sec border border-border min-w-[80px] text-center">
-          <div className="text-[9px] text-text-muted mb-0.5">حداکثر</div>
-          <div className="text-[11px] font-black text-text-strong">{format(value[1])}</div>
+          <div className="text-[12px] text-text-muted mb-0.5">حداکثر</div>
+          <div className="text-[12px] font-black text-text-strong">{format(value[1])}</div>
         </div>
       </div>
 

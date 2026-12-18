@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 
 /* ═══ تایپ‌های عمومی فیلتر ═══ */
-
 export interface FilterOption {
   id: string | number;
   label: string;
   icon?: LucideIcon;
+  count?: number;
 }
 
 export interface FilterSectionProps {
@@ -16,7 +16,6 @@ export interface FilterSectionProps {
   children: React.ReactNode;
 }
 
-/* ═══ فیلتر جستجو ═══ */
 export interface SearchFilterProps {
   value: string;
   onChange: (value: string) => void;
@@ -24,26 +23,19 @@ export interface SearchFilterProps {
   label?: string;
 }
 
-/* ═══ فیلتر ستاره ═══ */
 export interface StarRatingFilterProps {
   options: number[];
   selected: number[];
   onChange: (stars: number[]) => void;
 }
 
-/* ═══ فیلتر امتیاز ═══ */
-export interface RatingOption {
-  val: number;
-  label: string;
-}
-
+export interface RatingOption { val: number; label: string }
 export interface RatingFilterProps {
   options: RatingOption[];
   selected: number;
   onChange: (rating: number) => void;
 }
 
-/* ═══ فیلتر امکانات ═══ */
 export interface AmenitiesFilterProps {
   options: FilterOption[];
   selected: string[];
@@ -51,26 +43,53 @@ export interface AmenitiesFilterProps {
   columns?: 2 | 3;
 }
 
-/* ═══ فیلتر چک‌باکس ═══ */
 export interface CheckboxGroupFilterProps {
-  options: string[];
+  options: Array<string | FilterOption>;
   selected?: string[];
   onChange?: (selected: string[]) => void;
 }
 
-/* ═══ چیپ‌های موبایل ═══ */
-export interface FilterChip {
-  key: string;
+/* ═══ چیپ آیکون‌دار (مدرن) ═══ */
+export interface ChipOption {
+  id: string;
   label: string;
-  onRemove: () => void;
+  icon?: LucideIcon;
+  count?: number;
+}
+export interface IconChipFilterProps {
+  options: ChipOption[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  columns?: 1 | 2 | 3;
+  unitLabel?: string;
 }
 
-export interface FilterChipsProps {
-  chips: FilterChip[];
-  className?: string;
+/* ═══ سگمنت (تک‌انتخابی) ═══ */
+export interface SegmentOption {
+  value: string;
+  label: string;
+  icon?: LucideIcon;
+  count?: number;
+}
+export interface SegmentFilterProps {
+  options: SegmentOption[];
+  value: string;
+  onChange: (value: string) => void;
 }
 
-/* ═══ مودال فیلتر موبایل ═══ */
+/* ═══ سوییچ ═══ */
+export interface ToggleFilterProps {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  icon?: LucideIcon;
+  count?: number;
+}
+
+export interface FilterChip { key: string; label: string; onRemove: () => void }
+export interface FilterChipsProps { chips: FilterChip[]; className?: string }
+
 export interface MobileFilterSheetProps {
   open: boolean;
   onClose: () => void;

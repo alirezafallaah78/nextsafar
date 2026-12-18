@@ -100,7 +100,7 @@ export default async function TourDetailPage({ params }: Props) {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
         <div className="absolute bottom-0 inset-x-0 ns-container pb-6">
-          <nav className="flex items-center gap-1.5 text-white/80 text-[11px] md:text-xs mb-3">
+          <nav className="flex items-center gap-1.5 text-white/80 text-[12px] md:text-xs mb-3">
             <Link href="/" className="hover:text-white">خانه</Link>
             <ChevronLeft className="w-3 h-3 rtl:rotate-180" />
             <Link href="/tours" className="hover:text-white">تورها</Link>
