@@ -1,0 +1,60 @@
+/* ═══════════════════════════════════════════════════════════
+⚙️ Post Generator Settings — Theme Variables Only
+═══════════════════════════════════════════════════════════ */
+
+.ns-pg-overall-status {
+    padding: 22px 24px;
+    border-radius: var(--ns-radius);
+    margin-bottom: 22px;
+    border-inline-start: 5px solid var(--ns-success);
+    background: var(--ns-success-bg);
+    color: var(--ns-success-text);
+    box-shadow: var(--ns-shadow-card);
+}
+.ns-pg-overall-status.status-error {
+    border-inline-start-color: var(--ns-danger);
+    background: var(--ns-danger-bg);
+    color: var(--ns-danger-text);
+}
+.ns-pg-overall-status h3 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    color: inherit;
+}
+.ns-pg-overall-status ul { list-style: none; padding: 0; margin: 0; }
+.ns-pg-overall-status li {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ns-pg-overall-status li:last-child { border-bottom: none; }
+.ns-pg-overall-status .dashicons-yes { color: var(--ns-success); }
+.ns-pg-overall-status .dashicons-no { color: var(--ns-danger); }
+
+.ns-pg-migration-info {
+    background: var(--ns-info-bg);
+    color: var(--ns-info-text);
+    padding: 14px 18px;
+    border-radius: var(--ns-radius-sm);
+    border-inline-start: 4px solid var(--ns-info);
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+.ns-pg-migration-info code {
+    background: var(--ns-surface);
+    padding: 2px 8px;
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-xs);
+    font-family: var(--ns-font-mono);
+}
+
+.ns-pg-error {
+    color: var(--ns-danger-text);
+    background: var(--ns-danger-bg);
+    padding: 12px 16px;
+    border-radius: var(--ns-radius-sm);
+    border-inline-start: 4px solid var(--ns-danger);
+}

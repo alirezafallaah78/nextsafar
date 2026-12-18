@@ -1,0 +1,62 @@
+/* =========================================================
+🗺️ TravelGuide Metabox - استایل‌های خاص راهنمای سفر
+========================================================= */
+
+/* ═══ Guide Sections ═══ */
+.ns-guide-section-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: var(--ns-bg-sec);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius);
+    margin-bottom: 12px;
+}
+
+.ns-guide-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ns-guide-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ns-text-strong);
+}
+
+/* ═══ Tips List ═══ */
+.ns-tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: var(--ns-surface);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-sm);
+    margin-bottom: 8px;
+}
+
+.ns-tip-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ns-info-bg);
+    color: var(--ns-info-text);
+    border-radius: 50%;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+/* ═══ Responsive ═══ */
+@media (max-width: 768px) {
+    .ns-guide-section-item {
+        padding: 12px;
+    }
+}
