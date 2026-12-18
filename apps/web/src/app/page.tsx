@@ -53,9 +53,7 @@ export const metadata: Metadata = {
       "رزرو آنی پرواز، هتل و تور + برنامه‌ریز هوشمند سفر با AI؛ همراه با راهنمای سفر و خدمات ویزا.",
     images: [
       {
-        url: `${SITE_URL}/images/og-cover.jpg`,
-        width: 1200,
-        height: 630,
+        url: `${SITE_URL}/images/hero/Hotels.png`,
         alt: "سفر بعدی ایرانیان",
       },
     ],

@@ -42,8 +42,10 @@ export default async function HotelsRoute() {
               "@context": "https://schema.org",
               "@type": "ItemList",
               itemListElement: hotels.slice(0, 10).map((hotel, index) => ({
-                "@type": "Hotel",
+                "@type": "ListItem",
                 position: index + 1,
+                item: {
+                  "@type": "Hotel",
                 name: hotel.title,
                 image: hotel.image,
                 address: { "@type": "PostalAddress", streetAddress: hotel.address },
@@ -51,6 +53,7 @@ export default async function HotelsRoute() {
                 aggregateRating: hotel.rating
                   ? { "@type": "AggregateRating", ratingValue: hotel.rating, reviewCount: hotel.reviews || 0 }
                   : undefined,
+                },
               })),
             }),
           }}
@@ -70,8 +73,8 @@ export default async function HotelsRoute() {
         subtitle="کشور و شهر مورد نظر خود را انتخاب کنید"
         countries={countries.map((c) => ({ id: c.id, name: c.name, slug: c.slug, image: c.image }))}
         cities={cities}
-        videoSrc={["/videos/hotel-intro.webm", "/videos/hotel-intro.mp4"]}
-        videoPoster="/images/categories/hotel-poster.webp"
+        videoSrc={["/videos/hotel-intro.webm"]}
+        videoPoster="/images/categories/video-poster.webp"
       />
 
       <Suspense fallback={<ListingSkeleton />}>

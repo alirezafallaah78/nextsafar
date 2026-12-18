@@ -80,7 +80,7 @@ export function hotelUrl(i: UnifiedHotel, q?: HotelQueryInfo): string {
 
     const query = p.toString();
     return query
-      ? `/hotels/online/${encodeURIComponent(i.online.property_id)}?${query}`
+      ? `/hotels/search?${query}`
       : `/hotels/online/${encodeURIComponent(i.online.property_id)}`;
   }
 
@@ -96,7 +96,7 @@ export function onlineHotelUrl(i: UnifiedHotel, q: HotelQueryInfo): string | nul
   if (q.checkIn) p.set("checkIn", q.checkIn);
   if (q.checkOut) p.set("checkOut", q.checkOut);
   p.set("adults", String(q.adults));
-  return `/hotels/online/${encodeURIComponent(i.online.property_id)}?${p.toString()}`;
+  return `/hotels/search?${p.toString()}`;
 }
 
 export const faDigits = (v: string | number) =>
@@ -272,7 +272,7 @@ export function buildHotelUrl(hotel: Hotel | { slug: string; id?: number }): str
   }
   
   if (hotel.id) {
-    return `/hotels/hotel-${hotel.id}`;
+    return `/hotels`;
   }
   
   return "#";

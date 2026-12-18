@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-const DESTINATION_HERO_IMAGE = "/images/hero/Travel-Destinations.png";
+const DESTINATION_HERO_IMAGE = "/images/hero/Destinations.png";
 
 export default function DestinationHero() {
   return (

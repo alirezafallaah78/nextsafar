@@ -37,7 +37,7 @@ export const HERO_TABS: Record<string, HeroTabConfig> = {
   restaurant: {
     title: "شکم‌گردی در سفر",
     subtitle: "بهترین رستوران‌ها و کافه‌های هر مقصد",
-    images: ["/images/hero/Restaurant.png"],
+    images: ["/images/hero/Restaurants.png"],
   },
   airport: {
     title: "فرودگاه رو مثل حرفه‌ای‌ها بشناس",
@@ -52,12 +52,12 @@ export const HERO_TABS: Record<string, HeroTabConfig> = {
   travelguide: {
     title: "مثل یک محلی سفر کن",
     subtitle: "راهنماهای کامل سفر به سراسر جهان",
-    images: ["/images/hero/Travel-Guide.png"],
+    images: ["/images/hero/Tours.png"],
   },
 };
 
 export const HERO_FALLBACK: HeroTabConfig = {
   title: "به کجا می‌خواهید بروید؟",
   subtitle: "پرواز، هتل، تور و ویزا؛ همه یکجا در سفر بعدی",
-  images: ["/images/hero/destination-1.jpg"],
+  images: ["/images/hero/Destinations.png"],
 };

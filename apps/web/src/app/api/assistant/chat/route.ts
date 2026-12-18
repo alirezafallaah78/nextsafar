@@ -5,6 +5,7 @@ import {
   getClientIp,
   rateLimitResponse,
 } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/security/origin-guard";
 
 const WP = process.env.NEXT_PUBLIC_WP_API_URL || "http://nextsafar.local/wp-json";
 
@@ -44,7 +45,10 @@ export async function POST(req: NextRequest) {
     const sessionCookie = cookieStore.get("ns_session")?.value;
     const key = sessionCookie ? `user:${sessionCookie.slice(0, 16)}` : `ip:${getClientIp(req)}`;
 
-    const check = limiter.check(key);
+    const csrf = assertSameOrigin(req);
+    if (csrf) return csrf;
+
+    const check = await limiter.check(key);
     if (!check.success) return rateLimitResponse(check);
 
     const res = await fetch(`${WP}/nextsafar/v1/ai-trip-planner/chat`, {
@@ -74,9 +78,7 @@ export async function POST(req: NextRequest) {
         "X-RateLimit-Reset": String(check.reset),
       },
     });
-
-    const setCookie = res.headers.get("set-cookie");
-    if (setCookie) out.headers.set("set-cookie", setCookie);
+    // ست‌کوکیِ وردپرس هرگز به مرورگر پاس داده نمی‌شود
 
     return out;
   } catch (e) {

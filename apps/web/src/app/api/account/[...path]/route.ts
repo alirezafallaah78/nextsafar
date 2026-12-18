@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { buildApiUrl } from "@/lib/api/config";
 import { SESSION_COOKIE } from "@/lib/api/auth-config";
+import { assertSameOrigin } from "@/lib/security/origin-guard";
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
@@ -23,6 +24,10 @@ const MAX_JSON_SIZE = 50 * 1024; // 50KB
 const MAX_FORM_SIZE = 5 * 1024 * 1024; // 5MB (آواتار)
 
 async function proxy(req: NextRequest, method: string, ctx: Ctx) {
+  if (method !== "GET") {
+    const csrf = assertSameOrigin(req);
+    if (csrf) return csrf;
+  }
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) {

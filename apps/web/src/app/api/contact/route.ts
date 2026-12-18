@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { buildApiUrl } from "@/lib/api/config";
 import { RateLimiter, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/security/origin-guard";
 
 const limiter = new RateLimiter({ windowMs: 60 * 60 * 1000, limit: 5, name: "contact" });
 
 export async function POST(req: Request) {
+  const csrf = assertSameOrigin(req);
+  if (csrf) return csrf;
+
   const ip = getClientIp(req);
-  const check = limiter.check(`ip:${ip}`);
+  const check = await limiter.check(`ip:${ip}`);
   if (!check.success) return rateLimitResponse(check);
 
   const body = await req.json().catch(() => null);

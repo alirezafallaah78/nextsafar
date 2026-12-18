@@ -5,11 +5,12 @@ import { warnEnvOnce } from './src/lib/env';
 warnEnvOnce();
 
 const isProd = process.env.NODE_ENV === 'production';
+const ALLOW_TS_ERRORS = process.env.NS_ALLOW_TS_ERRORS === '1';
 
 const cspHeader = isProd
   ? [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+      "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https: http:",
       "font-src 'self' data:",
@@ -33,8 +34,8 @@ const cspHeader = isProd
     ].join('; ');
 
 const nextConfig: NextConfig = {
-  typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
+  typescript: { ignoreBuildErrors: ALLOW_TS_ERRORS },
+  eslint: { ignoreDuringBuilds: ALLOW_TS_ERRORS },
   allowedDevOrigins: ['nextsafar.local', 'localhost', '127.0.0.1'],
 
   images: {
@@ -56,6 +57,19 @@ const nextConfig: NextConfig = {
     qualities: [50, 70, 75, 80, 85, 90, 100], // ✅ اضافه شد
   },
 
+  async redirects() {
+    return [
+      { source: '/travel-guides', destination: '/destinations', permanent: false },
+      { source: '/travel-guides/:slug*', destination: '/destinations', permanent: false },
+      { source: '/travel-news', destination: '/destinations', permanent: false },
+      { source: '/travel-news/:slug*', destination: '/destinations', permanent: false },
+      { source: '/tourism', destination: '/tours', permanent: false },
+      { source: '/tourism/:slug*', destination: '/tours', permanent: false },
+      { source: '/hotels/online/:path*', destination: '/hotels', permanent: false },
+      { source: '/blog', destination: '/destinations', permanent: false },
+    ];
+  },
+
   async rewrites() {
     return [
       {
@@ -73,7 +87,6 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-XSS-Protection', value: '1; mode=block' },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(self), payment=()',

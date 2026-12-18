@@ -94,8 +94,10 @@ export default async function CountryOrHotelPage({ params }: Props) {
                 "@context": "https://schema.org",
                 "@type": "ItemList",
                 itemListElement: countryHotels.slice(0, 10).map((hotel, index) => ({
-                  "@type": "Hotel",
+                  "@type": "ListItem",
                   position: index + 1,
+                  item: {
+                    "@type": "Hotel",
                   name: hotel.title,
                   image: hotel.image,
                   address: { "@type": "PostalAddress", streetAddress: hotel.address },
@@ -107,6 +109,7 @@ export default async function CountryOrHotelPage({ params }: Props) {
                         reviewCount: hotel.reviews || 0,
                       }
                     : undefined,
+                  },
                 })),
               }),
             }}
@@ -137,8 +140,8 @@ export default async function CountryOrHotelPage({ params }: Props) {
     countries={[{ id: country.id, name: country.name, slug: country.slug, image: country.image }]}
     cities={countryCities}
     initialCountryId={country.id}
-    videoSrc={["/videos/hotel-intro.webm", "/videos/hotel-intro.mp4"]}
-    videoPoster="/images/categories/hotel-poster.webp"
+    videoSrc={["/videos/hotel-intro.webm"]}
+    videoPoster="/images/categories/video-poster.webp"
   />
 )}
 

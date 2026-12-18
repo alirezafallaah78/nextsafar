@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Search, MapPin, BedDouble, Backpack, Stamp, UtensilsCrossed, Plane, BookOpen, Newspaper } from "lucide-react";
 import hotelsData from "@/data/hotels.json";
 import destinationsData from "@/data/destinations.json";
@@ -125,7 +126,7 @@ export default async function SearchPage({ searchParams }: Props) {
                 >
                   <div className="relative aspect-[16/9] bg-bg-sec">
                     {hotel.image && (
-                      <img src={hotel.image} alt={hotel.title} className="w-full h-full object-cover" />
+                      <Image src={hotel.image} alt={hotel.title} width={480} height={320} sizes="(max-width: 768px) 100vw, 33vw" className="w-full h-full object-cover" />
                     )}
                   </div>
                   <div className="p-4">
@@ -164,7 +165,7 @@ export default async function SearchPage({ searchParams }: Props) {
                 >
                   <div className="relative aspect-[16/9] bg-bg-sec">
                     {dest.image && (
-                      <img src={dest.image} alt={dest.title} className="w-full h-full object-cover" />
+                      <Image src={dest.image} alt={dest.title} width={480} height={320} sizes="(max-width: 768px) 100vw, 33vw" className="w-full h-full object-cover" />
                     )}
                   </div>
                   <div className="p-4">
@@ -203,7 +204,7 @@ export default async function SearchPage({ searchParams }: Props) {
                 >
                   <div className="relative aspect-[16/9] bg-bg-sec">
                     {tour.image && (
-                      <img src={tour.image} alt={tour.title} className="w-full h-full object-cover" />
+                      <Image src={tour.image} alt={tour.title} width={480} height={320} sizes="(max-width: 768px) 100vw, 33vw" className="w-full h-full object-cover" />
                     )}
                   </div>
                   <div className="p-4">

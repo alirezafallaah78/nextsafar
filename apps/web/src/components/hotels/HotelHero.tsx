@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-const HOTEL_HERO_IMAGE = "/images/hero/Hotel.png";
+const HOTEL_HERO_IMAGE = "/images/hero/Hotels.png";
 
 export default function HotelHero() {
   return (

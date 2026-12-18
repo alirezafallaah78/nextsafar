@@ -6,7 +6,7 @@ import AccountShell from "@/components/account/AccountShell";
 /* ✅ FIX: گارد احراز هویت داینامیک است */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "پنل کاربری | سفر بعدی" };
+export const metadata: Metadata = { title: "پنل کاربری | سفر بعدی", robots: { index: false, follow: false } };
 
 export default async function AccountLayout({
   children,

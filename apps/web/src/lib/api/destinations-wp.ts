@@ -7,7 +7,7 @@ import { wpFetchSafe } from "./fetch-safe";
 import { getFeaturedImage } from "./wordpress";
 import type { Destination } from "@/types/destination";
 
-const PLACEHOLDER = "/images/placeholder.jpg";
+const PLACEHOLDER = "/images/placeholder.svg";
 
 interface NsTermRef { id: number; name: string; slug: string }
 

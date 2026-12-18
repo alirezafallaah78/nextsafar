@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Ship, Train, Plane, Hotel, Bus, MapPin, Clock } from "lucide-react";
 import { faDigits } from "@/lib/api/hotels";
 import type { ApiTour, ApiRatePrice } from "@/types/tour";
+import { applyDiscount } from "@/lib/pricing/tour-rates";
 
 const CUR: Record<string, string> = { IRR: "تومان", USD: "دلار", EUR: "یورو", AED: "درهم", TRY: "لیر", GBP: "پوند" };
 const RATES = [
@@ -14,7 +15,7 @@ const SEG_LABEL: Record<string, string> = { FLIGHT: "پرواز", HOTEL: "هتل
 function RateTable({ prices, currencies, discounts }: { prices?: ApiRatePrice[]; currencies: string[]; discounts?: Record<string, number> }) {
   if (!prices || !prices.length) return null;
   const disc = (c: string) => Number(discounts?.[c]) || 0;
-  const get = (c: string, f: string) => { const p = prices.find((x) => x.currency === c); const v = p ? (p as unknown as Record<string, number>)[f] || 0 : 0; return Math.round(v * (1 - disc(c) / 100)); };
+  const get = (c: string, f: string) => { const p = prices.find((x) => x.currency === c); const v = p ? (p as unknown as Record<string, number>)[f] || 0 : 0; return applyDiscount(v, disc(c)); };
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-right text-xs">

@@ -196,7 +196,7 @@ export const CATEGORY_HERO_IMAGES = {
   hotels: "/images/hero/Hotels.png",
   destinations: "/images/hero/Destinations.png", // می‌توانید تغییر دهید
   restaurants: "/images/hero/Restaurants.png", // برای آینده
-  guides: "/images/hero/Travel-Guide.png", // برای آینده
+  guides: "/images/hero/Tours.png", // برای آینده
   airports: "/images/hero/Airports.png", // برای آینده
 } as const;
 

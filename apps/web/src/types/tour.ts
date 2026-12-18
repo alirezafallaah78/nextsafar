@@ -66,6 +66,60 @@ export interface ApiTour {
   secondaryCurrency?: string | null;
   discounts?: Record<string, number>;
   fixedPrimaryRates?: Record<string, number> | null;
+  tourKind?: "SINGLE" | "COMBINED" | "CRUISE" | "TRAIN" | string | null;
+  vehicle?: ApiTourVehicle | null;
+  vehicleNights?: number | null;
+  cruiseSegments?: ApiTourSegment[];
+  places?: ApiTourPlace[];
+  hotelPackages?: ApiTourHotelPackage[];
+}
+
+export interface ApiRatePrice {
+  id?: string;
+  currency: string;
+  doublePrice?: number;
+  singlePrice?: number;
+  extraBedPrice?: number;
+  childNoBedPrice?: number;
+  infantPrice?: number;
+}
+
+export interface ApiTourVehicle {
+  id: string;
+  name: string;
+  slug?: string;
+  kind?: string;
+  operator?: string | null;
+  stars?: number | null;
+  capacity?: number | null;
+  featuredImage?: string | null;
+}
+
+export interface ApiTourSegment {
+  id: string;
+  kind: string;
+  priority?: number;
+  label?: string | null;
+  nights: number;
+  originText?: string | null;
+  destinationText?: string | null;
+  roundTrip?: boolean;
+  prices?: ApiRatePrice[];
+}
+
+export interface ApiTourPlace {
+  id: string;
+  index: number;
+  nights: number;
+  label?: string | null;
+  destination?: ApiTourDestination | null;
+}
+
+export interface ApiTourHotelPackage {
+  id: string;
+  priority?: number;
+  label?: string | null;
+  prices?: ApiRatePrice[];
 }
 
 export interface ApiToursResponse {

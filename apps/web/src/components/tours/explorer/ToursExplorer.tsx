@@ -58,14 +58,13 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
   const [quick, setQuick] = useState<ApiTour | null>(null);
   const [showCmp, setShowCmp] = useState(false);
   const [visible, setVisible] = useState(PAGE);
-  const [now, setNow] = useState(() => Date.now());
+  const [now] = useState(() => Date.now());
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
   const [mobile, setMobile] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { try { const raw = localStorage.getItem(FAV_KEY); if (raw) setFavs(JSON.parse(raw)); } catch { /* noop */ } }, []);
   useEffect(() => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* noop */ } }, [favs]);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), 4200); return () => clearTimeout(id); }, [toast]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {

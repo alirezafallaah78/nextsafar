@@ -37,8 +37,7 @@ export async function GET(
     const out = NextResponse.json(data, { status: res.status });
 
     /* کوکی session مهمان را برگردان */
-    const setCookie = res.headers.get("set-cookie");
-    if (setCookie) out.headers.set("set-cookie", setCookie);
+    // ست‌کوکیِ وردپرس هرگز به مرورگر پاس داده نمی‌شود
 
     return out;
   } catch {

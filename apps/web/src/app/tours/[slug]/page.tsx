@@ -3,13 +3,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
-  Clock, Plane, MapPin, Check, X, Home, ChevronLeft,
+  Clock, Plane, MapPin, Check, X, ChevronLeft,
 } from "lucide-react";
 import {
   getTourBySlug,
   getTours,
   extractTourImages,
   splitTourServices,
+  minTourPrice,
 } from "@/lib/api/tours";
 import { faDigits } from "@/lib/api/hotels";
 import TourHotels from "@/components/tours/TourHotels";
@@ -18,6 +19,8 @@ import TourBookingPanel from "@/components/tours/TourBookingPanel";
 import { TOUR_KIND_LABEL } from "@/lib/api/tours";
 
 interface Props { params: Promise<{ slug: string }> }
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://nextsafar.com";
 
 export async function generateStaticParams() {
   const tours = await getTours({ limit: 100 });
@@ -32,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${tour.title} | سفر بعدی ایرانیان`,
     description: tour.description?.slice(0, 160) || "",
+    alternates: { canonical: `${SITE_URL}/tours/${tour.slug}` },
     openGraph: {
       title: tour.title,
       description: tour.description?.slice(0, 160) || "",
@@ -49,8 +53,35 @@ export default async function TourDetailPage({ params }: Props) {
   const images = extractTourImages(tour.images);
   const { included, excluded } = splitTourServices(tour);
 
+  const price = minTourPrice(tour);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TouristTrip",
+        name: tour.title,
+        description: tour.description?.slice(0, 300) || undefined,
+        image: images.slice(0, 5),
+        touristType: tour.category?.name || undefined,
+        offers: price > 0 ? {
+          "@type": "Offer", price, priceCurrency: tour.primaryCurrency || "IRR",
+          availability: "https://schema.org/InStock", url: `${SITE_URL}/tours/${tour.slug}`,
+        } : undefined,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "خانه", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "تورها", item: `${SITE_URL}/tours` },
+          { "@type": "ListItem", position: 3, name: tour.title, item: `${SITE_URL}/tours/${tour.slug}` },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* Hero */}
       <div className="relative h-[300px] md:h-[450px] w-full bg-bg-sec">
         {images[0] ? (
@@ -215,19 +246,6 @@ export default async function TourDetailPage({ params }: Props) {
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 space-y-4">
             <TourBookingPanel tour={tour} />
-
-            <Link
-              href="/contact-us"
-              className="block w-full text-center py-3 rounded-lg bg-tour hover:bg-tour/90 text-white text-sm font-black shadow-md transition"
-            >
-              درخواست رزرو تور
-            </Link>
-            <Link
-              href="/tours"
-              className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-lg border border-border text-xs font-bold text-text-muted hover:border-tour hover:text-tour transition"
-            >
-              <Home className="w-3.5 h-3.5" /> مشاهده همه تورها
-            </Link>
           </aside>
         </div>
       </div>

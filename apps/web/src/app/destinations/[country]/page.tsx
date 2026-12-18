@@ -108,8 +108,8 @@ export default async function CountryOrDestinationPage({ params }: Props) {
             countries={[{ id: country.id, name: country.name, slug: country.slug, image: country.image }]}
             cities={country.cities}
             initialCountryId={country.id}
-            videoSrc={["/videos/destination-intro.webm", "/videos/destination-intro.mp4"]}
-            videoPoster="/images/categories/destination-poster.webp"
+            videoSrc={["/videos/destination-intro.webm"]}
+            videoPoster="/images/categories/video-poster.webp"
           />
         )}
 

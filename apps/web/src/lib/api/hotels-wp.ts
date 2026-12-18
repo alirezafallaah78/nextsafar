@@ -7,7 +7,7 @@ import { wpFetchSafe } from "./fetch-safe";
 import { getFeaturedImage } from "./wordpress";
 import type { Hotel, HotelNearLocation } from "@/types/hotel";
 
-const PLACEHOLDER = "/images/placeholder.jpg";
+const PLACEHOLDER = "/images/placeholder.svg";
 
 interface NsTermRef {
   id: number;
@@ -113,6 +113,9 @@ export function mapWpHotel(post: WpHotelPost): Hotel {
 
   // قیمت در WP دلاری است؛ فقط با نرخ تومانِ تنظیم‌شده نمایش داده می‌شود
   const usdRate = Number(process.env.USD_TO_TOMAN || 0);
+  if (!usdRate && ns.price_usd) {
+    console.warn("[hotels-wp] USD_TO_TOMAN تنظیم نشده — قیمت تومان صفر نمایش داده می‌شود.");
+  }
   const price = ns.price_usd && usdRate > 0 ? Math.round(ns.price_usd * usdRate) : 0;
 
   return {
@@ -155,14 +158,24 @@ export function mapWpHotel(post: WpHotelPost): Hotel {
 }
 
 /* ═══ دریافت همه هتل‌ها (صفحه‌بندی WP) ═══ */
+async function fetchWpHotelPage(page: number): Promise<WpHotelPost[] | null> {
+  return wpFetchSafe<WpHotelPost[]>(`/wp/v2/hotel?per_page=100&page=${page}&_embed=1`, {
+    next: { revalidate: 300, tags: ["hotels"] },
+  });
+}
+
+/** صفحه‌ی اول ترتیبی، بقیه موازی */
 async function fetchAllWpHotelPosts(): Promise<WpHotelPost[]> {
-  const all: WpHotelPost[] = [];
-  for (let page = 1; page <= 5; page++) {
-    const batch = await wpFetchSafe<WpHotelPost[]>(
-      `/wp/v2/hotel?per_page=100&page=${page}&_embed=1`,
-      { next: { revalidate: 300 } },
-    );
-    if (!batch) break;
+  const maxPages = Math.max(1, Number(process.env.WP_HOTELS_MAX_PAGES || 10));
+  const first = await fetchWpHotelPage(1);
+  if (!first) return [];
+  const all: WpHotelPost[] = [...first];
+  if (first.length < 100) return all;
+  const rest = await Promise.all(
+    Array.from({ length: maxPages - 1 }, (_, i) => fetchWpHotelPage(i + 2)),
+  );
+  for (const batch of rest) {
+    if (!batch || batch.length === 0) break;
     all.push(...batch);
     if (batch.length < 100) break;
   }

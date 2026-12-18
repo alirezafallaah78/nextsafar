@@ -48,11 +48,11 @@ export async function POST(req: Request) {
 
     // ✅ Rate limit per IP
     const ip = getClientIp(req);
-    const ipCheck = perIpLimiter.check(`ip:${ip}`);
+    const ipCheck = await perIpLimiter.check(`ip:${ip}`);
     if (!ipCheck.success) return rateLimitResponse(ipCheck);
 
     // ✅ Rate limit per phone
-    const phoneCheck = perPhoneLimiter.check(`phone:${phone}`);
+    const phoneCheck = await perPhoneLimiter.check(`phone:${phone}`);
     if (!phoneCheck.success) return rateLimitResponse(phoneCheck);
 
     const res = await fetch(buildApiUrl(`${WP_AUTH_BASE}/verify-otp`), {

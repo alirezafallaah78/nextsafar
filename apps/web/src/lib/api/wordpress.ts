@@ -114,21 +114,21 @@ export async function getLatestNews(limit = 6) {
 
 // ========================== Image Helpers ==========================
 export function getFeaturedImage(post: any): string {
-  if (!post) return "/images/placeholder.jpg";
+  if (!post) return "/images/placeholder.svg";
   const featured = post._embedded?.["wp:featuredmedia"]?.[0];
   if (featured?.source_url) return featured.source_url;
   if (featured?.media_details?.sizes?.large?.source_url) {
     return featured.media_details.sizes.large.source_url;
   }
-  return "/images/placeholder.jpg";
+  return "/images/placeholder.svg";
 }
 
 export function getTermImage(term: any): string {
-  if (!term) return "/images/placeholder.jpg";
+  if (!term) return "/images/placeholder.svg";
   const image =
     getTermMeta(term, "_tourism_image") || getTermMeta(term, "term_flag");
   if (image) return image;
-  return "/images/placeholder.jpg";
+  return "/images/placeholder.svg";
 }
 
 // ========================== URL Builders ==========================
@@ -157,7 +157,7 @@ export function buildTermUrl(term: any): string {
   const taxonomy = term.taxonomy;
 
   /* ✅ شهر توریستی → صفحه کالکشن (همون مسیر استاندارد /tourism/[slug]) */
-  if (taxonomy === "tourism") return `/tourism/${slug}`;
+  if (taxonomy === "tourism") return `/destinations`;
 
   /* بقیه تاکسونومی‌ها → فیلتر روی صفحه آرشیو */
   const taxMap: Record<string, string> = {
