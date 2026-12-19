@@ -1,5 +1,5 @@
 import type { NearbyResponse, TripEntity } from "@/types/map";
-import { wpFetch } from "./wp-client";
+import { coreFetch } from "./core-client";
 
 /* ═══ گسترش NearbyResponse برای شامل کردن has_center ═══ */
 export interface NearbyResponseFull extends NearbyResponse {
@@ -42,7 +42,7 @@ export async function getMapConfig(): Promise<MapTileConfig> {
   } catch {}
 
   try {
-    const res = await wpFetch("nextsafar/v1/map/config", {
+    const res = await coreFetch("maps/config", {
       cache: "no-store",
     });
     if (res.ok) {
@@ -65,7 +65,7 @@ export async function getTripEntities(
   if (!refs.length) return [];
   const q = refs.map((r) => `${r.type}:${r.slug}`).join(",");
   try {
-    const res = await wpFetch(`nextsafar/v1/map/entities?refs=${encodeURIComponent(q)}`);
+    const res = await coreFetch(`maps/entities?refs=${encodeURIComponent(q)}`);
     if (!res.ok) return [];
     const data = await res.json();
     return data.entities ?? [];
@@ -78,7 +78,7 @@ export async function getTripEntities(
 export async function getPlanEntities(planId: number): Promise<TripEntity[]> {
   if (!planId) return [];
   try {
-    const res = await wpFetch(`nextsafar/v1/map/plan-entities?plan_id=${planId}`);
+    const res = await coreFetch(`maps/plan-entities?plan_id=${planId}`);
     if (!res.ok) return [];
     const data = await res.json();
     return data.entities ?? [];
@@ -93,8 +93,8 @@ export async function getPostCoords(
   slug: string,
 ): Promise<{ lat: number; lng: number } | null> {
   try {
-    const res = await wpFetch(
-      `nextsafar/v1/map/coords?post_type=${postType}&slug=${encodeURIComponent(slug)}`,
+    const res = await coreFetch(
+      `maps/coords?post_type=${postType}&slug=${encodeURIComponent(slug)}`,
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -122,7 +122,7 @@ export async function getNearbyPlaces(params: {
     limit: String(params.limit ?? 12),
   });
   try {
-    const res = await wpFetch(`nextsafar/v1/map/nearby?${q}`);
+    const res = await coreFetch(`maps/nearby?${q}`);
     if (!res.ok) return null;
     return await res.json();
   } catch {

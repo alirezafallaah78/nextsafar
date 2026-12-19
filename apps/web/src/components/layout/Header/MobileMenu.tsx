@@ -39,42 +39,13 @@ import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import UserAvatar from "@/components/ui/UserAvatar";
 import Logo from "./Logo";
+import { getIconForUrl } from "../menu-icons";
 
 interface MobileMenuProps {
   mainMenuItems: MenuItem[];
   secMenuItems: MenuItem[];
   mobileMenuItems?: MenuItem[];
   onAiTripClick?: () => void;
-}
-
-/* ═══ نگاشت آیکون بر اساس URL ═══ */
-const URL_ICON_MAP: Record<string, any> = {
-  "/": Home,
-  "/flights": Plane,
-  "/hotels": BedDouble,
-  "/tours": Backpack,
-  "/visas": Stamp,
-  "/destinations": MapPin,
-  "/travel-guides": BookOpen,
-  "/travelguide": BookOpen,
-  "/airports": PlaneTakeoff,
-  "/airport": PlaneTakeoff,
-  "/restaurants": UtensilsCrossed,
-  "/restaurant": UtensilsCrossed,
-  "/hospitals": Stethoscope,
-  "/hospital": Stethoscope,
-  "/travel-news": Newspaper,
-  "/travelnews": Newspaper,
-  "/about-us": Building2,
-  "/about": Building2,
-  "/contact-us": Phone,
-  "/contact": Phone,
-  "/terms": FileText,
-  "/privacy": Shield,
-};
-
-function getIconForUrl(url: string) {
-  return URL_ICON_MAP[url] ?? Compass;
 }
 
 /* ═══ صفحات استاتیک که همیشه در منوی موبایل هستند ═══ */

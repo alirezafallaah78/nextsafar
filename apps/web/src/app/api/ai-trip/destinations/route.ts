@@ -1,27 +1,16 @@
 import { NextResponse } from "next/server";
 
-const WP =
-  process.env.NEXT_PUBLIC_WP_API_URL || "http://nextsafar.local/wp-json";
+const CORE = process.env.CORE_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
 export const revalidate = 3600;
 
-/* لیست شهرها برای اتوکامپلیت مقصد */
+/* لیست شهرها برای اتوکامپلیت مقصد — از Node.js Core */
 export async function GET() {
   try {
-    const res = await fetch(`${WP}/nextsafar/v1/geo/world`, {
-      next: { revalidate: 3600 },
-    });
+    const res = await fetch(`${CORE}/ai/destinations`, { next: { revalidate: 3600 } });
     if (!res.ok) return NextResponse.json({ items: [] });
-
     const data = await res.json();
-    const items: { city: string; country: string }[] = [];
-
-    for (const c of data.countries || []) {
-      for (const city of c.cities || []) {
-        items.push({ city: city.name, country: c.name });
-      }
-    }
-    return NextResponse.json({ items });
+    return NextResponse.json({ items: data.items ?? [] });
   } catch {
     return NextResponse.json({ items: [] });
   }

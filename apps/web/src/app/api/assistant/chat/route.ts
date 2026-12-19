@@ -7,7 +7,7 @@ import {
 } from "@/lib/rate-limit";
 import { assertSameOrigin } from "@/lib/security/origin-guard";
 
-const WP = process.env.NEXT_PUBLIC_WP_API_URL || "http://nextsafar.local/wp-json";
+const CORE = process.env.CORE_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
 /* ═══ Rate Limiter ═══
  *   ۳۰ پیام در ساعت per user — بیشتر از generate چون chat تعاملی است */
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const check = await limiter.check(key);
     if (!check.success) return rateLimitResponse(check);
 
-    const res = await fetch(`${WP}/nextsafar/v1/ai-trip-planner/chat`, {
+    const res = await fetch(`${CORE}/ai/chat`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify(validation.data),
       cache: "no-store",
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(50000),
     });
 
     const data = await res.json().catch(() => null);
@@ -78,7 +78,9 @@ export async function POST(req: NextRequest) {
         "X-RateLimit-Reset": String(check.reset),
       },
     });
-    // ست‌کوکیِ وردپرس هرگز به مرورگر پاس داده نمی‌شود
+    // کوکی session مهمان Core به مرورگر پاس داده می‌شود
+    const setCookies = (res.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ?? [];
+    for (const c of setCookies) out.headers.append("Set-Cookie", c);
 
     return out;
   } catch (e) {

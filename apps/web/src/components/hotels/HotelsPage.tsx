@@ -68,9 +68,7 @@ export default function HotelsPage({ data }: Props) {
           itemLabel="هتل"
         />
       }
-      mobileFilterChips={
-        <MobileFilterChips filters={filters} onFiltersChange={setFilters} />
-      }
+      
       mobileMap={
         mapPoints.length > 0 ? (
           <ResponsiveMap

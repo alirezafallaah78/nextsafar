@@ -631,3 +631,197 @@
   .ns-rail-x::-webkit-scrollbar { display: none; }
   .ns-rail-x > * { scroll-snap-align: start; flex: 0 0 auto; }
 }
+
+/* ═══════════ MobileDock — سیستم دکمه‌های شناور پایین ═══════════ */
+:root {
+  --ns-dock-h: 0px;
+  --ns-dock-row: 64px;
+  --ns-dock-support: 56px;
+  --ns-dock-gap: 8px;
+  --ns-dock-inset: 10px;
+  --ns-dock-context: 44px;
+}
+
+@media (max-width: 1023px) {
+  body { padding-bottom: var(--ns-dock-h); }
+}
+
+.ns-dock {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ns-dock-inset));
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s;
+}
+.ns-dock[data-visible="false"] {
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ns-dock-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ns-dock-context);
+}
+.ns-dock-row { display: flex; align-items: stretch; gap: var(--ns-dock-gap); }
+
+.ns-dock-main {
+  flex: 1;
+  min-width: 0;
+  height: var(--ns-dock-row);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.ns-dock-support {
+  width: var(--ns-dock-support);
+  height: var(--ns-dock-row);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.ns-dock-support:hover { border-color: var(--color-primary); }
+.ns-dock-support:active { transform: scale(0.95); }
+
+.ns-dock-nav { display: grid; grid-template-columns: repeat(4, 1fr); height: 100%; }
+.ns-dock-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ns-dock-nav-indicator {
+  position: absolute;
+  inset: 6px 8px;
+  border-radius: 12px;
+  background: var(--color-primary-lightest);
+}
+
+.ns-dock-pills { display: flex; align-items: center; gap: 8px; }
+.ns-dock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.ns-dock-pill:hover { border-color: var(--color-primary); }
+.ns-dock-pill:active { transform: scale(0.96); }
+.ns-dock-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 10px;
+}
+.ns-dock-sort { position: relative; }
+.ns-dock-sort select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+  cursor: pointer;
+  max-width: 110px;
+}
+.ns-dock-sort select:focus { outline: none; }
+
+/* اسکرولبار اختصاصی شیت‌های داک */
+.ns-dock-sheet-scroll { scrollbar-width: thin; scrollbar-color: var(--color-primary-light) transparent; }
+.ns-dock-sheet-scroll::-webkit-scrollbar { width: 6px; }
+.ns-dock-sheet-scroll::-webkit-scrollbar-track { background: transparent; }
+.ns-dock-sheet-scroll::-webkit-scrollbar-thumb { background: var(--color-primary-light); border-radius: 999px; }
+.ns-dock-sheet-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-dock, .ns-dock-pill, .ns-dock-support { transition: none; }
+}
+/* ═══════════ MobileDock — اصلاحات: نوع نمایش، مرتب‌سازی جمع‌وجور، ریل ═══════════ */
+.ns-dock-context {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ns-dock-context::-webkit-scrollbar { display: none; }
+.ns-dock-pills { flex-shrink: 0; }
+.ns-dock-pill { flex-shrink: 0; }
+
+.ns-dock-sort { padding: 0 10px; gap: 4px; }
+.ns-dock-sort select { max-width: 74px; font-size: 11px; }
+
+.ns-dock-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  flex-shrink: 0;
+}
+.ns-dock-view button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.ns-dock-view button.is-active { background: var(--color-primary); color: #fff; }
+
+.ns-dock-saved.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-lightest);
+  color: var(--color-primary-dark);
+}

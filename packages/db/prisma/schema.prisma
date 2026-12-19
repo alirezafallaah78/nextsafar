@@ -1121,3 +1121,49 @@ model MediaFile {
   @@index([createdAt])
   @@index([name])
 }
+
+enum AiTripStatus {
+  pending
+  processing
+  completed
+  failed
+  expired
+}
+
+model AiTripPlan {
+  id               Int          @id @default(autoincrement())
+  userId           String?
+  sessionId        String?
+  ipAddress        String?
+  destination      String
+  country          String?
+  days             Int
+  budgetLevel      String
+  interests        Json         @default("[]")
+  travelers        Int          @default(2)
+  startDate        String?
+  status           AiTripStatus @default(pending)
+  attempts         Int          @default(0)
+  tripTitle        String?
+  tripSummary      String?
+  daysPlan         Json         @default("[]")
+  tips             Json         @default("[]")
+  totalBudgetMin   Float?
+  totalBudgetMax   Float?
+  currency         String       @default("USD")
+  recommendedHotel Json?
+  modelUsed        String?
+  tokensUsed       Int          @default(0)
+  generationTimeMs Int          @default(0)
+  errorMessage     String?
+  viewCount        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  lastViewedAt     DateTime?
+  expiresAt        DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@index([destination, days, budgetLevel, status])
+}

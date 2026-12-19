@@ -10,6 +10,7 @@ import HeaderSearch from "./HeaderSearch";
 import UserMenu from "./UserMenu";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { MenuItem } from "@/types/menu";
+import { ASSISTANT_OPEN_EVENT } from "@/components/layout/MobileDock/assistant-bridge";
 
 // ✅ Dynamic import برای کامپوننت‌های سنگین و فقط-موبایل
 const MobileMenu = dynamic(() => import("./MobileMenu"), {
@@ -66,6 +67,11 @@ export default function Header({
 
   const handleAiTripClick = () => setShowAssistant(true);
   const handleCloseModal = () => setShowAssistant(false);
+  useEffect(() => {
+    const onOpen = () => setShowAssistant(true);
+    window.addEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+  }, []);
 
   return (
     <>

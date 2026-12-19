@@ -17,6 +17,10 @@ import { FleetModule } from './fleet/fleet.module';
 import { MediaModule } from './media/media.module';
 import { MediaFolderModule } from './media-folder/media-folder.module';
 import { MediaFileModule } from './media-file/media-file.module';
+import { RedisModule } from './redis/redis.module';
+import { SettingsModule } from './settings/settings.module';
+import { AiModule } from './ai/ai.module';
+import { MapsModule } from './maps/maps.module';
 
 @Module({
   imports: [
@@ -34,6 +38,7 @@ import { MediaFileModule } from './media-file/media-file.module';
       },
     }),
     PrismaModule,
+    RedisModule,
     AuthModule,
     HotelsModule,
     WordpressSyncModule,
@@ -45,6 +50,9 @@ import { MediaFileModule } from './media-file/media-file.module';
     AdminModule,
     PassengersModule,
     UsersModule,
+    SettingsModule,
+    AiModule,
+    MapsModule,
   ],
 })
 export class AppModule {}

@@ -1,4 +1,5 @@
 "use client";
+import { SearchFilter } from "@/components/shared/filters";
 import {
   MapPin, Tag, CalendarDays, Clock, Plane, TrainFront, Bus, Ship, Car,
   ConciergeBell, ShieldCheck, Coffee, UtensilsCrossed, Moon, BusFront,
@@ -21,6 +22,8 @@ const SERVICE_ICON: Record<string, LucideIcon> = {
 const AVAILABILITY_ICON: Record<string, LucideIcon> = { any: Users, available: Users, limited: BadgePercent };
 
 interface Props {
+  searchValue?: string;
+  onSearchChange?: (v: string) => void;
   filters: TourFiltersState;
   onChange: (f: TourFiltersState) => void;
   options: TourFilterOptions;
@@ -29,7 +32,7 @@ interface Props {
 }
 
 /** فیلتر تور — کامپوننت مادر + گزینه‌های برگرفته از داده‌ی واقعی */
-export default function TourFiltersSidebar({ filters, onChange, options, filteredCount, compact = false }: Props) {
+export default function TourFiltersSidebar({ searchValue, onSearchChange, filters, onChange, options, filteredCount, compact = false }: Props) {
   const config: FilterConfig[] = [];
 
   if (options.destinations.length > 0) {

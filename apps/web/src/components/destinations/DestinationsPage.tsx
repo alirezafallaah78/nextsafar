@@ -108,12 +108,7 @@ export default function DestinationsPage({ data }: Props) {
           sortOptions={DESTINATION_SORT_OPTIONS}
         />
       }
-      mobileFilterChips={
-        <MobileDestinationFilterChips
-          filters={filters}
-          onFiltersChange={setFilters}
-        />
-      }
+      
       mobileMap={
         mapPoints.length > 0 ? (
           <ResponsiveMap
