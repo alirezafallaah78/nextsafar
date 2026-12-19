@@ -139,6 +139,10 @@ export class AdminToursService {
     } else if (dto.vehicleId) throw new BadRequestException('vehicleId فقط برای تور کروز/قطار مجاز است');
 
     // hotels (SINGLE only)
+    if (tourKind === 'SINGLE') {
+      const dn = Number(dto.durationNights);
+      if (!dn || dn < 1) throw new BadRequestException('تعداد شب برای تور تکی الزامی است');
+    }
     if (tourKind !== 'SINGLE' && (dto.hotels?.length)) throw new BadRequestException('برای این نوع تور، هتل‌ها از طریق بخش‌ها/ردیف‌ها تعریف می‌شوند');
     const hotels: (PriceUnit & { hotelId: string; nights: number; priority: number })[] = [];
     if (tourKind === 'SINGLE' && dto.hotels?.length) {

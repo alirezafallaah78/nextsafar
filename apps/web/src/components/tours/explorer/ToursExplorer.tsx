@@ -7,7 +7,8 @@ import { faDigits } from "@/lib/api/hotels";
 import { extractTourImages } from "@/lib/api/tours";
 import type { ApiTour } from "@/types/tour";
 import { ListingToolbar, type SortOption, type SortOptionConfig, type ViewMode } from "@/components/shared/listing";
-import { FilterChips, MobileFilterSheet, SearchFilter, type FilterChip } from "@/components/shared/filters";
+import { FilterChips, MobileFilterSheet, type FilterChip } from "@/components/shared/filters";
+import ToursSearchPanel from "./ToursSearchPanel";
 import { KIND_THEME, CUR_LABEL, type KindKey } from "./theme";
 import { TourGridCard, TourBoardRow } from "./TourCard";
 import { QuickView, CompareModal } from "./QuickView";
@@ -173,10 +174,10 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
   const shown = filtered.slice(0, visible);
   const cmpTours = cmp.map((id) => tours.find((t) => t.id === id)).filter(Boolean) as ApiTour[];
 
-  const savedButton = (tall: boolean) => (
+  const savedButton = (size: "sm" | "md") => (
     <TourCta
       variant="outline" active={savedOnly} onClick={() => setSavedOnly((v) => !v)}
-      size={tall ? "md" : "sm"} fullWidth={tall}
+      size={size}
     >
       <Heart className={`h-4 w-4 ${savedOnly ? "fill-current" : ""}`} />
       ذخیره‌شده‌ها ({faDigits(favs.length)})
@@ -193,12 +194,12 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-3 hidden items-end gap-2 lg:flex">
-            <div ref={desktopSearchRef} className="min-w-0 flex-1">
-              <SearchFilter value={q} onChange={setQ} placeholder="نام تور یا مقصد..." />
-            </div>
-            {savedButton(false)}
-          </div>
+          <ToursSearchPanel
+            value={q}
+            onChange={setQ}
+            searchRef={desktopSearchRef}
+            savedAction={savedButton("md")}
+          />
 
           <ListingToolbar
             filteredCount={filtered.length}
@@ -211,6 +212,7 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
             onMobileFilterClick={() => setMobile(true)}
             sortOptions={TOUR_SORTS}
             itemLabel="تور"
+            counterAside={savedButton("sm")}
           />
 
           <FilterChips chips={chips} className="mb-3 lg:mb-4" onClearAll={chips.length > 1 ? clearAll : undefined} />
@@ -290,10 +292,6 @@ export default function ToursExplorer({ tours }: { tours: ApiTour[] }) {
       {showCmp && <CompareModal tours={cmpTours} onClose={() => setShowCmp(false)} onRemove={(id) => setCmp((p) => p.filter((x) => x !== id))} />}
 
       <MobileFilterSheet open={mobile} onClose={() => setMobile(false)} resultCount={filtered.length} resultLabel="تور">
-        <div className="mb-3 space-y-2.5">
-          <SearchFilter value={q} onChange={setQ} label="جستجوی تور" placeholder="نام تور یا مقصد..." />
-          {savedButton(true)}
-        </div>
         <TourFiltersSidebar filters={filters} onChange={setFilters} options={options} filteredCount={filtered.length} compact />
       </MobileFilterSheet>
     </div>

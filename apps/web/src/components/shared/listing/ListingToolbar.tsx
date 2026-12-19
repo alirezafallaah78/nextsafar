@@ -20,13 +20,15 @@ const DEFAULT_SORT_OPTIONS: SortOptionConfig[] = [
 type Props = ListingToolbarProps & {
   extraActions?: ReactNode;
   dockExtraActions?: ReactNode;
+  /** اکشن کنار شمارنده نتایج (فقط موبایل) */
+  counterAside?: ReactNode;
 };
 
 export default function ListingToolbar({
   filteredCount, activeCount, totalCount, sortBy, view,
   onSortChange, onViewChange, onMobileFilterClick,
   sortOptions = DEFAULT_SORT_OPTIONS, showViewToggle = true, itemLabel = "مورد",
-  extraActions, dockExtraActions,
+  extraActions, dockExtraActions, counterAside,
 }: Props) {
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const contextEl = useDockSlot("context");
@@ -43,6 +45,8 @@ export default function ListingToolbar({
           )}
         </h1>
       </div>
+
+      {counterAside && <div className="flex items-center lg:hidden">{counterAside}</div>}
 
       {!dockReady && (
         <div className="flex items-center gap-2 flex-wrap">

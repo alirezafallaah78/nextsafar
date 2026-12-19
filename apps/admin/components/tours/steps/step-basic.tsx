@@ -102,21 +102,51 @@ export function StepBasic({ data, onChange }: Props) {
             <p className="text-xs text-muted-foreground">در کروز، اتاق‌های کشتی + هتل‌های اختیاری + پرواز رفت‌وبرگشت را تنظیم می‌کنید.</p>
           )}
 
-          {/* حمل‌ونقل + وضعیت */}
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-muted-foreground">نوع تور (حمل‌ونقل)</Label>
-              <Select value={data.transportType ?? ""} onChange={(e) => set({ transportType: e.target.value })}>
-                {TRANSPORT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </Select>
+          {/* حمل‌ونقل + تعداد شب (فقط تور تکی) + وضعیت */}
+          {data.tourKind === "SINGLE" ? (
+            <div className="grid gap-5 md:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">نوع تور (حمل‌ونقل)</Label>
+                <Select value={data.transportType ?? ""} onChange={(e) => set({ transportType: e.target.value })}>
+                  {TRANSPORT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">تعداد شب *</Label>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={60}
+                  value={data.durationNights ?? ""}
+                  onChange={(e) => set({ durationNights: e.target.value ? Number(e.target.value) : null })}
+                  placeholder="مثلاً ۵"
+                />
+                {!data.durationNights && <p className="text-[11px] text-amber-600">الزامی است</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">وضعیت</Label>
+                <Select value={data.status} onChange={(e) => set({ status: e.target.value as any })}>
+                  {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </Select>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-muted-foreground">وضعیت</Label>
-              <Select value={data.status} onChange={(e) => set({ status: e.target.value as any })}>
-                {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </Select>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">نوع تور (حمل‌ونقل)</Label>
+                <Select value={data.transportType ?? ""} onChange={(e) => set({ transportType: e.target.value })}>
+                  {TRANSPORT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-muted-foreground">وضعیت</Label>
+                <Select value={data.status} onChange={(e) => set({ status: e.target.value as any })}>
+                  {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </Select>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-muted-foreground">توضیح کوتاه</Label>

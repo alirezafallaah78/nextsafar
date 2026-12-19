@@ -12,6 +12,7 @@ export const KIND_THEME: Record<KindKey, KindTheme> = {
   TRAIN:    { label: "قطار",       ...BRAND },
 };
 export const CUR_LABEL: Record<string, string> = { IRR: "تومان", USD: "دلار", EUR: "یورو", AED: "درهم", TRY: "لیر", GBP: "پوند" };
+export const CUR_SYMBOL: Record<string, string> = { IRR: "", USD: "$", EUR: "€", AED: "AED", TRY: "₺", GBP: "£" };
 export const RATE_ROWS = [
   { k: "double", label: "دبل / نفر" }, { k: "single", label: "سنگل" }, { k: "extraBed", label: "تخت اضافه" },
   { k: "childNoBed", label: "کودک بدون تخت" }, { k: "infant", label: "نوزاد" },

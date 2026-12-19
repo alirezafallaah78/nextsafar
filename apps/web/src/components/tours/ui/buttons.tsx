@@ -58,7 +58,7 @@ export function TourIconButton({
       : "border-border bg-white text-text-muted hover:border-primary hover:bg-primary-lightest hover:text-primary";
   return (
     <button type="button" onClick={onClick} aria-label={label} aria-pressed={active} title={label}
-      className={`${BASE} ${dim} rounded-full border p-0 ${look} ${className}`}>
+      className={`${BASE} ${dim} rounded-lg border p-0 ${look} ${className}`}>
       {children}
     </button>
   );
