@@ -1,0 +1,52 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { HERO_TABS } from "@/lib/constants/hero-images";
+
+export default function HeroBackground({ activeTab }: { activeTab: string }) {
+  const [i, setI] = useState(0);
+
+  const activeImages = HERO_TABS[activeTab]?.images ?? [];
+  const activeSrc = activeImages[i % (activeImages.length || 1)] ?? "";
+
+  /* ✅ چرخش خودکار فقط وقتی تب فعال بیش از یک تصویر دارد */
+  useEffect(() => {
+    setI(0);
+    if (activeImages.length < 2) return;
+    const t = setInterval(
+      () => setI((v) => (v + 1) % activeImages.length),
+      6000,
+    );
+    return () => clearInterval(t);
+     
+  }, [activeTab, activeImages.length]);
+
+  /* ✅ preload تصویر بعدیِ چرخش (فقط یک تصویر) */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const next = activeImages[(i + 1) % activeImages.length];
+    if (next && next !== activeSrc) {
+      const img = new window.Image();
+      img.src = next;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, activeTab]);
+
+  return (
+    <div className="absolute inset-0 bg-white">
+      {activeSrc && (
+        <Image
+          key={activeSrc}
+          src={activeSrc}
+          alt=""
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 85vw, 1280px"
+          priority
+          quality={80}
+          className="object-contain object-top"
+        />
+      )}
+    </div>
+  );
+}

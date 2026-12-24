@@ -1,0 +1,1275 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. USERS & AUTH MODULE
+// ==========================================
+model User {
+  id            String         @id @default(uuid())
+  firstName     String?
+  lastName      String?
+  mobile        String?        @unique
+  email         String?        @unique
+  googleId      String?        @unique
+  avatar        String?
+  nationalId    String?
+  birthDate     DateTime?
+  emailVerifiedAt DateTime?
+  favoriteKeys  Json?
+  passwordHash  String
+  isActive      Boolean        @default(true)
+  language      String         @default("fa")
+  currency      String         @default("IRR")
+  lastLoginAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  roles         UserRole[]
+  customerSessions CustomerSession[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+  orders        Order[]
+  transactions  Transaction[]
+  visaCases     VisaCase[]
+  notifications Notification[]
+  passengers    Passenger[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ==========================================
+// 2. RBAC (ROLES & PERMISSIONS)
+// ==========================================
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  displayName String
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  module    String
+  createdAt DateTime         @default(now())
+  roles     RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+// ==========================================
+// 3. SYSTEM & AUDIT MODULE
+// ==========================================
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  type      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([action])
+}
+
+// ==========================================
+// 4. HOTELS MODULE
+// ==========================================
+enum HotelPublishStatus {
+  DRAFT
+  PUBLISHED
+  INACTIVE
+  PENDING_REVIEW
+  REMOVED_FROM_WORDPRESS
+  NEEDS_UPDATE
+}
+
+model Hotel {
+  cruiseSegments   TourCruiseSegment[]
+  packageItems     TourHotelPackageItem[]
+  id               String                 @id @default(uuid())
+  wpPostId         Int?                   @unique
+  slug             String                 @unique
+  name             String
+  nameEn           String?
+  city             String?
+  country          String?
+  countryCode      String?
+  address          String?
+  publishStatus    HotelPublishStatus     @default(DRAFT)
+  displayStatus    Boolean                @default(true)
+  syncStatus       String?
+  source           String?
+  shortDescription String?
+  fullContent      String?
+  instructions     String?
+  stars            Int?
+  rating           Float?
+  reviewsCount     Int?
+  staffPoint       Float?
+  facilitiesPoint  Float?
+  cleanlinessPoint Float?
+  comfortPoint     Float?
+  servicesPoint    Float?
+  locationPoint    Float?
+  reviewsHistogram Json?
+  reviewsBreakdown Json?
+  featuredImage    String?
+  galleryImages    Json?
+  amenities        Json?
+  amenitiesCount   Int?
+  coordinates      Json?
+  nearbyPlaces     Json?
+  price            Float?
+  priceFormatted   String?
+  currency         String?
+  bookingLink      String?
+  checkinTime      String?
+  checkoutTime     String?
+  checkinPolicy    String?
+  checkoutPolicy   String?
+  expensesPolicy   String?
+  ageRestriction   String?
+  petsPolicy       String?
+  seoTitle         String?
+  seoDescription   String?
+  seoImage         String?
+  focusKeyword     String?
+  ogImage          String?
+  canonical        String?
+  acfFields        Json?
+  hotelType        String?
+  propertyToken    String?
+  externalId       String?
+  faq              Json?
+  tags             String[]
+  categories       String[]
+  mediaSyncStatus  String?
+  lastMediaSyncAt  DateTime?
+  contentVersion   Int                    @default(1)
+  lastSyncedAt     DateTime?
+  wpLastModified   DateTime?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  slugs            HotelSlug[]
+  providerMappings HotelProviderMapping[]
+  tourRelations    TourHotelRelation[]
+
+  @@index([city])
+  @@index([country])
+  @@index([stars])
+  @@index([rating])
+  @@index([publishStatus])
+}
+
+model HotelSlug {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  hotelId   String
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model HotelProviderMapping {
+  id              String    @id @default(uuid())
+  hotelId         String
+  providerName    String
+  providerHotelId String
+  isActive        Boolean   @default(true)
+  lastSyncedAt    DateTime?
+  priority        Int       @default(0)
+  hotel           Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, providerName])
+}
+
+// ==========================================
+// 5. SYNC LOGS MODULE
+// ==========================================
+model SyncLog {
+  id             String    @id @default(uuid())
+  wpPostId       Int
+  eventType      String
+  status         String
+  errorMessage   String?
+  contentVersion Int?
+  attemptCount   Int       @default(1)
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([wpPostId])
+  @@index([status])
+}
+
+// ==========================================
+// 6. TOURS MODULE
+// ==========================================
+enum TourStatus {
+  DRAFT
+  READY
+  PUBLISHED
+  SELLING
+  SOLD_OUT
+  EXPIRED
+  CANCELLED
+  INACTIVE
+}
+
+enum TourCurrency {
+  IRR
+  USD
+  EUR
+  AED
+  TRY
+  GBP
+}
+
+enum TourRateType {
+  DOUBLE
+  SINGLE
+  EXTRA_BED
+  CHILD_NO_BED
+  INFANT
+}
+
+enum DestKind {
+  COUNTRY
+  CITY
+}
+
+// ==========================================
+// FLEET CATALOG (Ships & Trains) — owned by Node Core
+// Hotels remain WordPress-sourced; NOT defined here.
+// ==========================================
+
+enum VehicleKind {
+  SHIP
+  TRAIN
+}
+
+enum VehicleCabinCategory {
+  // Ship
+  INSIDE
+  OCEANVIEW
+  BALCONY
+  SUITE
+  // Train
+  COMPARTMENT_2
+  COMPARTMENT_4
+  COMPARTMENT_6
+  SALON
+  VIP
+  SLEEPER_SUITE
+  // shared
+  OTHER
+}
+
+model Vehicle {
+  tours            Tour[]
+  id               String             @id @default(uuid())
+  kind             VehicleKind
+  name             String
+  nameEn           String?
+  slug             String             @unique
+  operator         String?
+  stars            Int?
+  capacity         Int?
+  featuredImage    String?
+  galleryImages    Json?
+  shortDescription String?
+  fullDescription  String?
+  amenities        Json?
+  specs            Json?
+  seoTitle         String?
+  seoDescription   String?
+  seoImage         String?
+  focusKeyword     String?
+  ogImage          String?
+  canonical        String?
+  isActive         Boolean            @default(true)
+  sortOrder        Int                @default(0)
+  wpPostId         Int?               @unique
+  syncStatus       String?
+  lastSyncedAt     DateTime?
+  contentVersion   Int                @default(1)
+  source           String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  cabinTypes       VehicleCabinType[]
+
+  @@index([kind, isActive])
+  @@index([name])
+}
+
+model VehicleCabinType {
+  tourCabins   TourCabinCategory[]
+  id           String               @id @default(uuid())
+  vehicleId    String
+  vehicle      Vehicle              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  name         String
+  code         String?
+  category     VehicleCabinCategory @default(OTHER)
+  maxOccupancy Int?
+  description  String?
+  images       Json?
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([vehicleId, code])
+  @@index([vehicleId])
+}
+
+model TourCategory {
+  id    String @id @default(uuid())
+  name  String @unique
+  slug  String @unique
+  image String?
+  banner String?
+  tours Tour[]
+}
+
+model TourDestination {
+  cruiseSegments TourCruiseSegment[]
+  tourPlaces     TourPlace[]
+  id             String              @id @default(uuid())
+  name           String
+  slug           String              @unique
+  parentId       String?
+  parent         TourDestination?    @relation("DestTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children       TourDestination[]   @relation("DestTree")
+  kind           DestKind            @default(COUNTRY)
+  isDomestic     Boolean             @default(false)
+  image          String?
+  banner         String?
+  description    String?
+  sortOrder      Int                 @default(0)
+  isActive       Boolean             @default(true)
+  tours          Tour[]
+
+  @@index([parentId])
+}
+
+model Tour {
+  vehicleId         String?
+  vehicleNights     Int?
+  vehicle           Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  cabinCategories   TourCabinCategory[]
+  cruiseSegments    TourCruiseSegment[]
+  places            TourPlace[]
+  hotelPackages     TourHotelPackage[]
+  tourKind          TourKind            @default(SINGLE)
+  placeCount        Int?
+  id                String              @id @default(uuid())
+  title             String
+  slug              String              @unique
+  description       String?
+  categoryId        String?
+  destinationId     String?
+  status            TourStatus          @default(DRAFT)
+  durationDays      Int?
+  durationNights    Int?
+  transportType     String?
+  images            Json?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  category          TourCategory?       @relation(fields: [categoryId], references: [id])
+  destination       TourDestination?    @relation(fields: [destinationId], references: [id])
+  dates             TourDate[]
+  itineraries       TourItinerary[]
+  services          TourService[]
+  hotelRelations    TourHotelRelation[]
+  leads             Lead[]
+  shortDescription  String?
+  primaryCurrency   TourCurrency        @default(IRR)
+  secondaryCurrency TourCurrency?
+  discounts         Json                @default("{}") // مثال: {"IRR":10,"USD":5}
+  fixedPrimaryRates Json?
+}
+
+model TourDate {
+  computedPrices    Json                      @default("{}")
+  id                String                    @id @default(uuid())
+  tourId            String
+  startDate         DateTime
+  endDate           DateTime
+  totalCapacity     Int
+  remainingCapacity Int
+  adultPrice        Float
+  childPrice        Float
+  infantPrice       Float
+  singlePrice       Float?
+  status            String                    @default("ACTIVE")
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  tour              Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  adjustments       TourDateHotelAdjustment[]
+
+  @@index([tourId, startDate])
+}
+
+model TourItinerary {
+  id          String @id @default(uuid())
+  tourId      String
+  dayNumber   Int
+  title       String
+  description String
+  order       Int    @default(0)
+  tour        Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@index([tourId, dayNumber])
+}
+
+model TourService {
+  id          String  @id @default(uuid())
+  tourId      String
+  name        String
+  description String?
+  isIncluded  Boolean @default(true)
+  tour        Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+}
+
+model TourHotelRelation {
+  nights       Int                       @default(0)
+  id           String                    @id @default(uuid())
+  tourId       String
+  hotelId      String
+  relationType String                    @default("MAIN")
+  priority     Int                       @default(0)
+  notes        String?
+  tour         Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  hotel        Hotel                     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  prices       TourHotelPrice[]
+  adjustments  TourDateHotelAdjustment[]
+
+  @@unique([tourId, hotelId])
+}
+
+model TourHotelPrice {
+  id              String            @id @default(uuid())
+  relationId      String
+  relation        TourHotelRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  currency        TourCurrency
+  doublePrice     Float             @default(0)
+  singlePrice     Float             @default(0)
+  extraBedPrice   Float             @default(0)
+  childNoBedPrice Float             @default(0)
+  infantPrice     Float             @default(0)
+
+  @@unique([relationId, currency])
+}
+
+model TourDateHotelAdjustment {
+  segmentId  String?
+  segment    TourCruiseSegment? @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  id         String             @id @default(uuid())
+  tourDateId String
+  tourDate   TourDate           @relation(fields: [tourDateId], references: [id], onDelete: Cascade)
+  relationId String?
+  relation   TourHotelRelation? @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  packageId  String?
+  package    TourHotelPackage?  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  cabinId    String?
+  cabin      TourCabinCategory? @relation(fields: [cabinId], references: [id], onDelete: Cascade)
+  currency   TourCurrency
+  rateType   TourRateType
+  delta      Float              @default(0)
+
+  @@unique([tourDateId, relationId, currency, rateType])
+  @@unique([tourDateId, packageId, currency, rateType])
+  @@unique([tourDateId, cabinId, currency, rateType])
+  @@unique([tourDateId, segmentId, currency, rateType])
+}
+
+model Lead {
+  id               String    @id @default(uuid())
+  leadType         String
+  customerName     String?
+  phone            String?
+  email            String?
+  relatedTourId    String?
+  relatedHotelId   String?
+  preferredDate    DateTime?
+  passengerCount   Int?
+  message          String?
+  source           String?
+  status           String    @default("NEW")
+  assignedAgentId  String?
+  nextFollowupDate DateTime?
+  notes            Json?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  tour             Tour?     @relation(fields: [relatedTourId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([relatedTourId])
+}
+
+// ==========================================
+// 7. ORDERS & PAYMENTS MODULE
+// ==========================================
+enum OrderStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+  BOOKING_REQUESTED
+  ISSUED
+  FAILED
+  NEEDS_REVIEW
+  CANCELLED
+  REFUND_REQUESTED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING_GATEWAY
+  SUCCESSFUL
+  FAILED
+  EXPIRED
+  REVERSED
+  RECONCILIATION_NEEDED
+  CANCELLED
+}
+
+enum TransactionType {
+  DEBIT
+  CREDIT
+  REFUND
+  ADJUSTMENT
+}
+
+enum ReconciliationStatus {
+  PENDING
+  RECONCILED
+  DISCREPANCY
+}
+
+model Order {
+  id             String               @id @default(uuid())
+  orderNumber    String               @unique
+  userId         String
+  status         OrderStatus          @default(DRAFT)
+  totalAmount    Float
+  currency       String               @default("IRR")
+  discountAmount Float                @default(0)
+  finalAmount    Float
+  idempotencyKey String?              @unique
+  source         String?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id])
+  items          OrderItem[]
+  passengers     OrderPassenger[]
+  payments       Payment[]
+  statusHistory  OrderStatusHistory[]
+  transactions   Transaction[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id         String @id @default(uuid())
+  orderId    String
+  itemType   String
+  itemId     String
+  itemName   String
+  quantity   Int
+  unitPrice  Float
+  totalPrice Float
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model OrderPassenger {
+  id             String     @id @default(uuid())
+  orderId        String
+  firstName      String
+  lastName       String
+  nationalId     String?
+  passportNumber String?
+  birthDate      DateTime?
+  gender         String?
+  relationship   String?
+  order          Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  passengerId    String? // nullable - برای snapshot داده‌ها
+  passenger      Passenger? @relation(fields: [passengerId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([passengerId])
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  orderId        String
+  amount         Float
+  currency       String        @default("IRR")
+  status         PaymentStatus @default(INITIATED)
+  gatewayName    String?
+  gatewayRefId   String?
+  gatewayTrackId String?
+  gatewayMessage String?
+  paidAt         DateTime?
+  idempotencyKey String?       @unique
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  order          Order         @relation(fields: [orderId], references: [id])
+  transactions   Transaction[]
+
+  @@index([orderId])
+  @@index([gatewayRefId])
+}
+
+model Transaction {
+  id                   String               @id @default(uuid())
+  type                 TransactionType
+  amount               Float
+  currency             String               @default("IRR")
+  userId               String
+  orderId              String?
+  paymentId            String?
+  reason               String
+  reference            String?
+  reconciliationStatus ReconciliationStatus @default(PENDING)
+  createdAt            DateTime             @default(now())
+  user                 User                 @relation(fields: [userId], references: [id])
+  order                Order?               @relation(fields: [orderId], references: [id])
+  payment              Payment?             @relation(fields: [paymentId], references: [id])
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([paymentId])
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid())
+  orderId   String
+  oldStatus String?
+  newStatus String
+  changedBy String?
+  reason    String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// ==========================================
+// 8. VISA MODULE
+// ==========================================
+enum VisaCaseStatus {
+  INITIAL
+  DOCUMENTS_INCOMPLETE
+  DOCUMENTS_COMPLETE
+  UNDER_REVIEW
+  APPOINTMENT_NEEDED
+  APPOINTMENT_DONE
+  SUBMITTED
+  IN_PROCESS
+  BIOMETRICS_DONE
+  APPROVED
+  REJECTED
+  NEEDS_CORRECTION
+  COMPLETED
+  CANCELLED
+}
+
+model VisaType {
+  id                String          @id @default(uuid())
+  wpPostId          Int?            @unique
+  slug              String          @unique
+  title             String
+  shortDescription  String?
+  fullContent       String?
+  basePrice         Float?
+  currency          String          @default("USD")
+  prices            Json?
+  processingDays    Int?
+  validityDays      Int?
+  issueTime         String?
+  expiryTime        String?
+  entryType         String?
+  visaType          String?
+  requiredDocuments Json?
+  bannerImage       String?
+  featuredImage     String?
+  gallery           Json?
+  seoTitle          String?
+  seoDescription    String?
+  focusKeyword      String?
+  isActive          Boolean         @default(true)
+  syncStatus        String          @default("SYNCED")
+  lastSyncedAt      DateTime?
+  contentVersion    Int             @default(1)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  visaCases         VisaCase[]
+  visaChecklists    VisaChecklist[]
+  variants          VisaVariant[]
+
+  @@index([isActive])
+  @@index([visaType])
+}
+
+model VisaCountry {
+  id             String          @id @default(uuid())
+  name           String          @unique
+  code           String          @unique
+  description    String?
+  processingTime String?
+  fee            Float?
+  currency       String          @default("USD")
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  checklists     VisaChecklist[]
+  cases          VisaCase[]
+}
+
+model VisaChecklist {
+  id          String       @id @default(uuid())
+  countryId   String?
+  visaTypeId  String?
+  name        String
+  description String?
+  isRequired  Boolean      @default(true)
+  order       Int          @default(0)
+  country     VisaCountry? @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  visaType    VisaType?    @relation(fields: [visaTypeId], references: [id], onDelete: Cascade)
+
+  @@index([countryId])
+  @@index([visaTypeId])
+}
+
+model VisaCase {
+  id                String             @id @default(uuid())
+  userId            String
+  countryId         String?
+  visaTypeId        String?
+  caseNumber        String             @unique
+  status            VisaCaseStatus     @default(INITIAL)
+  applicantName     String
+  applicantPassport String?
+  travelDate        DateTime?
+  visaCategory      String?
+  notes             String?
+  assignedAgentId   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  user              User               @relation(fields: [userId], references: [id])
+  country           VisaCountry?       @relation(fields: [countryId], references: [id])
+  visaType          VisaType?          @relation(fields: [visaTypeId], references: [id])
+  documents         VisaCaseDocument[]
+  appointments      VisaAppointment[]
+  timeline          VisaCaseTimeline[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([countryId])
+  @@index([visaTypeId])
+}
+
+model VisaCaseDocument {
+  id         String    @id @default(uuid())
+  caseId     String
+  fileName   String
+  fileUrl    String
+  fileSize   Int
+  mimeType   String
+  isVerified Boolean   @default(false)
+  verifiedBy String?
+  verifiedAt DateTime?
+  notes      String?
+  uploadedAt DateTime  @default(now())
+  case       VisaCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+model VisaAppointment {
+  id              String   @id @default(uuid())
+  caseId          String
+  appointmentDate DateTime
+  location        String?
+  referenceNumber String?
+  status          String   @default("SCHEDULED")
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  case            VisaCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+model VisaCaseTimeline {
+  id          String   @id @default(uuid())
+  caseId      String
+  action      String
+  oldStatus   String?
+  newStatus   String?
+  description String?
+  changedBy   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  case        VisaCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+}
+
+// ==========================================
+// 9. NOTIFICATIONS MODULE
+// ==========================================
+enum NotificationChannel {
+  SMS
+  EMAIL
+  INTERNAL
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+model Notification {
+  id           String              @id @default(uuid())
+  userId       String?
+  channel      NotificationChannel
+  recipient    String
+  subject      String?
+  template     String
+  data         Json?
+  status       NotificationStatus  @default(PENDING)
+  attempts     Int                 @default(0)
+  errorMessage String?
+  sentAt       DateTime?
+  createdAt    DateTime            @default(now())
+  user         User?               @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([channel])
+}
+
+model AdminActivityLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ==========================================
+// 9. PASSENGERS MODULE
+// ==========================================
+model Passenger {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName      String
+  lastName       String
+  nationalId     String  @unique
+  passportNumber String?
+  birthDate      String
+  gender         String // male | female
+  relationship   String // self | spouse | child | parent | other
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders OrderPassenger[]
+
+  @@index([userId])
+}
+
+enum TourKind {
+  SINGLE
+  COMBINED
+  CRUISE
+  TRAIN
+}
+
+model TourPlace {
+  id            String                 @id @default(uuid())
+  tourId        String
+  tour          Tour                   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  index         Int
+  destinationId String?
+  destination   TourDestination?       @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  nights        Int                    @default(2)
+  label         String?
+  items         TourHotelPackageItem[]
+  createdAt     DateTime               @default(now())
+
+  @@unique([tourId, index])
+  @@index([tourId])
+}
+
+model TourHotelPackage {
+  id          String                    @id @default(uuid())
+  tourId      String
+  tour        Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  priority    Int                       @default(0)
+  label       String?
+  prices      TourHotelPackagePrice[]
+  items       TourHotelPackageItem[]
+  adjustments TourDateHotelAdjustment[]
+  createdAt   DateTime                  @default(now())
+
+  @@index([tourId])
+}
+
+model TourHotelPackagePrice {
+  id              String           @id @default(uuid())
+  packageId       String
+  package         TourHotelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  currency        TourCurrency
+  doublePrice     Float            @default(0)
+  singlePrice     Float            @default(0)
+  extraBedPrice   Float            @default(0)
+  childNoBedPrice Float            @default(0)
+  infantPrice     Float            @default(0)
+
+  @@unique([packageId, currency])
+}
+
+model TourHotelPackageItem {
+  id        String           @id @default(uuid())
+  packageId String
+  package   TourHotelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  placeId   String
+  place     TourPlace        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  hotelId   String
+  hotel     Hotel            @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, placeId])
+  @@index([packageId])
+}
+
+enum CruiseSegmentKind {
+  HOTEL
+  FLIGHT
+  TRAIN
+  TRANSFER
+}
+
+model TourCabinCategory {
+  vehicleCabinTypeId String?
+  vehicleCabinType   VehicleCabinType?         @relation(fields: [vehicleCabinTypeId], references: [id], onDelete: SetNull)
+  id                 String                    @id @default(uuid())
+  tourId             String
+  tour               Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  name               String
+  code               String?
+  priority           Int                       @default(0)
+  prices             TourCabinPrice[]
+  adjustments        TourDateHotelAdjustment[]
+  createdAt          DateTime                  @default(now())
+
+  @@index([tourId])
+}
+
+model TourCabinPrice {
+  id              String            @id @default(uuid())
+  cabinId         String
+  cabin           TourCabinCategory @relation(fields: [cabinId], references: [id], onDelete: Cascade)
+  currency        TourCurrency
+  doublePrice     Float             @default(0)
+  singlePrice     Float             @default(0)
+  extraBedPrice   Float             @default(0)
+  childNoBedPrice Float             @default(0)
+  infantPrice     Float             @default(0)
+
+  @@unique([cabinId, currency])
+}
+
+model TourCruiseSegment {
+  adjustments     TourDateHotelAdjustment[]
+  id              String                    @id @default(uuid())
+  tourId          String
+  tour            Tour                      @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  kind            CruiseSegmentKind
+  priority        Int                       @default(0)
+  label           String?
+  destinationId   String?
+  destination     TourDestination?          @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  hotelId         String?
+  hotel           Hotel?                    @relation(fields: [hotelId], references: [id], onDelete: SetNull)
+  nights          Int                       @default(0)
+  originText      String?
+  destinationText String?
+  roundTrip       Boolean                   @default(true)
+  prices          TourCruiseSegmentPrice[]
+  createdAt       DateTime                  @default(now())
+
+  @@index([tourId])
+}
+
+model TourCruiseSegmentPrice {
+  id              String            @id @default(uuid())
+  segmentId       String
+  segment         TourCruiseSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  currency        TourCurrency
+  doublePrice     Float             @default(0)
+  singlePrice     Float             @default(0)
+  extraBedPrice   Float             @default(0)
+  childNoBedPrice Float             @default(0)
+  infantPrice     Float             @default(0)
+
+  @@unique([segmentId, currency])
+}
+
+// ==========================================
+// 10. MEDIA MANAGEMENT MODULE
+// ==========================================
+model MediaFolder {
+  id          String        @id @default(uuid())
+  name        String
+  slug        String        @unique
+  parentId    String?
+  parent      MediaFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    MediaFolder[] @relation("FolderTree")
+  files       MediaFile[]
+  description String?
+  color       String?       // رنگ آیکون پوشه (اختیاری)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([parentId])
+  @@index([name])
+}
+
+model MediaFile {
+  id          String       @id @default(uuid())
+  name        String       // نام اصلی فایل
+  filename    String       @unique // نام ذخیره‌شده در دیسک
+  mimeType    String       // نوع فایل (image/png, image/jpeg, etc.)
+  size        Int          // حجم فایل به bytes
+  width       Int?         // عرض تصویر (فقط برای تصاویر)
+  height      Int?         // ارتفاع تصویر
+  url         String       // URL کامل فایل
+  folderId    String?
+  folder      MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  uploadedBy  String?      // ID کاربر آپلودکننده
+  alt         String?      // متن جایگزین (SEO)
+  title       String?      // عنوان نمایشی
+  metadata    Json?        // متادیتای اضافی (EXIF, etc.)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([folderId])
+  @@index([mimeType])
+  @@index([createdAt])
+  @@index([name])
+}
+
+enum AiTripStatus {
+  pending
+  processing
+  completed
+  failed
+  expired
+}
+
+model AiTripPlan {
+  id               Int          @id @default(autoincrement())
+  userId           String?
+  sessionId        String?
+  ipAddress        String?
+  destination      String
+  country          String?
+  days             Int
+  budgetLevel      String
+  interests        Json         @default("[]")
+  travelers        Int          @default(2)
+  startDate        String?
+  status           AiTripStatus @default(pending)
+  attempts         Int          @default(0)
+  tripTitle        String?
+  tripSummary      String?
+  daysPlan         Json         @default("[]")
+  tips             Json         @default("[]")
+  totalBudgetMin   Float?
+  totalBudgetMax   Float?
+  currency         String       @default("USD")
+  recommendedHotel Json?
+  modelUsed        String?
+  tokensUsed       Int          @default(0)
+  generationTimeMs Int          @default(0)
+  errorMessage     String?
+  viewCount        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  lastViewedAt     DateTime?
+  expiresAt        DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([sessionId])
+  @@index([destination, days, budgetLevel, status])
+}
+
+model CustomerSession {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip         String?
+  userAgent  String?
+  device     String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Page {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  title           String
+  content         String   @default("")
+  excerpt         String?
+  template        String   @default("default")
+  status          String   @default("draft")
+  isSystem        Boolean  @default(false)
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+}
+
+
+// ═══ ویزا: variantها و قیمت‌ها (فاز ۳) ═══
+model VisaVariant {
+  id          String      @id @default(uuid())
+  visaTypeId  String
+  wpVariantId String
+  type        String
+  duration    String?
+  person      String?
+  isActive    Boolean     @default(true)
+  sortOrder   Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  visaType    VisaType    @relation(fields: [visaTypeId], references: [id], onDelete: Cascade)
+  price       VisaPrice?
+
+  @@unique([visaTypeId, wpVariantId])
+  @@index([visaTypeId])
+}
+
+model VisaPrice {
+  id             String      @id @default(uuid())
+  variantId      String      @unique
+  price          Float
+  currency       String      @default("USD")
+  contentVersion Int         @default(1)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  variant        VisaVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+// ═══ صرافی: نرخ ارزها ═══
+model CurrencyRate {
+  id                String    @id @default(uuid())
+  code              String    @unique
+  nameFa            String
+  symbol            String
+  priceRial         Float     @default(0)
+  changePercent     Float?
+  providerDate      String?
+  providerTime      String?
+  providerUpdatedAt DateTime?
+  fetchedAt         DateTime?
+  source            String    @default("navasan")
+  isManual          Boolean   @default(false)
+  isEnabled         Boolean   @default(true)
+  sortOrder         Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([isEnabled])
+}
+
+model ExchangeSyncLog {
+  id         String   @id @default(uuid())
+  provider   String   @default("navasan")
+  status     String
+  itemsCount Int      @default(0)
+  durationMs Int      @default(0)
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}

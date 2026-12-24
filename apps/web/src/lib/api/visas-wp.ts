@@ -1,0 +1,39 @@
+import { getPosts, getPostBySlug, getTerms } from "./wordpress";
+import type { Visa, VisaCategory } from "@/types/visa";
+
+const strip = (html: string) => (html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+function embedImage(p: any): string | null {
+  const m = p?._embedded?.["wp:featuredmedia"]?.[0];
+  if (!m || m.media_type !== "image") return null;
+  return m?.media_details?.sizes?.large?.source_url ?? m?.source_url ?? null;
+}
+function mapVisa(p: any): Visa {
+  const info = p?.visa_info ?? {};
+  const terms: any[] = p?._embedded?.["wp:term"]?.[0] ?? [];
+  const cat = terms.find((t) => t?.taxonomy === "visa_category") ?? terms[0];
+  return {
+    id: p.id, slug: p.slug,
+    title: strip(p?.title?.rendered ?? ""), excerpt: strip(p?.excerpt?.rendered ?? ""),
+    image: embedImage(p), banner: typeof info.banner === "string" ? info.banner : null,
+    category: cat?.name ? strip(cat.name) : null, categorySlug: cat?.slug ?? null,
+    date: p?.date ?? null,
+    price_min: typeof info.price_min === "number" ? info.price_min : null,
+    currency: info.currency ?? null, issue: info.issue ?? null, expiry: info.expiry ?? null,
+    prices: Array.isArray(info.prices) ? info.prices : [],
+    documents: Array.isArray(info.documents) ? info.documents : [],
+    description: info.description ?? null,
+    content: p?.content?.rendered ?? null,
+  };
+}
+export async function getWpVisas(): Promise<Visa[]> {
+  const raw = await getPosts("visa", { per_page: 100, _embed: true }).catch(() => []);
+  return (raw as any[]).map(mapVisa).filter((v) => v.title);
+}
+export async function getVisaBySlug(slug: string): Promise<Visa | null> {
+  const raw = await getPostBySlug("visa", slug).catch(() => null);
+  return raw ? mapVisa(raw) : null;
+}
+export async function getVisaCategories(): Promise<VisaCategory[]> {
+  const raw = await getTerms("visa_category", { per_page: 100, hide_empty: false }).catch(() => []);
+  return (raw as any[]).map((t) => ({ id: t.id, slug: t.slug, name: strip(t.name ?? ""), count: t.count ?? 0, parent: t.parent ?? 0 }));
+}
