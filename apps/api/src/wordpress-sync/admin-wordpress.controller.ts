@@ -29,6 +29,6 @@ export class AdminWordpressController {
 
   @Post('sync')
   syncNow() {
-    return this.service.pullFromWordPress();
+    return this.service.syncEverything();
   }
 }

@@ -453,8 +453,6 @@ function nextsafar_render_submenu( $submenus ) {
                         <a href="<?php echo esc_url( admin_url( $file ) ); ?>"
                         class="nextsafar-submenu-item <?php echo H::is( $file ) ? 'active' : ''; ?>"><span><?php echo esc_html( $label ); ?></span></a>
                     <?php endforeach; ?>
-                    <a href="<?php echo esc_url( admin_url( 'options-general.php?page=nextsafar-core-sync' ) ); ?>"
-                    class="nextsafar-submenu-item <?php echo H::is_param( 'options-general.php', 'page', 'nextsafar-core-sync' ) ? 'active' : ''; ?>"><span>همگام‌سازی Core</span></a>
                 </div>
             </div>
             <?php endif; ?>

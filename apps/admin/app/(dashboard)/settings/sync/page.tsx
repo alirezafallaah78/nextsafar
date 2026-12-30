@@ -45,7 +45,7 @@ export default function SyncPage() {
       const d = res.data?.data
       toast({
         title: "همگام‌سازی انجام شد",
-        description: `${faNum(d?.processed ?? 0)} هتل پردازش شد${d?.failed ? `، ${faNum(d.failed)} خطا` : ""}`,
+        description: `${faNum(d?.processed ?? 0)} رکورد پردازش شد${d?.failed ? `، ${faNum(d.failed)} خطا` : ""}`,
       })
       await load()
     } catch (e: any) {
@@ -61,7 +61,7 @@ export default function SyncPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">همگام‌سازی وردپرس</h1>
-        <p className="mt-1 text-sm text-muted-foreground">دریافت هتل‌ها از وردپرس به بک‌اند (وب‌هوک لحظه‌ای + دریافت دستی)</p>
+        <p className="mt-1 text-sm text-muted-foreground">دریافت هتل‌ها از وردپرس به بک‌اند (وب‌هوک خودکار + cron پشتیبان + همگام‌سازی دستی)</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -98,9 +98,9 @@ export default function SyncPage() {
             className="h-12 w-full rounded-sm bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-dark">
             {syncing
               ? (<><RefreshCw className="ml-2 h-4 w-4 animate-spin" />در حال همگام‌سازی...</>)
-              : (<><RefreshCw className="ml-2 h-4 w-4" />همگام‌سازی اکنون</>)}
+              : (<><RefreshCw className="ml-2 h-4 w-4" />همگام‌سازی کامل</>)}
           </Button>
-          <p className="mt-2 text-xs text-muted-foreground">همه هتل‌های وردپرس را دریافت و در بک‌اند ثبت/بروزرسانی می‌کند.</p>
+          <p className="mt-2 text-xs text-muted-foreground">همهٔ هتل‌ها، ویزاها و کشتی/قطارها را از وردپرس دریافت و در بک‌اند ثبت/بروزرسانی می‌کند.</p>
         </Panel>
       </div>
 
@@ -133,7 +133,7 @@ export default function SyncPage() {
                 </tr>
               ))}
               {!loading && (status?.logs?.length ?? 0) === 0 && (
-                <tr><td colSpan={5} className="py-8 text-center text-sm text-muted-foreground">هنوز رویدادی ثبت نشده — یک هتل را در وردپرس ذخیره کن یا «همگام‌سازی اکنون» را بزن.</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center text-sm text-muted-foreground">هنوز رویدادی ثبت نشده — یک هتل را در وردپرس ذخیره کن یا «همگام‌سازی کامل» را بزن.</td></tr>
               )}
             </tbody>
           </table>

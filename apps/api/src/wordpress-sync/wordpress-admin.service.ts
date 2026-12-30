@@ -86,6 +86,19 @@ export class WordpressAdminService {
     return { success: true, data, meta: { page, per_page: limit, total, total_pages: Math.ceil(total / limit) } };
   }
 
+  /* ═══ همگام‌سازی کامل: هتل + ویزا + کشتی/قطار (تنها نقطهٔ کنترل) ═══ */
+  async syncEverything() {
+    const r: any = await this.sync.syncAll();
+    const sum = r?.summary ?? {};
+    const processed = Number(sum.total ?? 0);
+    const failed = Number(sum.failed ?? 0);
+    await this.prisma.syncLog.create({
+      data: { wpPostId: 0, eventType: 'MANUAL_SYNC_ALL', status: failed ? 'PARTIAL' : 'SUCCESS',
+              errorMessage: failed ? `${failed} مورد ناموفق` : null, processedAt: new Date() },
+    }).catch(() => undefined);
+    return { success: true, data: { processed, failed, hotels: r?.hotels, visas: r?.visas, vehicles: r?.vehicles, errors: [] } };
+  }
+
   /* ═══ Pull دستی از REST وردپرس (Backfill / Sync now) ═══ */
   async pullFromWordPress() {
     const root = this.wpRoot();

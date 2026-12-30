@@ -27,57 +27,11 @@ class CoreWebhook {
         // ✅ Retry — چون ۳ آرگومان schedule می‌شود، accepted_args باید ۳ باشد
         add_action(self::RETRY_HOOK, [__CLASS__, 'send'], 10, 3);
 
-        add_action('admin_menu', [__CLASS__, 'settings_page']);
-        add_action('admin_init', [__CLASS__, 'register_settings']);
-        add_action('admin_post_nextsafar_core_sync_all', [__CLASS__, 'handle_sync_all']);
     }
 
     /* ─── تنظیمات ─── */
-    public static function register_settings(): void {
-        register_setting('nextsafar_core', self::OPT_URL, ['default' => 'http://localhost:3000/api/v1']);
-        register_setting('nextsafar_core', self::OPT_SECRET, ['default' => 'change-me-wp-secret']);
-    }
 
-    public static function settings_page(): void {
-        add_options_page('NextSafar Core Sync', 'NextSafar Core Sync', 'manage_options', 'nextsafar-core-sync', [__CLASS__, 'render_settings']);
-    }
 
-    public static function render_settings(): void {
-        $log = get_option(self::OPT_LOG, []);
-        ?>
-        <div class="wrap">
-            <h1>اتصال به بک‌اند NextSafar</h1>
-            <form method="post" action="options.php">
-                <?php settings_fields('nextsafar_core'); ?>
-                <table class="form-table">
-                    <tr><th>آدرس API بک‌اند</th>
-                        <td><input type="text" class="regular-text" name="<?php echo esc_attr(self::OPT_URL); ?>"
-                            value="<?php echo esc_attr(get_option(self::OPT_URL, 'http://localhost:3000/api/v1')); ?>" dir="ltr"></td></tr>
-                    <tr><th>Webhook Secret</th>
-                        <td><input type="text" class="regular-text" name="<?php echo esc_attr(self::OPT_SECRET); ?>"
-                            value="<?php echo esc_attr(get_option(self::OPT_SECRET, 'change-me-wp-secret')); ?>" dir="ltr">
-                        <p class="description">باید دقیقاً برابر WP_WEBHOOK_SECRET در apps/api/.env باشد.</p></td></tr>
-                </table>
-                <?php submit_button(); ?>
-            </form>
-
-            <h2>ارسال همه پست‌ها (هتل/ویزا/کشتی/قطار) (Backfill)</h2>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <input type="hidden" name="action" value="nextsafar_core_sync_all">
-                <?php wp_nonce_field('nextsafar_core_sync_all'); ?>
-                <?php submit_button('ارسال همه پست‌ها (هتل/ویزا/کشتی/قطار) به بک‌اند', 'primary', 'submit', false); ?>
-            </form>
-
-            <h2>آخرین رویدادها</h2>
-            <table class="widefat striped"><thead><tr><th>زمان</th><th>پست</th><th>رویداد</th><th>نتیجه</th></tr></thead><tbody>
-            <?php foreach (array_slice(array_reverse((array)$log), 0, 30) as $row): ?>
-                <tr><td><?php echo esc_html($row['time']); ?></td><td><?php echo (int)$row['post_id']; ?></td>
-                    <td><?php echo esc_html($row['event']); ?></td><td><?php echo esc_html($row['result']); ?></td></tr>
-            <?php endforeach; ?>
-            </tbody></table>
-        </div>
-        <?php
-    }
 
     /* ─── هوک‌ها ─── */
     public static function on_save($post_id, $post, $update): void {
@@ -246,12 +200,13 @@ class CoreWebhook {
         $payload = self::payload($post_id, $event);
         if (!$payload) return;
 
-        $base = rtrim(get_option(self::OPT_URL, 'http://localhost:3000/api/v1'), '/');
+        $base = rtrim(defined('NEXTSAFAR_CORE_API_URL') ? NEXTSAFAR_CORE_API_URL : get_option(self::OPT_URL, 'http://localhost:3000/api/v1'), '/');
+        $secret = defined('NEXTSAFAR_CORE_WEBHOOK_SECRET') ? NEXTSAFAR_CORE_WEBHOOK_SECRET : get_option(self::OPT_SECRET, '');
         $res = wp_remote_post($base . '/internal/wordpress/webhook', [
             'timeout' => 15,
             'headers' => [
                 'Content-Type'     => 'application/json',
-                'x-webhook-secret' => get_option(self::OPT_SECRET, 'change-me-wp-secret'),
+                'x-webhook-secret' => $secret,
             ],
             'body' => wp_json_encode($payload),
         ]);
@@ -262,9 +217,7 @@ class CoreWebhook {
         update_post_meta($post_id, '_core_sync_status', $ok ? 'synced' : 'failed');
         if ($ok) update_post_meta($post_id, '_core_synced_at', current_time('mysql'));
 
-        $log = (array)get_option(self::OPT_LOG, []);
-        $log[] = ['time' => current_time('mysql'), 'post_id' => $post_id, 'event' => $event, 'result' => mb_substr($result, 0, 200)];
-        update_option(self::OPT_LOG, array_slice($log, -50), false);
+        if (!$ok) error_log('[NextSafar Core] send failed post=' . $post_id . ' event=' . $event . ' :: ' . mb_substr($result, 0, 300));
 
         if (!$ok && $attempt < 5) {
             wp_schedule_single_event(time() + 60 * $attempt, self::RETRY_HOOK, [$post_id, $event, $attempt + 1]);
@@ -272,14 +225,4 @@ class CoreWebhook {
     }
 
     /* ─── ارسال دسته‌ای همه هتل‌ها ─── */
-    public static function handle_sync_all(): void {
-        if (!current_user_can('manage_options')) wp_die('forbidden');
-        check_admin_referer('nextsafar_core_sync_all');
-
-        $ids = get_posts(['post_type' => ['hotel','ship','train','visa'], 'post_status' => ['publish', 'draft', 'pending', 'private'], 'numberposts' => -1, 'fields' => 'ids']);
-        foreach ($ids as $id) self::send((int)$id, 'UPDATE');
-
-        wp_redirect(add_query_arg('synced', count($ids), admin_url('options-general.php?page=nextsafar-core-sync')));
-        exit;
-    }
 }
