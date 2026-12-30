@@ -53,10 +53,17 @@ export class VisaService {
     };
   }
 
+  /* اسلاگ فارسی: WP آن را percent-encoded ذخیره می‌کند؛ هر سه شکل را بپذیر */
+  private slugVariants(slug: string): string[] {
+    const raw = String(slug || '');
+    let dec = raw; try { dec = decodeURIComponent(raw); } catch { /* noop */ }
+    return Array.from(new Set([raw, dec, encodeURIComponent(dec)]));
+  }
+
   /* عمومی: ویزا + variantهای فعال با شناسه Core (برای فرانت) */
   async getPublicVisaBySlug(slug: string) {
     const visa = await this.prisma.visaType.findFirst({
-      where: { slug, isActive: true },
+      where: { slug: { in: this.slugVariants(slug) }, isActive: true },
       include: { variants: { where: { isActive: true }, orderBy: { sortOrder: 'asc' }, include: { price: true } } },
     });
     if (!visa) throw new NotFoundException('Visa not found');
@@ -91,7 +98,7 @@ export class VisaService {
     const userId = ctx?.user?.id;
     if (!userId) throw new UnauthorizedException('برای ثبت نهایی وارد حساب کاربری شوید');
 
-    const visa = await this.prisma.visaType.findFirst({ where: { slug, isActive: true } });
+    const visa = await this.prisma.visaType.findFirst({ where: { slug: { in: this.slugVariants(slug) }, isActive: true } });
     if (!visa) throw new NotFoundException('Visa not found');
     const variant = await this.prisma.visaVariant.findFirst({
       where: { id: String(payload?.variantId || ''), visaTypeId: visa.id, isActive: true }, include: { price: true },
@@ -186,7 +193,7 @@ export class VisaService {
 
   /* رزرو عمومی ویزا: Core قیمت را از DB خودش می‌خواند و مبلغ را محاسبه می‌کند (نه فرانت) */
   async createBookingRequest(slug: string, dto: VisaBookingDto) {
-    const visa = await this.prisma.visaType.findFirst({ where: { slug, isActive: true } });
+    const visa = await this.prisma.visaType.findFirst({ where: { slug: { in: this.slugVariants(slug) }, isActive: true } });
     if (!visa) throw new NotFoundException('Visa not found');
     const variant = await this.prisma.visaVariant.findFirst({
       where: { id: dto.variantId, visaTypeId: visa.id, isActive: true },

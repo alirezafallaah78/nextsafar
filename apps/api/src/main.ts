@@ -23,6 +23,10 @@ async function bootstrap() {
   app.useStaticAssets(path.join(process.cwd(), 'uploads'), { prefix: '/uploads' });
 
   // CORS - تنظیم کامل برای Admin Panel
+  // امنیت هدرها + فشرده‌سازی پاسخ (CSP بعداً جداگانه تنظیم شود)
+  app.use(require('helmet')({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(require('compression')());
+
   app.enableCors({
     origin: [
       'http://localhost:3001',

@@ -35,8 +35,13 @@ export async function getWpVisas(): Promise<Visa[]> {
   return (raw as any[]).map(mapVisa).filter((v) => v.title);
 }
 export async function getVisaBySlug(slug: string): Promise<Visa | null> {
-  const raw = await getPostBySlug("visa", slug).catch(() => null);
-  return raw ? mapVisa(raw) : null;
+  let dec = slug; try { dec = decodeURIComponent(slug); } catch { /* noop */ }
+  const tries = Array.from(new Set([slug, dec, encodeURIComponent(dec)]));
+  for (const t of tries) {
+    const raw = await getPostBySlug("visa", t).catch(() => null);
+    if (raw) return mapVisa(raw);
+  }
+  return null;
 }
 export async function getVisaCategories(): Promise<VisaCategory[]> {
   const raw = await getTerms("visa_category", { per_page: 100, hide_empty: false }).catch(() => []);
