@@ -1,136 +1,60 @@
-/**
- * NextSafar Search Module - جستجوی گلوبال
- */
+/** NextSafar Global Search — NS-FIX-v1 (delegation-based, injection-safe) */
 (function () {
   "use strict";
-
-  const SearchModule = {
-    searchInput: null,
-    searchResults: null,
-    searchTimeout: null,
-
-    init() {
-      this.searchInput = document.getElementById("nextsafar-global-search");
-      this.searchResults = document.getElementById("nextsafar-search-results");
-
-      if (!this.searchInput || !this.searchResults) return;
-
-      this.bindEvents();
-    },
-
-    bindEvents() {
-      // Search input
-      this.searchInput.addEventListener("input", () => {
-        const query = this.searchInput.value.trim();
-        clearTimeout(this.searchTimeout);
-
-        if (query.length < 2) {
-          this.hideResults();
-          return;
-        }
-
-        this.searchTimeout = setTimeout(() => {
-          this.performSearch(query);
-        }, 300);
-      });
-
-      // Focus
-      this.searchInput.addEventListener("focus", () => {
-        if (this.searchInput.value.trim().length >= 2) {
-          this.showResults();
-        }
-      });
-
-      // Click outside
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest(".topbar-search")) {
-          this.hideResults();
-        }
-      });
-
-      // Keyboard shortcut (Ctrl/Cmd + K)
-      document.addEventListener("keydown", (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-          e.preventDefault();
-          this.searchInput.focus();
-          this.searchInput.select();
-        }
-      });
-    },
-
-    async performSearch(query) {
-      this.showResults();
-      this.showLoading();
-
-      try {
-        const results = await NextSafarAjax.request("nextsafar_global_search", {
-          nonce: window.nextsafarAdmin.dashboardNonce,
-          query: query,
-        });
-
-        this.renderResults(results.results || []);
-      } catch (error) {
-        this.showError();
-      }
-    },
-
-    renderResults(results) {
-      if (!results || results.length === 0) {
-        this.searchResults.innerHTML =
-          '<div class="search-results-empty">نتیجه‌ای یافت نشد</div>';
-        return;
-      }
-
-      const icons = {
-        post: "📝",
-        page: "📄",
-        visa: "🛂",
-        attachment: "🖼",
-        category: "▧",
-        user: "👤",
-      };
-
-      let html = '<div class="search-results-header">نتایج جستجو</div>';
-
-      results.forEach((item) => {
-        const icon = icons[item.type] || "📋";
-        html += `
-                    <a href="${item.url}" class="search-result-item">
-                        <div class="search-result-icon">${icon}</div>
-                        <div class="search-result-content">
-                            <strong>${NextSafarUtils.escapeHtml(item.title)}</strong>
-                            <small>${NextSafarUtils.escapeHtml(item.type_label)}</small>
-                        </div>
-                    </a>
-                `;
-      });
-
-      this.searchResults.innerHTML = html;
-    },
-
-    showLoading() {
-      this.searchResults.innerHTML =
-        '<div class="search-results-empty">در حال جستجو...</div>';
-    },
-
-    showError() {
-      this.searchResults.innerHTML =
-        '<div class="search-results-empty">خطا در جستجو</div>';
-    },
-
-    showResults() {
-      this.searchResults.style.display = "block";
-    },
-
-    hideResults() {
-      this.searchResults.style.display = "none";
-    },
-  };
-
-  // Initialize when DOM is ready
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => SearchModule.init());
-  } else {
-    SearchModule.init();
+  var IN = "#nextsafar-global-search", BOX = "#nextsafar-search-results";
+  var timer = null, ctrl = null, cache = {};
+  function cfg() {
+    var c = window.nextsafarSearch || {}, a = window.nextsafarAdmin || {};
+    return { url: c.ajaxUrl || a.ajaxUrl || window.ajaxurl, nonce: c.nonce || a.dashboardNonce };
   }
+  function box() { return document.querySelector(BOX); }
+  function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+  function show(html) { var b = box(); if (b) { b.innerHTML = html; b.style.display = "block"; } }
+  function hide() { var b = box(); if (b) b.style.display = "none"; }
+  var ICONS = { post:"📝", page:"📄", hotel:"🏨", destination:"🗺️", restaurant:"🍽️", airport:"✈️",
+    hospital:"🏥", visa:"🛂", travelguide:"📖", travelnews:"📰", tour:"🧳", ship:"🚢", train:"🚆",
+    attachment:"🖼️", term:"▧", category:"▧", user:"👤" };
+  function render(items) {
+    if (!items || !items.length) return show('<div class="search-results-empty">نتیجه‌ای یافت نشد</div>');
+    var h = '<div class="search-results-header">نتایج جستجو</div>';
+    items.forEach(function (it) {
+      h += '<a href="' + esc(it.url) + '" class="search-result-item"><div class="search-result-icon">' +
+(ICONS[it.type] || "📋") + '</div><div class="search-result-content"><strong>' +
+        esc(it.title) + '</strong><small>' + esc(it.type_label || it.type) + '</small></div></a>';
+    });
+    show(h);
+  }
+  function run(q) {
+    if (cache[q]) return render(cache[q]);
+    var c = cfg();
+    if (!c.url || !c.nonce) return show('<div class="search-results-empty">پیکربندی جستجو ناقص است</div>');
+    show('<div class="search-results-empty">در حال جستجو...</div>');
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    var fd = new FormData();
+    fd.append("action", "nextsafar_global_search"); fd.append("nonce", c.nonce); fd.append("query", q);
+    fetch(c.url, { method: "POST", body: fd, credentials: "same-origin", signal: ctrl.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.success) throw new Error("fail");
+        cache[q] = j.data.results || []; render(cache[q]);
+      })
+      .catch(function (e) { if (e.name !== "AbortError") show('<div class="search-results-empty">خطا در جستجو</div>'); });
+  }
+  document.addEventListener("input", function (e) {
+    if (!e.target || !e.target.matches || !e.target.matches(IN)) return;
+    var q = e.target.value.trim(); clearTimeout(timer);
+    if (q.length < 2) return hide();
+    timer = setTimeout(function () { run(q); }, 300);
+  });
+  document.addEventListener("focusin", function (e) {
+    if (e.target.matches && e.target.matches(IN) && e.target.value.trim().length >= 2) run(e.target.value.trim());
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".topbar-search")) hide(); });
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+      var i = document.querySelector(IN); if (i) { e.preventDefault(); i.focus(); i.select(); }
+    }
+    if (e.key === "Escape") hide();
+  });
 })();

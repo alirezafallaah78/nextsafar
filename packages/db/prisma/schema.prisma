@@ -1316,3 +1316,19 @@ model Refund {
   @@index([orderId])
   @@index([status])
 }
+
+
+model WpIdentityLink {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  wpUserId     Int      @unique
+  email        String?
+  mobile       String?
+  displayName  String?
+  roles        String?
+  lastSyncedAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([email])
+  @@index([mobile])
+}

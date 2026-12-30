@@ -1,3 +1,5 @@
+import { GlobalSearchController } from './global-search.controller';
+import { GlobalSearchService } from './global-search.service';
 import { Module } from '@nestjs/common';
 import { AdminToursController } from './admin-tours.controller';
 import { AdminToursService } from './services/admin-tours.service';
@@ -12,7 +14,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [QueueModule, PaymentsModule, NotificationsModule],
-  controllers: [AdminToursController, AdminController, AdminTourCategoriesController, AdminTourDestinationsController],
-  providers: [AdminToursService, AdminService, ReportsService, TourTaxonomiesService],
+  controllers: [GlobalSearchController, AdminToursController, AdminController, AdminTourCategoriesController, AdminTourDestinationsController],
+  providers: [GlobalSearchService, AdminToursService, AdminService, ReportsService, TourTaxonomiesService],
 })
 export class AdminModule {}

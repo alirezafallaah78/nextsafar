@@ -1,3 +1,4 @@
+import { WpIdentityModule } from './wordpress-identity/wp-identity.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
@@ -31,7 +32,7 @@ import { AdminCommerceModule } from './admin-commerce/admin-commerce.module';
 import { LeadsModule } from './leads/leads.module';
 
 @Module({
-  imports: [
+  imports: [WpIdentityModule, 
     FleetModule,
     MediaModule,
     MediaFolderModule,

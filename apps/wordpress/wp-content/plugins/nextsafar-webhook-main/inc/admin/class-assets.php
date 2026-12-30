@@ -307,6 +307,11 @@ public function enqueue_assets($hook) {
         true
     );
 
+    wp_localize_script('nextsafar-search', 'nextsafarSearch', array(
+        'ajaxUrl' => admin_url('admin-ajax.php'),
+        'nonce'   => wp_create_nonce('nextsafar_dashboard_nonce'),
+    )); // NS-FIX-v1
+
     wp_enqueue_script(
         'nextsafar-notifications',
         NEXTSAFAR_URL . 'assets/admin/js/modules/notifications.js',

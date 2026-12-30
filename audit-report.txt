@@ -1,0 +1,3004 @@
+===== apps/admin/components/layout/global-search.tsx =====
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Hotel, MapPin, Plane, Search, X } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { navSections } from "@/config/nav"
+import { listToursApi, tourStatusMap } from "@/lib/tours-api"
+import api from "@/lib/api"
+import { cn } from "@/lib/utils"
+
+interface SearchItem {
+  id: string
+  type: "tour" | "hotel" | "page"
+  title: string
+  subtitle?: string
+  href: string
+  icon: any
+  badge?: string
+}
+
+const typeLabel: Record<SearchItem["type"], string> = {
+  tour: "تور",
+  hotel: "هتل",
+  page: "صفحه",
+}
+
+export function GlobalSearch() {
+  const router = useRouter()
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const [query, setQuery] = useState("")
+  const [debounced, setDebounced] = useState("")
+  const [open, setOpen] = useState(false)
+  const [activeIdx, setActiveIdx] = useState(0)
+  const [hotels, setHotels] = useState<SearchItem[]>([])
+  const [tours, setTours] = useState<SearchItem[]>([])
+  const hotelsLoaded = useRef(false)
+  const toursLoaded = useRef(false)
+
+  /* ─── debounce ─── */
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query), 220)
+    return () => clearTimeout(t)
+  }, [query])
+
+  /* ─── ⌘K / Ctrl+K ─── */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        inputRef.current?.focus()
+        setOpen(true)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  /* ─── بستن با کلیک بیرون ─── */
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", onDown)
+    return () => document.removeEventListener("mousedown", onDown)
+  }, [])
+
+  /* ─── بارگذاری هتل‌ها از API (یک‌بار) ─── */
+  useEffect(() => {
+    if (!open || hotelsLoaded.current) return
+    hotelsLoaded.current = true
+    api
+      .get("/hotels", { params: { per_page: 50 } })
+      .then((res) => {
+        const payload = res.data?.data
+        const list = Array.isArray(payload) ? payload : payload?.hotels || []
+        setHotels(
+          list.slice(0, 30).map((h: any) => ({
+            id: `hotel-${h.id || h.slug}`,
+            type: "hotel" as const,
+            title: h.name || h.title || "هتل بدون نام",
+            subtitle: h.city || h.destination || "",
+            href: "/hotels",
+            icon: Hotel,
+          }))
+        )
+      })
+      .catch(() => setHotels([]))
+  }, [open])
+
+  /* ─── بارگذاری تورها از API (یک‌بار) ─── */
+  useEffect(() => {
+    if (!open || toursLoaded.current) return
+    toursLoaded.current = true
+    listToursApi({ limit: 100 })
+      .then((rows) => {
+        setTours(
+          rows.map((t) => ({
+            id: `tour-${t.id}`,
+            type: "tour" as const,
+            title: t.title,
+            subtitle: t.destination?.name || "",
+            href: `/tours/${t.id}/edit`,
+            icon: Plane,
+            badge: tourStatusMap[t.status]?.label,
+          }))
+        )
+      })
+      .catch(() => setTours([]))
+  }, [open])
+
+  /* ─── ایندکس جستجو: تورها + هتل‌ها + صفحات ─── */
+  const index = useMemo<SearchItem[]>(() => {
+    const pages: SearchItem[] = navSections.flatMap((s) =>
+      s.items.map((i) => ({
+        id: `page-${i.href}`,
+        type: "page" as const,
+        title: i.title,
+        subtitle: s.title,
+        href: i.href,
+        icon: i.icon,
+      }))
+    )
+    return [...tours, ...hotels, ...pages]
+  }, [hotels, tours])
+
+  /* ─── جستجوی چندکلمه‌ای (تا ۳ کلمه) ─── */
+  const results = useMemo<SearchItem[]>(() => {
+    const tokens = debounced.trim().split(/\s+/).filter(Boolean).slice(0, 3)
+    if (tokens.length === 0) return []
+
+    const scored = index
+      .map((item) => {
+        const hay = `${item.title} ${item.subtitle ?? ""}`.toLowerCase()
+        const hits = tokens.filter((t) => hay.includes(t.toLowerCase())).length
+        return { item, hits }
+      })
+      .filter((r) => r.hits > 0)
+      .sort((a, b) => b.hits - a.hits)
+
+    const full = scored.filter((r) => r.hits === tokens.length)
+    return (full.length ? full : scored).slice(0, 10).map((r) => r.item)
+  }, [debounced, index])
+
+  useEffect(() => setActiveIdx(0), [debounced])
+
+  const select = (item: SearchItem) => {
+    setOpen(false)
+    setQuery("")
+    router.push(item.href)
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault()
+      setActiveIdx((i) => Math.min(i + 1, results.length - 1))
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault()
+      setActiveIdx((i) => Math.max(i - 1, 0))
+    } else if (e.key === "Enter") {
+      if (results[activeIdx]) {
+        e.preventDefault()
+        select(results[activeIdx])
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false)
+      inputRef.current?.blur()
+    }
+  }
+
+  const showPanel = open && debounced.trim().length > 0
+
+  return (
+    <div ref={wrapRef} className="relative mx-6 hidden max-w-md flex-1 lg:block">
+      <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onKeyDown}
+        placeholder="جستجو تا ۳ کلمه: تور، هتل، صفحه..."
+        className="h-10 w-full rounded-md border border-input bg-background pr-10 pl-12 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+      />
+
+      <div className="absolute left-3 top-1/2 -translate-y-1/2">
+        {query ? (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("")
+              inputRef.current?.focus()
+            }}
+            className="text-muted-foreground transition hover:text-foreground"
+            aria-label="پاک کردن جستجو"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-block">
+            ⌘K
+          </kbd>
+        )}
+      </div>
+
+      {showPanel && (
+        <div
+          dir="rtl"
+          className="animate-slide-down absolute top-full z-50 mt-2 w-full overflow-hidden rounded-lg border border-border bg-card shadow-card-hover"
+        >
+          <div className="max-h-80 overflow-y-auto p-1.5">
+            {results.length === 0 ? (
+              <div className="py-10 text-center">
+                <Search className="mx-auto h-6 w-6 text-muted-foreground/50" />
+                <p className="mt-2 text-xs font-bold text-foreground">نتیجه‌ای یافت نشد</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">عبارت دیگری را امتحان کنید</p>
+              </div>
+            ) : (
+              results.map((item, idx) => {
+                const Icon = item.icon
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => select(item)}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-right transition",
+                      idx === activeIdx ? "bg-accent" : "hover:bg-accent/60"
+                    )}
+                  >
+                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-primary/10">
+                      <Icon className="h-4 w-4 text-primary" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-foreground">
+                        {item.title}
+                      </span>
+                      {item.subtitle && (
+                        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <MapPin className="h-3 w-3" />
+                          {item.subtitle}
+                        </span>
+                      )}
+                    </span>
+                    <Badge variant="secondary">{item.badge || typeLabel[item.type]}</Badge>
+                  </button>
+                )
+              })
+            )}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border bg-muted/40 px-3 py-2 text-[10px] text-muted-foreground">
+            <span>↑↓ جابجایی · Enter انتخاب · Esc بستن</span>
+            <span>{results.length} نتیجه</span>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+===== apps/admin/components/layout/header.tsx =====
+"use client"
+
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Moon,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  User,
+} from "lucide-react"
+
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Separator } from "@/components/ui/separator"
+import { getPageTitle } from "@/config/nav"
+import { useAuth } from "@/hooks/use-auth"
+import { useNotifications } from "@/hooks/use-notifications"
+import { useTheme } from "@/hooks/use-theme"
+import { auth } from "@/lib/auth"
+import { channelMap } from "@/lib/admin-notifications"
+
+interface HeaderProps {
+  onMenuClick: () => void
+}
+
+export function Header({ onMenuClick }: HeaderProps) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { user } = useAuth()
+  const { isDark, setTheme, mounted } = useTheme()
+  const { notifications, unreadCount, readOne, readAll } = useNotifications()
+
+  const title = getPageTitle(pathname)
+  const initials = user?.firstName?.[0] || user?.mobile?.slice(-2) || "AD"
+
+  const toggleTheme = () => {
+    document.documentElement.classList.add("theme-transitioning")
+    setTheme(isDark ? "light" : "dark")
+    setTimeout(() => document.documentElement.classList.remove("theme-transitioning"), 250)
+  }
+
+  const handleLogout = async () => {
+    await auth.logout()
+    router.push("/login")
+  }
+
+  const topNotifications = notifications.slice(0, 5)
+
+  return (
+    <header className="sticky top-0 h-[60px] z-30 border-b border-border bg-card/95 backdrop-blur-md">
+      {/* ═══ ارتفاع ثابت ۶۰px ═══ */}
+      <div className="flex h-full items-center justify-between gap-4 px-4 md:px-6">
+        {/* راست: عنوان */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden hover:bg-accent"
+            onClick={onMenuClick}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <h1 className="text-lg font-bold text-foreground md:text-xl">{title}</h1>
+        </div>
+
+        {/* وسط: جستجو */}
+        <div className="relative mx-6 hidden max-w-md flex-1 lg:block">
+          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="جستجو در پنل..."
+            className="h-10 w-full rounded-md border border-input bg-background pr-10 pl-12 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30"
+          />
+          <kbd className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-block">
+            ⌘K
+          </kbd>
+        </div>
+
+        {/* چپ: اکشن‌ها */}
+        <div className="flex items-center gap-2">
+          {/* تم */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-10 w-10 hover:bg-accent hover:text-accent-foreground"
+            onClick={toggleTheme}
+            aria-label="تغییر تم"
+          >
+            {!mounted ? (
+              <div className="h-5 w-5 animate-pulse rounded-full bg-muted" />
+            ) : isDark ? (
+              <Sun className="h-5 w-5" />
+            ) : (
+              <Moon className="h-5 w-5" />
+            )}
+          </Button>
+
+          {/* ═══ اعلان‌ها — هماهنگ با صفحه /notifications ═══ */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative h-10 w-10 hover:bg-accent">
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
+                    {unreadCount > 9 ? "+۹" : unreadCount.toLocaleString("fa-IR")}
+                  </span>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} collisionPadding={16} className="w-80 p-0">
+              {/* Header با badge و دکمه علامت‌گذاری همه */}
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-foreground">اعلان‌ها</span>
+                  {unreadCount > 0 && (
+                    <Badge variant="secondary">
+                      {unreadCount.toLocaleString("fa-IR")} جدید
+                    </Badge>
+                  )}
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      readAll()
+                    }}
+                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary-dark"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    خواندن همه
+                  </button>
+                )}
+              </div>
+
+              {/* لیست اعلان‌ها */}
+              <div className="max-h-[320px] overflow-y-auto p-1.5">
+                {topNotifications.length === 0 ? (
+                  <div className="py-10 text-center">
+                    <Bell className="mx-auto h-8 w-8 text-muted-foreground/40" />
+                    <p className="mt-2 text-xs text-muted-foreground">اعلانی وجود ندارد</p>
+                  </div>
+                ) : (
+                  topNotifications.map((item) => (
+                    <DropdownMenuItem
+                      key={item.id}
+                      onClick={() => !item.read && readOne(item.id)}
+                      className={`block rounded-md px-3 py-3 ${item.read ? "bg-background" : "bg-primary/5"}`}
+                    >
+                      <div className="flex w-full items-start gap-3">
+                        <div className={`mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-sm ${item.read ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                          {channelMap[item.channel]?.icon || "🔔"}
+                        </div>
+                        <div className="min-w-0 flex-1 text-right">
+                          <div className="flex items-center gap-2">
+                            <p className="truncate text-sm font-bold text-foreground">
+                              {item.title}
+                            </p>
+                            {!item.read && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-primary" />}
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.body}</p>
+                          <p className="mt-1 text-[11px] text-muted-foreground/70">{item.sentAt}</p>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                  ))
+                )}
+              </div>
+
+              {/* فوتر: مشاهده همه */}
+              <div className="border-t border-border p-1.5">
+                <DropdownMenuItem asChild className="justify-center rounded-md py-2 text-center font-bold text-primary">
+                  <Link href="/notifications">مشاهده همه اعلان‌ها</Link>
+                </DropdownMenuItem>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* اقدام سریع */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden rounded-sm border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary md:flex"
+              >
+                <Plus className="ml-1 h-4 w-4" />
+                اقدام سریع
+                <ChevronDown className="mr-1 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-56 text-right">
+              <DropdownMenuItem asChild>
+                <Link href="/tours/new" className="w-full justify-start text-right">تور جدید</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/hotels/new" className="w-full justify-start text-right">هتل جدید</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/settings/sync" className="w-full justify-start text-right">همگام‌سازی وردپرس</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/leads" className="w-full justify-start text-right">درخواست‌های جدید</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Separator orientation="vertical" className="mx-1 h-8" />
+
+          {/* ═══ منوی کاربر (مدرن) ═══ */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex h-10 w-10 items-center justify-center rounded-full transition hover:ring-2 hover:ring-primary/40 focus:outline-none">
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt="آواتار"
+                    className="h-10 w-10 rounded-full object-cover ring-2 ring-border"
+                  />
+                ) : (
+                  <Avatar className="h-10 w-10 ring-2 ring-border">
+                    <AvatarFallback className="bg-primary text-primary-foreground font-bold">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={8}
+              avoidCollisions
+              collisionPadding={16}
+              className="w-72 overflow-hidden rounded-lg border-border bg-card p-5 shadow-card-hover"
+            >
+              {/* بنر بالای منو */}
+              <div className="relative bg-gradient-to-l from-primary to-primary-dark p-5">
+                <div className="pointer-events-none absolute -top-10 -left-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+                <div className="relative flex items-center gap-3">
+                  {user?.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt="آواتار"
+                      className="h-14 w-14 rounded-full object-cover ring-4 ring-white/25"
+                    />
+                  ) : (
+                    <Avatar className="h-14 w-14 ring-4 ring-white/25">
+                      <AvatarFallback className="bg-white/20 text-lg font-extrabold text-white">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                  )}
+                  <div className="min-w-0 flex-1 text-right">
+                    <p className="truncate text-sm font-extrabold text-white">
+                      {user?.firstName} {user?.lastName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-white/80" dir="ltr">
+                      {user?.mobile}
+                    </p>
+                  </div>
+                </div>
+                {user?.roles?.[0] && (
+                  <span className="relative mt-3 inline-block rounded-sm bg-white/20 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                    {user.roles[0] === "super_admin" ? "سوپر ادمین" : user.roles[0] === "admin" ? "مدیر" : user.roles[0]}
+                  </span>
+                )}
+              </div>
+
+              {/* بدنه منو */}
+              <div className="p-2">
+                <DropdownMenuItem asChild className="rounded-md px-3 py-2.5">
+                  <Link href="/settings/profile" className="w-full justify-start gap-3 text-right">
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/10">
+                      <User className="h-4 w-4 text-primary" />
+                    </span>
+                    <span className="font-medium">پروفایل من</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-md px-3 py-2.5">
+                  <Link href="/settings" className="w-full justify-start gap-3 text-right">
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/10">
+                      <Settings className="h-4 w-4 text-primary" />
+                    </span>
+                    <span className="font-medium">تنظیمات</span>
+                  </Link>
+                </DropdownMenuItem>
+
+                <div className="my-1.5 h-px bg-border" />
+
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="rounded-md px-3 py-2.5 text-danger focus:bg-danger/10 focus:text-danger"
+                >
+                  <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-danger/10">
+                    <LogOut className="h-4 w-4 text-danger" />
+                  </span>
+                  <span className="w-full justify-start text-right font-medium">خروج از حساب</span>
+                </DropdownMenuItem>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+===== apps/admin/components/dashboard/dashboard-calendar.tsx =====
+"use client"
+
+import { useMemo, useState } from "react"
+import * as faCal from "date-fns-jalali"
+import * as enCal from "date-fns"
+import { faIR } from "date-fns-jalali/locale"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { faNum, formatJalaliDate, todayStart } from "@/lib/jalali"
+
+const WD_FA = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
+const WD_EN = ["S", "M", "T", "W", "T", "F", "S"]
+
+function monthCells(m: Date, cal: any, satStart: boolean): (Date | null)[] {
+  const start = cal.startOfMonth(m)
+  const count = cal.getDate(cal.endOfMonth(m))
+  const offset = satStart ? (cal.getDay(start) + 1) % 7 : cal.getDay(start)
+  const cells: (Date | null)[] = Array.from({ length: offset }, () => null)
+  for (let d = 1; d <= count; d++) cells.push(cal.setDate(start, d))
+  return cells
+}
+
+interface DashboardCalendarProps {
+  markedTimes?: number[]
+}
+
+export function DashboardCalendar({ markedTimes = [] }: DashboardCalendarProps) {
+  const [calendar, setCalendar] = useState<"fa" | "en">("fa")
+  const today = useMemo(() => todayStart(), [])
+  const [viewMonth, setViewMonth] = useState<Date>(() => faCal.startOfMonth(today))
+  const [selected, setSelected] = useState<Date | null>(today)
+
+  const cal = calendar === "fa" ? faCal : enCal
+  const cells = useMemo(
+    () => monthCells(viewMonth, cal, calendar === "fa"),
+    [viewMonth, calendar]
+  )
+
+  const markedSet = useMemo(() => {
+    const s = new Set<number>()
+    markedTimes.forEach((t) => {
+      const d = new Date(t)
+      d.setHours(0, 0, 0, 0)
+      s.add(d.getTime())
+    })
+    return s
+  }, [markedTimes])
+
+  const switchCalendar = () => {
+    const next = calendar === "fa" ? "en" : "fa"
+    setCalendar(next)
+    setViewMonth((next === "fa" ? faCal : enCal).startOfMonth(viewMonth))
+  }
+
+  const monthLabel =
+    calendar === "fa"
+      ? faCal.format(viewMonth, "MMMM yyyy", { locale: faIR })
+      : enCal.format(viewMonth, "MMMM yyyy")
+
+  const selectedLabel = selected
+    ? calendar === "fa"
+      ? formatJalaliDate(selected)
+      : enCal.format(selected, "yyyy/MM/dd")
+    : ""
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            aria-label="ماه قبل"
+            onClick={() => setViewMonth(cal.addMonths(viewMonth, -1))}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          <h3 className="min-w-[76px] text-center text-xs font-bold text-foreground">
+            {monthLabel}
+          </h3>
+          <button
+            type="button"
+            aria-label="ماه بعد"
+            onClick={() => setViewMonth(cal.addMonths(viewMonth, 1))}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={switchCalendar}
+          className="shrink-0 rounded-sm bg-muted px-2 py-1 text-[10px] font-bold text-foreground transition hover:bg-accent"
+        >
+          {calendar === "fa" ? "میلادی" : "شمسی"}
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="p-2 sm:p-3">
+        <div className="grid grid-cols-7">
+          {(calendar === "fa" ? WD_FA : WD_EN).map((w, i) => (
+            <div
+              key={i}
+              className="flex h-7 items-center justify-center text-[11px] font-bold text-muted-foreground"
+            >
+              {w}
+            </div>
+          ))}
+          {cells.map((d, i) => {
+            if (!d) return <div key={`b${i}`} className="h-9" />
+            const t = d.getTime()
+            const isToday = t === today.getTime()
+            const isSelected = !!selected && t === selected.getTime()
+            const isMarked = markedSet.has(t)
+
+            return (
+              <div key={i} className="flex h-9 items-center justify-center p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelected(d)}
+                  className={cn(
+                    "relative flex h-8 w-8 max-w-full items-center justify-center rounded-sm text-sm transition",
+                    isSelected
+                      ? "bg-primary font-bold text-primary-foreground shadow"
+                      : isToday
+                      ? "border-2 border-primary font-bold text-primary"
+                      : "text-foreground hover:bg-accent"
+                  )}
+                >
+                  {calendar === "fa" ? faNum(cal.getDate(d)) : cal.getDate(d)}
+                  {isMarked && !isSelected && (
+                    <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />
+                  )}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border px-3 py-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setSelected(today)
+            setViewMonth(cal.startOfMonth(today))
+          }}
+          className="text-xs font-bold text-primary hover:text-primary/80"
+        >
+          برو به امروز
+        </button>
+        <span className="font-mono text-[11px] text-muted-foreground" dir="ltr">
+          {selectedLabel}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+===== apps/admin/lib/api.ts =====
+import axios from "axios"
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1"
+
+export const api = axios.create({
+  baseURL: API_URL,
+  headers: { "Content-Type": "application/json" },
+})
+
+/* ─── اضافه کردن توکن به هر درخواست ─── */
+api.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("accessToken")
+    if (token) config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+/* ─── گارد: فقط یک‌بار redirect به login ─── */
+let loggingOut = false
+
+function forceLogout() {
+  if (typeof window === "undefined") return
+  if (window.location.pathname.startsWith("/login")) {
+    localStorage.removeItem("accessToken")
+    localStorage.removeItem("refreshToken")
+    localStorage.removeItem("user")
+    return
+  }
+  if (loggingOut) return
+  loggingOut = true
+  localStorage.removeItem("accessToken")
+  localStorage.removeItem("refreshToken")
+  localStorage.removeItem("user")
+  window.location.href = "/login"
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error.config
+    if (error.response?.status === 401 && original && !original._retry) {
+      original._retry = true
+      forceLogout()
+    }
+    return Promise.reject(error)
+  }
+)
+
+export default api
+
+===== apps/admin/lib/auth.ts =====
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import api from "./api"
+
+export interface User {
+  id: string
+  mobile: string
+  firstName: string
+  lastName: string
+  email?: string
+  avatar?: string | null
+  roles: string[]
+  permissions: string[]
+  isTwoFactorEnabled?: boolean
+}
+
+export interface LoginResponse {
+  accessToken: string
+  refreshToken?: string
+  user: User
+}
+
+function decodeJWT(token: string): any {
+  try {
+    const base64Url = token.split(".")[1]
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/")
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split("")
+        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+        .join("")
+    )
+    return JSON.parse(jsonPayload)
+  } catch {
+    return null
+  }
+}
+
+function isTokenExpired(token: string | null): boolean {
+  if (!token) return true
+  const payload = decodeJWT(token)
+  if (!payload || typeof payload.exp !== "number") return false
+  return payload.exp * 1000 <= Date.now() - 5000
+}
+
+function clearSession() {
+  if (typeof window === "undefined") return
+  localStorage.removeItem("accessToken")
+  localStorage.removeItem("refreshToken")
+  localStorage.removeItem("user")
+}
+
+export const auth = {
+  login: async (mobile: string, password: string): Promise<LoginResponse> => {
+    try {
+      const response = await api.post("/auth/login", { mobile, password })
+      const data = response.data.data || response.data
+      
+      const access_token = data.access_token || data.accessToken
+      const refresh_token = data.refresh_token || data.refreshToken
+      const userData = data.user
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("accessToken", access_token)
+        if (refresh_token) localStorage.setItem("refreshToken", refresh_token)
+
+        const decoded = decodeJWT(access_token)
+        const roles: string[] = Array.isArray(decoded?.roles) ? decoded.roles : []
+        const permissions: string[] = Array.isArray(decoded?.permissions) ? decoded.permissions : []
+
+        const user: User = {
+          id: userData.id,
+          mobile: userData.mobile,
+          firstName: userData.firstName || "",
+          lastName: userData.lastName || "",
+          email: userData.email,
+          avatar: userData.avatar || null,
+          roles,
+          permissions,
+          isTwoFactorEnabled: userData.isTwoFactorEnabled || false,
+        }
+
+        localStorage.setItem("user", JSON.stringify(user))
+      }
+
+      return {
+        accessToken: access_token,
+        refreshToken: refresh_token,
+        user: userData,
+      }
+    } catch (error: any) {
+      console.error("Login error:", error.response?.data || error.message)
+      throw error
+    }
+  },
+
+  register: async (data: any): Promise<any> => {
+    const response = await api.post("/auth/register", data)
+    return response.data
+  },
+
+  logout: async () => {
+    try {
+      const refreshToken = typeof window !== "undefined" ? localStorage.getItem("refreshToken") : null
+      if (refreshToken) {
+        await api.post("/auth/logout", { refreshToken }).catch(() => {})
+      }
+    } catch {}
+    finally {
+      clearSession()
+      if (typeof window !== "undefined") {
+        window.location.href = "/login"
+      }
+    }
+  },
+
+  getUser: (): User | null => {
+    if (typeof window === "undefined") return null
+    const userStr = localStorage.getItem("user")
+    if (!userStr) return null
+    try {
+      const user = JSON.parse(userStr)
+      return { 
+        ...user, 
+        roles: Array.isArray(user.roles) ? user.roles : [],
+        permissions: Array.isArray(user.permissions) ? user.permissions : [],
+      }
+    } catch {
+      return null
+    }
+  },
+
+  // Alias برای سازگاری با کد قدیمی
+  getCurrentUser: (): User | null => auth.getUser(),
+
+  setUser: (user: User) => {
+    if (typeof window === "undefined") return
+    localStorage.setItem("user", JSON.stringify(user))
+  },
+
+  updateProfile: (updates: Partial<User>) => {
+    const current = auth.getUser()
+    if (!current) return null
+    
+    const updated = { ...current, ...updates }
+    auth.setUser(updated)
+    return updated
+  },
+
+  /**
+   * آپلود آواتار به API واقعی
+   */
+  updateAvatar: async (avatar: string | null): Promise<User | null> => {
+    try {
+      const response = await api.patch("/users/me/avatar", { avatar })
+      const userData = response.data.data || response.data
+      
+      // بروزرسانی کاربر در localStorage
+      const current = auth.getUser()
+      if (current) {
+        const updated = { ...current, avatar: avatar }
+        auth.setUser(updated)
+        return updated
+      }
+      
+      return userData
+    } catch (error: any) {
+      console.error("Update avatar error:", error.response?.data || error.message)
+      throw error
+    }
+  },
+
+  isAuthenticated: (): boolean => {
+    const token = auth.getToken()
+    if (!token) return false
+    if (isTokenExpired(token)) {
+      clearSession()
+      return false
+    }
+    return true
+  },
+
+  getToken: (): string | null => {
+    if (typeof window === "undefined") return null
+    return localStorage.getItem("accessToken")
+  },
+
+  hasRole: (role: string): boolean => {
+    const user = auth.getUser()
+    if (!user) return false
+    return user.roles.includes(role)
+  },
+
+  isAdmin: (): boolean => {
+    const user = auth.getUser()
+    if (!user) return false
+    return user.roles.includes('admin') || user.roles.includes('super_admin')
+  },
+
+  hasPermission: (permission: string): boolean => {
+    const user = auth.getUser()
+    if (!user) return false
+    if (auth.isAdmin()) return true
+    return user.permissions.includes(permission)
+  },
+
+  fetchProfile: async (): Promise<User | null> => {
+    try {
+      const response = await api.get("/auth/profile")
+      const userData = response.data.data || response.data
+      
+      const user: User = {
+        id: userData.id,
+        mobile: userData.mobile,
+        firstName: userData.firstName || "",
+        lastName: userData.lastName || "",
+        email: userData.email,
+        avatar: userData.avatar || null,
+        roles: Array.isArray(userData.roles) 
+          ? userData.roles.map((r: any) => typeof r === 'string' ? r : r.name)
+          : [],
+        permissions: userData.permissions || [],
+        isTwoFactorEnabled: userData.isTwoFactorEnabled || false,
+      }
+      
+      auth.setUser(user)
+      return user
+    } catch (error) {
+      console.error("Fetch profile error:", error)
+      return null
+    }
+  },
+}
+
+===== apps/web/src/components/layout/Header/HeaderSearch.tsx =====
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Search,
+  Loader2,
+  MapPin,
+  Plane,
+  BedDouble,
+  UtensilsCrossed,
+  Stamp,
+  Backpack,
+  BookOpen,
+  Newspaper,
+  ArrowLeft,
+  Stethoscope,
+  Shield,
+  Sparkles,
+  X,
+} from "lucide-react";
+
+const WP =
+  process.env.NEXT_PUBLIC_WP_API_URL || "http://nextsafar.local/wp-json";
+
+/* ═══ متادیتای پست‌تایپ‌ها ═══ */
+const TYPE_META: Record<string, { label: string; icon: any; base: string }> = {
+  hotel: { label: "هتل", icon: BedDouble, base: "/hotels" },
+  destination: { label: "مقاصد", icon: MapPin, base: "/destinations" },
+  restaurant: { label: "رستوران", icon: UtensilsCrossed, base: "/restaurants" },
+  airport: { label: "فرودگاه", icon: Plane, base: "/airports" },
+  visa: { label: "ویزا", icon: Stamp, base: "/visa" },
+  tour: { label: "تور", icon: Backpack, base: "/tours" },
+  travelguide: { label: "راهنمای سفر", icon: BookOpen, base: "/magazine/guide" },
+  travelnews: { label: "اخبار", icon: Newspaper, base: "/magazine/news" },
+  hospital: { label: "بیمارستان", icon: Stethoscope, base: "/hospitals" },
+  insurance: { label: "بیمه مسافرتی", icon: Shield, base: "/insurance" },
+  cip: { label: "خدمات CIP", icon: Sparkles, base: "/cip" },
+};
+
+interface SearchResult {
+  id: number;
+  type: string;
+  title: string;
+  url: string;
+  image?: string | null;
+  address?: string | null;
+}
+
+function dedupe(list: SearchResult[]): SearchResult[] {
+  const seen = new Set<string>();
+  return list.filter((r) => {
+    const key = `${r.type}-${r.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+const QUICK_SUGGESTIONS = ["دبی", "استانبول", "هتل آنتالیا", "ویزای دبی", "تور ترکیه"];
+
+async function res2json(r: Response) {
+  return r.json();
+}
+
+async function fallbackSearch(term: string): Promise<SearchResult[]> {
+  const all = await Promise.all(
+    Object.entries(TYPE_META).map(async ([type, meta]) => {
+      try {
+        const r = await fetch(
+          `${WP}/wp/v2/${type}?search=${encodeURIComponent(term)}&per_page=3&_embed`,
+        );
+        if (!r.ok) return [] as SearchResult[];
+        const data = await res2json(r);
+        return data.map(
+          (p: any): SearchResult => ({
+            id: p.id,
+            type,
+            title: (p.title?.rendered || "").replace(/<[^>]+>/g, "").trim(),
+            url: `${meta.base}/${p.slug}`,
+            image: p._embedded?.["wp:featuredmedia"]?.[0]?.source_url || null,
+            address: null,
+          }),
+        );
+      } catch {
+        return [] as SearchResult[];
+      }
+    }),
+  );
+  return dedupe(all.flat()).slice(0, 12);
+}
+
+export default function HeaderSearch({
+  desktopBoxVisible = true,
+}: {
+  desktopBoxVisible?: boolean;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  /* ─── تشخیص موبایل ─── */
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  /* ─── دسکتاپ: بستن با کلیک بیرون ─── */
+  useEffect(() => {
+    if (!open || isMobile) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open, isMobile]);
+
+  /* ─── موبایل: قفل اسکرول + فوکوس خودکار ─── */
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    document.body.style.overflow = "hidden";
+    const t = setTimeout(() => inputRef.current?.focus(), 280);
+    return () => {
+      document.body.style.overflow = "";
+      clearTimeout(t);
+    };
+  }, [open, isMobile]);
+
+  /* ─── دسکتاپ: فوکوس روی اینپوت ─── */
+  useEffect(() => {
+    if (open && !isMobile) setTimeout(() => inputRef.current?.focus(), 80);
+  }, [open, isMobile]);
+
+  /* ─── ESC ─── */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  /* ─── موبایل: Back button مرورگر ─── */
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    window.history.pushState({ searchOpen: true }, "");
+    const onPop = () => setOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open, isMobile]);
+
+  /* ─── جستجو با debounce ─── */
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${WP}/nextsafar/v1/search?q=${encodeURIComponent(term)}&per_type=3`,
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setResults(dedupe(data.results || []));
+        } else {
+          setResults(dedupe(await fallbackSearch(term)));
+        }
+      } catch {
+        try {
+          setResults(dedupe(await fallbackSearch(term)));
+        } catch {
+          setResults([]);
+        }
+      }
+      setLoading(false);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const submitAll = () => {
+    const term = q.trim();
+    if (!term) return;
+    setOpen(false);
+    setQ("");
+    router.push(`/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const closeAndReset = () => {
+    setOpen(false);
+    setQ("");
+  };
+
+  /* ═══ لیست نتایج (مشترک) ═══ */
+  const renderResults = () => (
+    <ul className="max-h-[380px] overflow-y-auto py-1">
+      {results.length === 0 && !loading && (
+        <li className="px-4 py-8 text-center text-sm text-text-muted">
+          نتیجه‌ای برای «{q}» یافت نشد
+        </li>
+      )}
+      {results.map((r) => {
+        const meta = TYPE_META[r.type];
+        const Icon = meta?.icon || Search;
+        return (
+          <li key={`${r.type}-${r.id}`}>
+            <Link
+              href={r.url}
+              onClick={closeAndReset}
+              className="flex items-center gap-3 px-4 py-2.5 transition-colors"
+            >
+              {r.image ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={r.image}
+                  alt=""
+                  className="w-12 h-12 rounded-md object-cover border border-border shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-md bg-primary-lightest text-primary-dark flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5" />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold text-text truncate">{r.title}</div>
+                <div className="flex items-center gap-1 text-xs text-text-muted mt-0.5">
+                  {r.address ? (
+                    <>
+                      <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span className="truncate">{r.address}</span>
+                    </>
+                  ) : (
+                    <span>{meta?.label || ""}</span>
+                  )}
+                </div>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  /* ═══ پیشنهادهای سریع (مشترک) ═══ */
+  const renderSuggestions = () => (
+    <div className="p-4">
+      <div className="text-xs font-bold text-text-muted mb-2.5">جستجوهای پرطرفدار:</div>
+      <div className="flex flex-wrap gap-2">
+        {QUICK_SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setQ(s)}
+            className="ns-chip !py-1.5 !text-xs hover:!border-primary hover:!text-primary-dark cursor-pointer"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div ref={ref} className="relative flex items-center gap-2">
+      {/* ═══ دسکتاپ: باکس جستجو (فقط وقتی desktopBoxVisible=true) ═══ */}
+      {desktopBoxVisible && (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className={`hidden md:flex items-center gap-2 h-11 w-40 md:w-52 px-3 rounded-sm border text-sm transition-all cursor-pointer ${
+            open && !isMobile
+              ? "opacity-0 pointer-events-none"
+              : "border-border bg-surface hover:border-primary-light hover:bg-white"
+          }`}
+          aria-label="جستجو در سایت"
+        >
+          <Search className="w-4 h-4 text-primary shrink-0" />
+          <span className="text-text-subtle truncate">جستجو در سفر بعدی...</span>
+        </button>
+      )}
+
+      {/* ═══ موبایل: فقط آیکون (همیشه) ═══ */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-text-strong transition cursor-pointer"
+        aria-label="جستجو"
+      >
+        <Search className="w-5 h-5" />
+      </button>
+
+      {/* ═══ دسکتاپ: پنل درجا (دقیقاً مثل قبل) ═══ */}
+      <AnimatePresence>
+        {open && !isMobile && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: "top left" }}
+            className="absolute top-0 end-0 w-[min(92vw,600px)] bg-white rounded-md border border-border shadow-card-hover overflow-hidden z-50"
+          >
+            <div className="flex items-center gap-2.5 px-3 h-10 border-b border-divider">
+              <Search className="w-4 h-4 text-primary shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitAll();
+                  if (e.key === "Escape") setOpen(false);
+                }}
+                placeholder="جستجو در هتل، تور، ویزا، مقاصد، فرودگاه..."
+                className="flex-1 bg-transparent outline-none text-sm text-text placeholder:text-text-subtle"
+              />
+              {loading && (
+                <Loader2 className="w-4 h-4 text-primary animate-spin shrink-0" />
+              )}
+            </div>
+            {q.trim().length < 2 ? renderSuggestions() : renderResults()}
+            <div className="border-t border-divider bg-surface/60">
+              <button
+                type="button"
+                onClick={submitAll}
+                className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold text-primary-dark transition-colors cursor-pointer"
+              >
+                مشاهده همه نتایج برای «{q || "..."}»
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ═══ موبایل: overlay تمام‌صفحه ═══ */}
+      <AnimatePresence>
+        {open && isMobile && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[700] bg-white overflow-y-auto"
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="min-h-full"
+            >
+              {/* هدر overlay */}
+              <div className="sticky top-0 bg-white border-b border-border z-10">
+                <div className="ns-container flex items-center gap-3 h-14">
+                  <button
+                    type="button"
+                    onClick={closeAndReset}
+                    className="flex items-center justify-center w-10 h-10 rounded-lg text-text-strong hover:bg-bg-sec transition cursor-pointer"
+                    aria-label="بستن"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                  <span className="text-sm font-bold text-text-strong">جستجو در سفر بعدی</span>
+                </div>
+              </div>
+
+              <div className="ns-container py-4 pb-24">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submitAll();
+                  }}
+                  className="rounded-lg border-2 border-border focus-within:border-primary transition overflow-hidden mb-4"
+                >
+                  <div className="flex items-center gap-2.5 px-3 h-14">
+                    <Search className="w-5 h-5 text-primary shrink-0" />
+                    <input
+                      type="text"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      placeholder="هتل، تور، ویزا، مقصد..."
+                      className="flex-1 bg-transparent outline-none text-base text-text placeholder:text-text-subtle"
+                    />
+                    {loading && (
+                      <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" />
+                    )}
+                    {q && !loading && (
+                      <button
+                        type="button"
+                        onClick={() => setQ("")}
+                        className="p-1 hover:bg-bg-sec rounded-full transition cursor-pointer"
+                        aria-label="پاک کردن"
+                      >
+                        <X className="w-4 h-4 text-text-muted" />
+                      </button>
+                    )}
+                  </div>
+                </form>
+
+                {q.trim().length < 2 ? (
+                  renderSuggestions()
+                ) : (
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-bold text-text-muted mb-2 px-1">
+                      <Search className="w-3.5 h-3.5" />
+                      نتایج برای «{q}»
+                    </div>
+                    {renderResults()}
+                    {!loading && results.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={submitAll}
+                        className="w-full mt-3 py-3 rounded-lg bg-primary text-white font-bold text-sm transition cursor-pointer"
+                      >
+                        مشاهده همه نتایج برای «{q}»
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+===== apps/web/src/components/home/SearchWidget.tsx =====
+"use client";
+
+import { useEffect, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import dynamic from "next/dynamic";
+import {
+  Backpack,
+  BedDouble,
+  BookOpen,
+  ChevronDown,
+  MapPin,
+  Plane,
+  PlaneTakeoff,
+  Stamp,
+  Stethoscope,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
+import { useScrollLock } from "@/hooks/use-scroll-lock";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
+
+// ✅ Dynamic imports برای فرم‌های سنگین
+const FlightForm = dynamic(() => import("@/components/search/forms/FlightForm"), {
+  ssr: false,
+  loading: () => <FormSkeleton />,
+});
+
+const HotelForm = dynamic(() => import("@/components/search/forms/HotelForm"), {
+  ssr: false,
+  loading: () => <FormSkeleton />,
+});
+
+const TourForm = dynamic(() => import("@/components/search/forms/TourForm"), {
+  ssr: false,
+  loading: () => <FormSkeleton />,
+});
+
+const ContentForm = dynamic(() => import("@/components/search/forms/ContentForm"), {
+  ssr: false,
+  loading: () => <FormSkeleton />,
+});
+
+// ✅ Skeleton برای لودینگ فرم‌ها
+function FormSkeleton() {
+  return (
+    <div className="animate-pulse space-y-4 py-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-12 bg-bg-sec rounded-lg" />
+        ))}
+      </div>
+      <div className="flex justify-end">
+        <div className="h-11 w-32 bg-primary/20 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+type TabDef =
+  | { id: string; label: string; icon: any; kind: "booking" }
+  | {
+      id: string;
+      label: string;
+      icon: any;
+      kind: "content";
+      postType: string;
+      basePath: string;
+      ph: string;
+    };
+
+const TABS: TabDef[] = [
+  { id: "flight", label: "پرواز", icon: Plane, kind: "booking" },
+  { id: "hotel", label: "هتل", icon: BedDouble, kind: "booking" },
+  { id: "tour", label: "تور", icon: Backpack, kind: "booking" },
+  {
+    id: "destination", label: "مقاصد", icon: MapPin, kind: "content",
+    postType: "destination", basePath: "/destinations", ph: "جستجوی مقاصد و جاذبه‌ها...",
+  },
+  {
+    id: "visa", label: "ویزا", icon: Stamp, kind: "content",
+    postType: "visa", basePath: "/visas", ph: "جستجوی شرایط و مدارک ویزا...",
+  },
+  {
+    id: "restaurant", label: "رستوران", icon: UtensilsCrossed, kind: "content",
+    postType: "restaurant", basePath: "/restaurants", ph: "جستجوی رستوران و کافه...",
+  },
+  {
+    id: "airport", label: "فرودگاه", icon: PlaneTakeoff, kind: "content",
+    postType: "airport", basePath: "/airports", ph: "جستجوی اطلاعات فرودگاه‌ها...",
+  },
+  {
+    id: "hospital", label: "بیمارستان", icon: Stethoscope, kind: "content",
+    postType: "hospital", basePath: "/hospitals", ph: "جستجوی بیمارستان و مراکز درمانی...",
+  },
+  {
+    id: "travelguide", label: "راهنمای سفر", icon: BookOpen, kind: "content",
+    postType: "travelguide", basePath: "/magazine/guide", ph: "جستجوی راهنمای سفر...",
+  },
+];
+
+const BOOKING_TABS = TABS.filter((t) => t.kind === "booking");
+const CONTENT_TABS = TABS.filter((t) => t.kind === "content");
+
+interface SearchWidgetProps {
+  activeTab?: string;
+  onTabChange?: (id: string) => void;
+  float?: boolean;
+}
+
+export default function SearchWidget({
+  activeTab,
+  onTabChange,
+  float = false,
+}: SearchWidgetProps) {
+  const [internalTab, setInternalTab] = useState("flight");
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const tabId = activeTab ?? internalTab;
+  const setTabId = (id: string) => {
+    setInternalTab(id);
+    onTabChange?.(id);
+  };
+
+  const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
+  const activeContent = CONTENT_TABS.find((t) => t.id === tabId) ?? null;
+
+  useScrollLock(sheetOpen);
+  const sheetRef = useFocusTrap<HTMLDivElement>(sheetOpen);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheetOpen]);
+
+  const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    const tabs = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    );
+    if (tabs.length === 0) return;
+    const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    let next = idx;
+    if (e.key === "ArrowRight") next = idx <= 0 ? tabs.length - 1 : idx - 1;
+    else if (e.key === "ArrowLeft") next = idx >= tabs.length - 1 ? 0 : idx + 1;
+    else if (e.key === "Home") next = 0;
+    else next = tabs.length - 1;
+    e.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  };
+
+  return (
+    <div className="w-full mx-auto">
+      {/* ═══ سطر تب‌ها — دسکتاپ ═══ */}
+      <div className="relative mb-3 hidden md:block">
+        <div className="mx-auto w-fit max-w-full overflow-x-auto scrollbar-hide">
+          <div
+            role="tablist"
+            aria-label="جستجوی خدمات سفر"
+            onKeyDown={handleTabKeyDown}
+            className="flex items-center gap-0.5 bg-white rounded-lg shadow-sm border border-border p-1.5"
+          >
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = t.id === tabId;
+              const isFirstContent = t.id === CONTENT_TABS[0]?.id;
+              return (
+                <span key={t.id} className="flex items-center">
+                  {isFirstContent && (
+                    <span className="w-px h-6 bg-border mx-1.5 shrink-0" />
+                  )}
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`ns-tab-d-${t.id}`}
+                    aria-controls="ns-search-panel"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setTabId(t.id)}
+                    className={`flex items-center gap-1.5 px-3.5 md:px-4 py-2 rounded-md text-xs md:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? "bg-primary text-white shadow-md"
+                        : "text-text-muted hover:text-primary-dark hover:bg-primary-lightest"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {t.label}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* ═══ سطر تب‌ها — موبایل ═══ */}
+      <div className="relative mb-3 md:hidden">
+        <div
+          role="tablist"
+          aria-label="جستجوی خدمات سفر"
+          onKeyDown={handleTabKeyDown}
+          className="flex items-center gap-1 bg-white rounded-lg shadow-sm border border-border p-1.5"
+        >
+          {BOOKING_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = t.id === tabId;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`ns-tab-m-${t.id}`}
+                aria-controls="ns-search-panel"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setTabId(t.id)}
+                className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-1 py-2 rounded-md text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? "bg-primary text-white shadow-md"
+                    : "text-text-muted hover:text-primary-dark"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            className={`flex-1 min-w-0 flex items-center justify-center gap-1 px-1 py-2 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
+              activeContent
+                ? "bg-primary text-white shadow-md"
+                : "text-text-muted hover:text-primary-dark"
+            }`}
+          >
+            <span className="truncate">
+              {activeContent ? activeContent.label : "خدمات +"}
+            </span>
+            <ChevronDown className="w-3 h-3 shrink-0" />
+          </button>
+        </div>
+      </div>
+
+      {/* ═══ Bottom Sheet خدمات — موبایل ═══ */}
+      {sheetOpen && (
+        <div
+          className="fixed inset-0 z-[600] md:hidden"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="absolute inset-0 bg-black/40 animate-ns-fade"
+            onClick={() => setSheetOpen(false)}
+          />
+          <div
+            ref={sheetRef}
+            tabIndex={-1}
+            className="absolute bottom-0 inset-x-0 bg-white rounded-lg p-4 pb-6 animate-ns-sheet outline-none"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-extrabold">جستجو در خدمات</h3>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className="p-2 rounded-lg hover:bg-bg-sec transition"
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2">
+              {CONTENT_TABS.map((t) => {
+                const Icon = t.icon;
+                const active = t.id === tabId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setTabId(t.id);
+                      setSheetOpen(false);
+                    }}
+                    className={`flex flex-col items-center gap-2 py-3.5 rounded-lg border transition cursor-pointer ${
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-text-muted hover:border-primary/50 hover:text-primary"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="text-[10px] font-bold">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ کارت فرم ═══ */}
+      <div
+        role="tabpanel"
+        id="ns-search-panel"
+        aria-label="فرم جستجو"
+        className={
+          float
+            ? "bg-white rounded-lg md:rounded-[16px] shadow-sm ring-1 ring-black/5 border border-border p-4 md:p-5"
+            : "bg-white rounded-lg md:rounded-[16px] shadow-sm border border-border p-4 md:p-5"
+        }
+      >
+        {tab.id === "flight" && <FlightForm />}
+        {tab.id === "hotel" && <HotelForm />}
+        {tab.id === "tour" && <TourForm />}
+        {tab.kind === "content" && (
+          <ContentForm
+            postType={tab.postType}
+            basePath={tab.basePath}
+            placeholder={tab.ph}
+            icon={tab.icon}
+            typeLabel={tab.label}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+===== apps/web/src/components/search/forms/ContentForm.tsx =====
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Search, MapPin, Loader2 } from "lucide-react";
+import { wpFetch } from "@/lib/api/wp-client";
+
+/* ═══ ساختار نتیجه (دقیقاً مثل هدر) ═══ */
+interface SearchResult {
+  id: number;
+  type: string;
+  title: string;
+  url: string;
+  image?: string | null;
+  address?: string | null;
+}
+
+/* ═══ حذف نتایج تکراری ═══ */
+function dedupe(list: SearchResult[]): SearchResult[] {
+  const seen = new Set<string>();
+  return list.filter((r) => {
+    const key = `${r.type}-${r.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export default function ContentForm({
+  postType,
+  basePath,
+  placeholder,
+  icon: Icon = Search,
+  typeLabel = "",
+}: {
+  postType: string;
+  basePath: string;
+  placeholder: string;
+  icon?: any;
+  typeLabel?: string;
+}) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const ref = useRef<HTMLFormElement>(null);
+
+  /* ─── جستجو با debounce ─── */
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const controller = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        // ✅ FIX #15: استفاده از wpFetch (پروکسی)
+        const res = await wpFetch(
+          `nextsafar/v1/search?q=${encodeURIComponent(term)}&per_type=5&types=${postType}`,
+          { signal: controller.signal },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setResults(dedupe(data.results || []));
+        } else {
+          setResults(dedupe(await fallbackSearch(term, postType, basePath, controller.signal)));
+        }
+      } catch {
+        try {
+          setResults(dedupe(await fallbackSearch(term, postType, basePath, controller.signal)));
+        } catch {
+          setResults([]);
+        }
+      }
+      setLoading(false);
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [q, postType, basePath]);
+
+  /* ─── بستن با کلیک بیرون ─── */
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+
+  return (
+    <form
+      ref={ref}
+      /* ✅ موبایل: ستونی (اینپوت بالا، دکمه پایین) / دسکتاپ: یک خط */
+      className="relative flex flex-col md:flex-row gap-2 md:gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (q.trim())
+          router.push(
+            `/search?type=${postType}&q=${encodeURIComponent(q.trim())}`,
+          );
+      }}
+    >
+      <input
+        className="ns-input w-full md:flex-1 min-w-0"
+        placeholder={placeholder}
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => results.length && setOpen(true)}
+      />
+      <button
+        type="submit"
+        className="ns-btn ns-btn-primary w-full md:w-auto shrink-0 h-12 md:h-auto"
+      >
+        <Search className="w-4 h-4" />
+        جستجو
+      </button>
+
+      {/* ═══ نتایج جستجو ═══ */}
+      {open && results.length > 0 && (
+        <ul className="absolute top-full start-0 end-0 mt-2 bg-white rounded-md border border-border shadow-lg overflow-hidden z-40 max-h-80 overflow-y-auto">
+          {results.map((r) => (
+            <li key={`${r.type}-${r.id}`}>
+              <Link
+                href={r.url}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 hover:bg-bg-sec transition-colors"
+              >
+                {r.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={r.image}
+                    alt={r.title}
+                    className="w-12 h-12 rounded-md object-cover border border-border shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-md bg-primary-lightest text-primary-dark flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold text-text truncate">
+                    {r.title}
+                  </div>
+                  <div className="flex items-center gap-1 text-xs text-text-muted mt-0.5">
+                    {r.address ? (
+                      <>
+                        <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="truncate">{r.address}</span>
+                      </>
+                    ) : (
+                      <span>{typeLabel}</span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  );
+}
+
+/* ═══ fallback بدون پلاگین ═══ */
+async function fallbackSearch(
+  term: string,
+  postType: string,
+  basePath: string,
+  signal?: AbortSignal,
+): Promise<SearchResult[]> {
+  // ✅ FIX #15: استفاده از wpFetch (پروکسی)
+  const r = await wpFetch(
+    `wp/v2/${postType}?search=${encodeURIComponent(term)}&per_page=5&_embed`,
+    { signal },
+  );
+  if (!r.ok) return [];
+  const data = await r.json();
+  return data.map(
+    (p: any): SearchResult => ({
+      id: p.id,
+      type: postType,
+      title: (p.title?.rendered || "").replace(/<[^>]+>/g, " ").trim(),
+      url: `${basePath}/${p.slug}`,
+      image: p._embedded?.["wp:featuredmedia"]?.[0]?.source_url || null,
+      address: null,
+    }),
+  );
+}
+===== apps/web/src/components/home/FeaturedHotels.tsx =====
+import FeaturedHotelsClient, { FeaturedHotel } from "./FeaturedHotelsClient";
+import { buildApiUrl } from "@/lib/api/config";
+
+export default async function FeaturedHotels() {
+  let hotels: FeaturedHotel[] = [];
+  
+  try {
+    const res = await fetch(
+      buildApiUrl("nextsafar/v1/featured-hotels"),
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(4000) }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      // ✅ پشتیبانی از هر دو فرمت: array مستقیم و { hotels: [] }
+      let rawHotels: any[] = [];
+      if (Array.isArray(data)) {
+        rawHotels = data;
+      } else if (data?.hotels && Array.isArray(data.hotels)) {
+        rawHotels = data.hotels;
+      }
+      
+      hotels = rawHotels.map((h: any) => ({
+        id: h.id,
+        title: h.title,
+        slug: h.slug,
+        image: h.image,
+        stars: h.stars,
+        rating: h.rating,
+        city: h.city,
+        country: h.country,
+        category_slug: h.category_slug || h.city_slug || "",
+        city_slug: h.city_slug || "",
+        country_slug: h.country_slug || "",
+        amenities: h.amenities || [],
+        url: h.url || "",  // ✅ اگر بک‌اند URL کامل می‌دهد
+      }));
+    }
+  } catch {
+    hotels = [];
+  }
+
+  // ✅ محدودیت نهایی: فقط 3 هتل
+  hotels = hotels.slice(0, 3);
+
+  if (hotels.length === 0) return null;
+  
+  return <FeaturedHotelsClient hotels={hotels} />;
+}
+===== apps/web/src/components/home/FeaturedHotelsClient.tsx =====
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Bath,
+  Dumbbell,
+  Globe2,
+  MapPin,
+  Sparkles,
+  Star,
+  Utensils,
+  Waves,
+  Wifi,
+  Wine,
+} from "lucide-react";
+import SectionHeader from "./SectionHeader";
+import { buildHotelUrl } from "@/lib/api/hotels";
+
+export interface FeaturedHotel {
+  id: number;
+  title: string;
+  slug: string;
+  image: string | null;
+  stars: number | null;
+  rating: number | null;
+  city: string | null;
+  country: string | null;
+  category_slug?: string;
+  city_slug?: string;
+  country_slug?: string;
+  amenities: string[];
+  url: string;
+}
+
+/* ═══ نگاشت amenity → آیکون ═══ */
+const AMENITY_ICONS: Record<string, any> = {
+  wifi: Wifi,
+  اینترنت: Wifi,
+  وای‌فای: Wifi,
+  استخر: Waves,
+  pool: Waves,
+  رستوران: Utensils,
+  restaurant: Utensils,
+  اسپا: Bath,
+  spa: Bath,
+  باشگاه: Dumbbell,
+  gym: Dumbbell,
+  بار: Wine,
+  bar: Wine,
+};
+
+function getAmenityIcon(name: string) {
+  const key = name.toLowerCase().trim();
+  for (const [k, Icon] of Object.entries(AMENITY_ICONS)) {
+    if (key.includes(k)) return Icon;
+  }
+  return Sparkles;
+}
+
+/* ═══ کارت بزرگ — ✅ Radius: 10 موبایل / 12 دسکتاپ ═══ */
+function BigCard({ hotel }: { hotel: FeaturedHotel }) {
+  const hotelUrl = hotel.url || buildHotelUrl(hotel);
+
+  return (
+    <Link
+      href={hotelUrl}
+      className="group relative block w-full h-full overflow-hidden rounded-[10px] md:rounded-lg border border-border hover:shadow-card-hover hover:border-primary-light transition-all duration-500 ease-out"
+    >
+      {hotel.image ? (
+        <Image
+          src={hotel.image}
+          alt={hotel.title}
+          fill
+          sizes="(max-width: 1024px) 100vw, 600px"
+          quality={90}
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-lightest via-white to-primary-light" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+      <div className="absolute top-4 start-4 z-10">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-gradient-to-r from-primary to-primary-dark text-white text-[11px] shadow-lg">
+          <Star className="w-3 h-3 fill-white" />
+          <span>منتخب سفر بعدی</span>
+        </div>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 p-5 md:p-6 z-10">
+        {hotel.stars && (
+          <div className="flex items-center gap-0.5 mb-2">
+            {Array.from({ length: hotel.stars }).map((_, i) => (
+              <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
+            ))}
+          </div>
+        )}
+        <h3 className="text-white text-xl md:text-2xl mb-2 drop-shadow-lg line-clamp-2">
+          {hotel.title}
+        </h3>
+        {(hotel.country || hotel.city) && (
+          <div className="flex items-center gap-3 mb-3 flex-wrap">
+            {hotel.country && (
+              <div className="flex items-center gap-1.5 text-white/90 text-sm">
+                <Globe2 className="w-4 h-4" />
+                <span>{hotel.country}</span>
+              </div>
+            )}
+            {hotel.country && hotel.city && (
+              <span className="text-white/40">•</span>
+            )}
+            {hotel.city && (
+              <div className="flex items-center gap-1.5 text-white/85 text-sm">
+                <MapPin className="w-4 h-4" />
+                <span>{hotel.city}</span>
+              </div>
+            )}
+          </div>
+        )}
+        {(hotel.amenities?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-4">
+            {(hotel.amenities ?? []).slice(0, 4).map((amenity, i) => {
+              const Icon = getAmenityIcon(amenity);
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold"
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{amenity}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="flex items-center gap-2 text-white font-bold text-sm">
+          <span className="group-hover:text-primary-light transition-colors">
+            مشاهده و رزرو
+          </span>
+          <span className="w-9 h-9 rounded-md bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center group-hover:bg-primary group-hover:border-primary group-hover:text-white transition-all duration-300">
+            <ArrowLeft className="w-4 h-4" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/* ═══ کارت کوچک — ✅ Radius: 10 موبایل / 12 دسکتاپ ═══ */
+function SmallCard({ hotel }: { hotel: FeaturedHotel }) {
+  const hotelUrl = hotel.url || buildHotelUrl(hotel);
+
+  return (
+    <Link
+      href={hotelUrl}
+      className="group relative block w-full h-full overflow-hidden rounded-[10px] md:rounded-lg border border-border hover:shadow-card-hover hover:border-primary-light transition-all duration-500 ease-out"
+    >
+
+    {hotel.image ? (
+      <img
+        src={hotel.image}
+        alt={hotel.title}
+        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+      />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-lightest via-white to-primary-light" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+      <div className="absolute top-3 start-3 z-10">
+        <div className="flex items-center gap-1 px-2 py-1 rounded-sm bg-gradient-to-r from-primary to-primary-dark text-white text-[10px] shadow">
+          <Star className="w-2.5 h-2.5 fill-white" />
+          <span>منتخب</span>
+        </div>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 p-4 z-10">
+        {hotel.stars && (
+          <div className="flex items-center gap-0.5 mb-1">
+            {Array.from({ length: hotel.stars }).map((_, i) => (
+              <Star key={i} className="w-3 h-3 text-amber-400 fill-amber-400" />
+            ))}
+          </div>
+        )}
+        <h3 className="text-white text-sm md:text-[15px] drop-shadow line-clamp-1 mb-1.5">
+          {hotel.title}
+        </h3>
+        <div className="flex items-center gap-2 text-white/80 text-xs flex-wrap">
+          {hotel.country && (
+            <span className="flex items-center gap-1">
+              <Globe2 className="w-3 h-3" />
+              <span className="truncate">{hotel.country}</span>
+            </span>
+          )}
+          {hotel.country && hotel.city && (
+            <span className="text-white/40">•</span>
+          )}
+          {hotel.city && (
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3" />
+              <span className="truncate">{hotel.city}</span>
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/* ═══ Bento اصلی ═══ */
+export default function FeaturedHotelsClient({
+  hotels,
+}: {
+  hotels: FeaturedHotel[];
+}) {
+  if (hotels.length === 0) return null;
+  const [first, ...rest] = hotels;
+  // ✅ فقط 2 کارت کوچک (در کل 3 کارت: 1 بزرگ + 2 کوچک)
+  const smallOnes = rest.slice(0, 2);
+
+  return (
+    <section className="ns-container py-8 md:py-12">
+      <SectionHeader
+        title="هتل‌های منتخب"
+        subtitle="انتخاب ویژه تیم سفر بعدی برای اقامتی بی‌نظیر"
+        href="/hotels"
+        linkLabel="مشاهده همه هتل‌ها"
+      />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 xl:h-[380px]">
+        {/* کارت بزرگ — موبایل کمی کوتاه‌تر */}
+        <div className="h-[320px] md:h-[360px] xl:h-full md:col-span-2">
+          <BigCard hotel={first} />
+        </div>
+
+        {/* ستون کوچک‌ها — موبایل: گرید دوستونه / دسکتاپ: ستونی */}
+        <div className="md:h-full md:grid md:grid-cols-2 md:auto-rows-fr md:gap-4 xl:grid-cols-1 xl:gap-5">
+          <div className="grid grid-cols-2 gap-4 md:contents">
+            {smallOnes.length > 0 ? (
+              smallOnes.map((h) => (
+                <div
+                  key={h.id}
+                  className="h-[180px] sm:h-[200px] md:h-auto"
+                >
+                  <SmallCard hotel={h} />
+                </div>
+              ))
+            ) : (
+              <Link
+                href="/hotels"
+                className="relative flex flex-col items-center justify-center text-center rounded-[10px] md:rounded-lg border-2 border-dashed border-border bg-bg-sec/30 p-6 hover:border-primary hover:bg-primary-lightest/30 transition col-span-2 md:col-span-1 h-[180px] sm:h-[200px] md:h-full"
+              >
+                <Star className="w-10 h-10 text-primary fill-primary mb-2" />
+                <div className="font-bold text-text-strong mb-1">
+                  هتل‌های بیشتری در راه است
+                </div>
+                <div className="text-xs text-text-muted">
+                  به‌زودی هتل‌های برگزیده جدید اضافه می‌شود
+                </div>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+===== apps/web/src/lib/api/weather.ts =====
+// src/lib/api/weather.ts
+export interface WeatherData {
+  current: {
+    temperature: number;
+    apparentTemperature: number;
+    humidity: number;
+    windSpeed: number;
+    weatherCode: number;
+    weatherDescription: string;
+    weatherIcon: string;
+    isDay: boolean;
+  };
+  forecast: Array<{
+    date: string;
+    dayName: string;
+    tempMax: number;
+    tempMin: number;
+    weatherCode: number;
+    weatherIcon: string;
+    weatherDescription: string;
+  }>;
+  location: {
+    timezone: string;
+  };
+}
+
+/* ═══ نگاشت کد آب و هوا به آیکون و توضیحات ═══ */
+const WEATHER_CODES: Record<number, { icon: string; desc: string }> = {
+  0: { icon: "☀️", desc: "آفتابی" },
+  1: { icon: "🌤️", desc: "عمدتاً آفتابی" },
+  2: { icon: "⛅", desc: "نیمه‌ابری" },
+  3: { icon: "☁️", desc: "ابری" },
+  45: { icon: "🌫️", desc: "مه" },
+  48: { icon: "🌫️", desc: "مه یخ‌زده" },
+  51: { icon: "🌦️", desc: "نم‌نم باران خفیف" },
+  53: { icon: "🌦️", desc: "نم‌نم باران" },
+  55: { icon: "🌦️", desc: "نم‌نم باران شدید" },
+  61: { icon: "🌧️", desc: "باران خفیف" },
+  63: { icon: "🌧️", desc: "باران" },
+  65: { icon: "🌧️", desc: "باران شدید" },
+  71: { icon: "🌨️", desc: "برف خفیف" },
+  73: { icon: "🌨️", desc: "برف" },
+  75: { icon: "❄️", desc: "برف شدید" },
+  80: { icon: "🌦️", desc: "رگبار خفیف" },
+  81: { icon: "🌧️", desc: "رگبار" },
+  82: { icon: "⛈️", desc: "رگبار شدید" },
+  95: { icon: "⛈️", desc: "رعد و برق" },
+  96: { icon: "⛈️", desc: "رعد و برق با تگرگ" },
+  99: { icon: "⛈️", desc: "رعد و برق شدید" },
+};
+
+const DAY_NAMES_FA = [
+  "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه",
+  "پنج‌شنبه", "جمعه", "شنبه"
+];
+
+const getWeatherInfo = (code: number) => {
+  return WEATHER_CODES[code] || { icon: "🌡️", desc: "نامشخص" };
+};
+
+/* ═══ دریافت آب و هوا از Open-Meteo (رایگان - بدون API key) ═══ */
+export async function getWeather(
+  lat: number,
+  lng: number
+): Promise<WeatherData | null> {
+  try {
+    if (!lat || !lng || isNaN(lat) || isNaN(lng)) return null;
+
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.searchParams.set("latitude", lat.toString());
+    url.searchParams.set("longitude", lng.toString());
+    url.searchParams.set(
+      "current",
+      "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
+    );
+    url.searchParams.set(
+      "daily",
+      "temperature_2m_max,temperature_2m_min,weather_code"
+    );
+    url.searchParams.set("timezone", "auto");
+    url.searchParams.set("forecast_days", "5");
+
+    const res = await fetch(url.toString(), { next: { revalidate: 1800 } }); // 30 دقیقه cache
+    if (!res.ok) return null;
+
+    const data = await res.json();
+
+    const currentCode = data.current?.weather_code ?? 0;
+    const currentInfo = getWeatherInfo(currentCode);
+
+    const forecast = (data.daily?.time || []).map((date: string, i: number) => {
+      const code = data.daily.weather_code[i] ?? 0;
+      const info = getWeatherInfo(code);
+      const d = new Date(date);
+      return {
+        date,
+        dayName: DAY_NAMES_FA[d.getDay()],
+        tempMax: Math.round(data.daily.temperature_2m_max[i]),
+        tempMin: Math.round(data.daily.temperature_2m_min[i]),
+        weatherCode: code,
+        weatherIcon: info.icon,
+        weatherDescription: info.desc,
+      };
+    });
+
+    return {
+      current: {
+        temperature: Math.round(data.current.temperature_2m),
+        apparentTemperature: Math.round(data.current.apparent_temperature),
+        humidity: data.current.relative_humidity_2m,
+        windSpeed: Math.round(data.current.wind_speed_10m),
+        weatherCode: currentCode,
+        weatherDescription: currentInfo.desc,
+        weatherIcon: currentInfo.icon,
+        isDay: data.current.is_day === 1,
+      },
+      forecast,
+      location: {
+        timezone: data.timezone || "UTC",
+      },
+    };
+  } catch (err) {
+    console.error("[Weather API] Error:", err);
+    return null;
+  }
+}
+===== apps/web/src/lib/api/wp-client.ts =====
+/**
+ * wpFetch — fetch هوشمند برای WordPress API
+ * 
+ * - در کلاینت: از پروکسی `/api/wp` استفاده می‌کند (امنیت + CORS حل شده)
+ * - در سرور: مستقیم به WP می‌زند (عملکرد بهتر)
+ * 
+ * استفاده:
+ *   const res = await wpFetch('wp/v2/hotels?per_page=10')
+ *   const res = await wpFetch('nextsafar/v1/map/config')
+ */
+
+import { buildApiUrl } from "./config";
+
+export function wpApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  
+  // در کلاینت: از پروکسی Next.js استفاده کن
+  if (typeof window !== "undefined") {
+    return `/api/wp${normalizedPath}`;
+  }
+  
+  // در سرور: مستقیم به WP بزن
+  return buildApiUrl(normalizedPath);
+}
+
+export async function wpFetch(
+  path: string,
+  init?: RequestInit,
+): Promise<Response> {
+  const url = wpApiUrl(path);
+  return fetch(url, {
+    ...init,
+    // timeout 8 ثانیه برای جلوگیری از hang
+    signal: init?.signal ?? AbortSignal.timeout(8000),
+  });
+}
+===== apps/web/src/app/api/wp/[...path]/route.ts =====
+import { NextRequest, NextResponse } from "next/server";
+import { buildApiUrl } from "@/lib/api/config";
+import { RateLimiter, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
+
+type RouteCtx = { params: Promise<{ path: string[] }> };
+
+const ALLOWED = [
+  /^wp\/v2\/(hotel|hotels|destination|destinations|tour|tours|visa|visas|restaurant|restaurants|airport|airports|hospital|hospitals|travelguide|travelguides|travelnews|travelnews_category|travelnews_tag|posts|pages|media|categories|tags|hotel_category|destination_category|visa_category|tour_category)(\/[0-9]+)?$/,
+  /^nextsafar\/v1\/(featured-hotels|stats|search)$/,
+  /^nextsafar\/v1\/menus\/[a-zA-Z0-9_-]+$/,
+  /^nextsafar\/v1\/map\/(config|entities|plan-entities|coords|nearby)$/,
+];
+const BLOCKED_QS = ["context", "password", "secret", "token", "key", "application_password", "_envelope"];
+const limiter = new RateLimiter({ windowMs: 60_000, limit: 120, name: "wp-proxy" });
+
+const MOCKS: Record<string, () => Promise<{ default: unknown }>> = {
+  "wp/v2/hotel": () => import("@/data/mock/hotels.json"),
+  "wp/v2/hotels": () => import("@/data/mock/hotels.json"),
+  "wp/v2/destination": () => import("@/data/mock/destinations.json"),
+  "wp/v2/destinations": () => import("@/data/mock/destinations.json"),
+  "wp/v2/tour": () => import("@/data/mock/tourism.json"),
+  "wp/v2/tours": () => import("@/data/mock/tourism.json"),
+  "wp/v2/visa": () => import("@/data/mock/visas.json"),
+  "wp/v2/visas": () => import("@/data/mock/visas.json"),
+  "wp/v2/travelguide": () => import("@/data/mock/guides.json"),
+  "wp/v2/travelguides": () => import("@/data/mock/guides.json"),
+  "wp/v2/magazine/news": () => import("@/data/mock/news.json"),
+  "nextsafar/v1/featured-hotels": () => import("@/data/mock/featured-hotels.json"),
+};
+
+const mockAllowed = () => process.env.NODE_ENV !== "production" && process.env.WP_ALLOW_MOCK === "1";
+
+async function loadMock(endpoint: string, term: string | null): Promise<Response | null> {
+  const loader = MOCKS[endpoint];
+  if (!loader || !mockAllowed()) return null;
+  try {
+    const mod = await loader();
+    const raw = (mod as { default?: unknown }).default ?? mod;
+    let items = Array.isArray(raw) ? raw : [raw];
+    if (term) {
+      const q = term.toLowerCase();
+      items = items.filter((it) => {
+        const o = it as Record<string, unknown>;
+        const t = o.title as { rendered?: string } | string | undefined;
+        const title = typeof t === "string" ? t : t?.rendered ?? "";
+        return [title, String(o.name ?? ""), String(o.slug ?? "")].join(" ").toLowerCase().includes(q);
+      });
+    }
+    return NextResponse.json(items.slice(0, 10), {
+      headers: { "X-Mock-Fallback": "true", "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
+    });
+  } catch { return null; }
+}
+
+export async function GET(req: NextRequest, ctx: RouteCtx) {
+  const check = await limiter.check(`ip:${getClientIp(req)}`);
+  if (!check.success) return rateLimitResponse(check);
+
+  const { path } = await ctx.params;
+  const endpoint = (path ?? []).join("/");
+  if (!endpoint || endpoint.includes("..") || endpoint.includes("//") || /%2e|%2f/i.test(endpoint)) {
+    return NextResponse.json({ success: false, error: { code: "VALIDATION_ERROR", message: "invalid path" } }, { status: 400 });
+  }
+  if (!ALLOWED.some((rx) => rx.test(endpoint))) {
+    return NextResponse.json({ success: false, error: { code: "NOT_FOUND", message: "unknown endpoint" } }, { status: 404 });
+  }
+
+  const qs = new URLSearchParams(req.nextUrl.searchParams);
+  for (const bad of BLOCKED_QS) qs.delete(bad);
+  const per = Number(qs.get("per_page") ?? "20");
+  qs.set("per_page", String(Math.min(Number.isFinite(per) && per > 0 ? per : 20, 50)));
+  const query = qs.toString();
+
+  try {
+    const res = await fetch(buildApiUrl(`${endpoint}${query ? `?${query}` : ""}`), {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4000),
+    });
+    const body = await res.text();
+    const headers: Record<string, string> = {
+      "Content-Type": res.headers.get("content-type") ?? "application/json",
+      "X-Robots-Tag": "noindex",
+      "Cache-Control": res.ok ? "public, max-age=60, s-maxage=300" : "no-store",
+    };
+    /* ✅ برای Load-more اخبار: تعداد کل از WP */
+    const wpTotal = res.headers.get("x-wp-total");
+    const wpPages = res.headers.get("x-wp-totalpages");
+    if (wpTotal) headers["X-WP-Total"] = wpTotal;
+    if (wpPages) headers["X-WP-TotalPages"] = wpPages;
+
+    return new NextResponse(body, { status: res.status, headers });
+  } catch {
+    const mock = await loadMock(endpoint, qs.get("search"));
+    if (mock) return mock;
+    return NextResponse.json({ success: false, error: { code: "UNAVAILABLE", message: "content backend unavailable" } },
+      { status: 502, headers: { "X-Robots-Tag": "noindex" } });
+  }
+}
+
+const denied = () =>
+  NextResponse.json({ success: false, error: { code: "FORBIDDEN", message: "read-only proxy" } }, { status: 405 });
+export const POST = denied;
+export const PUT = denied;
+export const PATCH = denied;
+export const DELETE = denied;
+
+===== apps/api/src/auth/auth.service.ts =====
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
+import { PrismaService } from '../prisma/prisma.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+  ) {}
+
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { mobile: dto.mobile },
+      include: { roles: { include: { role: true } } },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const payload = {
+      sub: user.id,
+      mobile: user.mobile,
+      roles: user.roles.map((ur) => ur.role.name),
+    };
+
+    return {
+      success: true,
+      data: {
+        access_token: this.jwtService.sign(payload),
+        user: {
+          id: user.id,
+          mobile: user.mobile,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          avatar: user.avatar,
+          roles: user.roles.map((ur) => ({
+            name: ur.role.name,
+            displayName: ur.role.displayName,
+          })),
+        },
+      },
+    };
+  }
+
+  async register(dto: RegisterDto) {
+    const existingUser = await this.prisma.user.findUnique({ where: { mobile: dto.mobile } });
+    if (existingUser) {
+      throw new ConflictException('Mobile number is already registered');
+    }
+
+    const userRole = await this.prisma.role.findUnique({ where: { name: 'user' } });
+    if (!userRole) throw new Error('Default user role not found');
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+
+    const user = await this.prisma.user.create({
+      data: {
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+        mobile: dto.mobile,
+        passwordHash,
+        roles: { create: { roleId: userRole.id } },
+      },
+    });
+
+    return { success: true, data: { message: 'Registered successfully', userId: user.id } };
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        mobile: true,
+        email: true,
+        avatar: true,
+        isActive: true,
+        roles: {
+          select: {
+            role: {
+              select: {
+                name: true,
+                displayName: true,
+              },
+            },
+          },
+        },
+        createdAt: true,
+        lastLoginAt: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return {
+      success: true,
+      data: {
+        ...user,
+        avatar: user.avatar,
+        roles: user.roles.map((ur) => ur.role),
+      },
+    };
+  }
+}
+
+===== apps/api/src/users/users.service.ts =====
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class UsersService {
+  constructor(private prisma: PrismaService) {}
+
+  async findAll(query: { page?: number; limit?: number; search?: string; role?: string }) {
+    const { page = 1, limit = 20, search, role } = query;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    
+    if (search) {
+      where.OR = [
+        { firstName: { contains: search, mode: 'insensitive' } },
+        { lastName: { contains: search, mode: 'insensitive' } },
+        { mobile: { contains: search } },
+        { email: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (role) {
+      where.roles = {
+        some: {
+          role: { name: role },
+        },
+      };
+    }
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          roles: {
+            include: {
+              role: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      data: users.map(u => ({
+        id: u.id,
+        firstName: u.firstName,
+        lastName: u.lastName,
+        mobile: u.mobile,
+        email: u.email,
+        isActive: u.isActive,
+        roles: u.roles.map(ur => ({
+          id: ur.role.id,
+          name: ur.role.name,
+          displayName: ur.role.displayName,
+        })),
+        lastLoginAt: u.lastLoginAt,
+        createdAt: u.createdAt,
+        updatedAt: u.updatedAt,
+      })),
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async findOne(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: {
+        roles: {
+          include: { role: true },
+        },
+        orders: {
+          take: 10,
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  async update(id: string, data: any) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async toggleActive(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { isActive: !user.isActive },
+    });
+  }
+
+
+  /**
+   * بروزرسانی آواتار کاربر
+   * ذخیره به صورت base64 در دیتابیس
+   */
+  async updateAvatar(userId: string, avatar: string | null | undefined) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatar: avatar || null },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        mobile: true,
+        email: true,
+        avatar: true,
+        roles: {
+          include: { role: true },
+        },
+      },
+    });
+
+    return {
+      success: true,
+      data: {
+        ...updated,
+        roles: updated.roles.map((ur) => ur.role.name),
+      },
+    };
+  }
+}
+
+===== apps/api/src/app.module.ts =====
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { HotelsModule } from './hotels/hotels.module';
+import { WordpressSyncModule } from './wordpress-sync/wordpress-sync.module';
+import { ToursModule } from './tours/tours.module';
+import { OrdersModule } from './orders/orders.module';
+import { RefundsModule } from './refunds/refunds.module';
+import { PaymentsModule } from './payments/payments.module';
+import { VisaModule } from './visa/visa.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { AdminModule } from './admin/admin.module';
+import { UsersModule } from './users/users.module';
+import { PassengersModule } from './passengers/passengers.module';
+import { FleetModule } from './fleet/fleet.module';
+import { MediaModule } from './media/media.module';
+import { MediaFolderModule } from './media-folder/media-folder.module';
+import { MediaFileModule } from './media-file/media-file.module';
+import { RedisModule } from './redis/redis.module';
+import { SettingsModule } from './settings/settings.module';
+import { AiModule } from './ai/ai.module';
+import { MapsModule } from './maps/maps.module';
+import { SmsModule } from './sms/sms.module';
+import { MailModule } from './mail/mail.module';
+import { CustomerAuthModule } from './customer-auth/customer-auth.module';
+import { PagesModule } from './pages/pages.module';
+import { ExchangeModule } from './exchange/exchange.module';
+import { AdminCommerceModule } from './admin-commerce/admin-commerce.module';
+import { LeadsModule } from './leads/leads.module';
+
+@Module({
+  imports: [
+    FleetModule,
+    MediaModule,
+    MediaFolderModule,
+    MediaFileModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        autoLogging: true,
+        transport: process.env.NODE_ENV !== 'production' ? { target: 'pino-pretty' } : undefined,
+      },
+    }),
+    PrismaModule,
+    RedisModule,
+    AuthModule,
+    HotelsModule,
+    WordpressSyncModule,
+    ToursModule,
+    OrdersModule,
+    RefundsModule,
+    PaymentsModule,
+    VisaModule,
+    NotificationsModule,
+    AdminModule,
+    PassengersModule,
+    UsersModule,
+    SettingsModule,
+    AiModule,
+    MapsModule,
+    SmsModule,
+    MailModule,
+    CustomerAuthModule,
+    PagesModule,
+    ExchangeModule,
+    AdminCommerceModule,
+    LeadsModule,
+  ],
+})
+export class AppModule {}
+
+===== apps/api/src/admin/admin.module.ts =====
+import { Module } from '@nestjs/common';
+import { AdminToursController } from './admin-tours.controller';
+import { AdminToursService } from './services/admin-tours.service';
+import { AdminController } from './admin.controller';
+import { AdminService } from './services/admin.service';
+import { ReportsService } from '../reports/services/reports.service';
+import { QueueModule } from '../queue/queue.module';
+import { AdminTourCategoriesController, AdminTourDestinationsController } from './admin-tour-taxonomies.controller';
+import { TourTaxonomiesService } from './services/tour-taxonomies.service';
+import { PaymentsModule } from '../payments/payments.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+
+@Module({
+  imports: [QueueModule, PaymentsModule, NotificationsModule],
+  controllers: [AdminToursController, AdminController, AdminTourCategoriesController, AdminTourDestinationsController],
+  providers: [AdminToursService, AdminService, ReportsService, TourTaxonomiesService],
+})
+export class AdminModule {}
+
+===== apps/api/src/prisma/prisma.service.ts =====
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
+
+@Injectable()
+export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  async onModuleInit() {
+    await this.$connect();
+  }
+
+  async onModuleDestroy() {
+    await this.$disconnect();
+  }
+}
+
+===== apps/wordpress/wp-content/mu-plugins/nextsafar-core-config.php =====
+<?php
+/**
+ * Plugin Name: NextSafar Core Config
+ * Description: تنظیمات اتصال به Node.js Core — بدون UI. در production از env ست شود.
+ */
+if (!defined('ABSPATH')) exit;
+if (!defined('NEXTSAFAR_CORE_API_URL')) {
+    define('NEXTSAFAR_CORE_API_URL', getenv('NEXTSAFAR_CORE_API_URL') ?: 'http://host.docker.internal:3000/api/v1');
+}
+if (!defined('NEXTSAFAR_CORE_WEBHOOK_SECRET')) {
+    define('NEXTSAFAR_CORE_WEBHOOK_SECRET', getenv('NEXTSAFAR_CORE_WEBHOOK_SECRET') ?: 'super-secret-wp-key-123');
+}
+

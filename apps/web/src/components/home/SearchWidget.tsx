@@ -1,3 +1,4 @@
+import ContentFormPro from "@/components/search/forms/ContentFormPro";
 "use client";
 
 import { useEffect, useState } from "react";
@@ -73,16 +74,20 @@ const TABS: TabDef[] = [
   { id: "hotel", label: "هتل", icon: BedDouble, kind: "booking" },
   { id: "tour", label: "تور", icon: Backpack, kind: "booking" },
   {
-    id: "destination", label: "مقاصد", icon: MapPin, kind: "content",
-    postType: "destination", basePath: "/destinations", ph: "جستجوی مقاصد و جاذبه‌ها...",
+    id: "restaurant", label: "رستوران", icon: UtensilsCrossed, kind: "content",
+    postType: "restaurant", basePath: "/restaurants", ph: "جستجوی رستوران و کافه...",
   },
   {
     id: "visa", label: "ویزا", icon: Stamp, kind: "content",
     postType: "visa", basePath: "/visas", ph: "جستجوی شرایط و مدارک ویزا...",
   },
   {
-    id: "restaurant", label: "رستوران", icon: UtensilsCrossed, kind: "content",
-    postType: "restaurant", basePath: "/restaurants", ph: "جستجوی رستوران و کافه...",
+    id: "destination", label: "مقصد گردشگری", icon: MapPin, kind: "content",
+    postType: "destination", basePath: "/destinations", ph: "جستجوی مقاصد و جاذبه‌ها...",
+  },
+  {
+    id: "travelguide", label: "راهنمای سفر", icon: BookOpen, kind: "content",
+    postType: "travelguide", basePath: "/magazine/guide", ph: "جستجوی راهنمای سفر...",
   },
   {
     id: "airport", label: "فرودگاه", icon: PlaneTakeoff, kind: "content",
@@ -91,12 +96,7 @@ const TABS: TabDef[] = [
   {
     id: "hospital", label: "بیمارستان", icon: Stethoscope, kind: "content",
     postType: "hospital", basePath: "/hospitals", ph: "جستجوی بیمارستان و مراکز درمانی...",
-  },
-  {
-    id: "travelguide", label: "راهنمای سفر", icon: BookOpen, kind: "content",
-    postType: "travelguide", basePath: "/magazine/guide", ph: "جستجوی راهنمای سفر...",
-  },
-];
+  }];
 
 const BOOKING_TABS = TABS.filter((t) => t.kind === "booking");
 const CONTENT_TABS = TABS.filter((t) => t.kind === "content");
@@ -316,7 +316,7 @@ export default function SearchWidget({
         {tab.id === "hotel" && <HotelForm />}
         {tab.id === "tour" && <TourForm />}
         {tab.kind === "content" && (
-          <ContentForm
+          <ContentFormPro
             postType={tab.postType}
             basePath={tab.basePath}
             placeholder={tab.ph}

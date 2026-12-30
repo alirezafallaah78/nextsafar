@@ -621,188 +621,121 @@ class NextSafar_Admin {
      *  AJAX Handlers
      * ========================================================= */
 
-    public function ajax_global_search() {
-        if (!current_user_can('edit_posts')) {
-            wp_send_json_error(array('message' => 'Permission denied.'), 403);
-        }
-        if (empty($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'nextsafar_dashboard_nonce')) {
-            wp_send_json_error(array('message' => 'Security check failed.'), 403);
-        }
-
-        $user_id = get_current_user_id();
-        $rate_limit_key = 'nextsafar_search_rate_' . $user_id;
-        $request_count = (int) get_transient($rate_limit_key);
-        if ($request_count >= 120) {
-            wp_send_json_error(array('message' => 'Too many requests. Please wait a moment.'), 429);
-        }
-        set_transient($rate_limit_key, $request_count + 1, MINUTE_IN_SECONDS);
-
+    public function ajax_global_search() { // NS-FIX-v1
+        if (!current_user_can('edit_posts')) wp_send_json_error(array('message'=>'Permission denied.'),403);
+        if (empty($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'nextsafar_dashboard_nonce')) wp_send_json_error(array('message'=>'Security check failed.'),403);
+        $uid = get_current_user_id();
+        $rl = 'nextsafar_search_rate_'.$uid; $c = (int) get_transient($rl);
+        if ($c >= 120) wp_send_json_error(array('message'=>'Too many requests.'),429);
+        set_transient($rl, $c+1, MINUTE_IN_SECONDS);
         $query = isset($_POST['query']) ? sanitize_text_field(wp_unslash($_POST['query'])) : '';
-        // ✅ mb_strlen برای فارسی (strlen بایتی است)
-        if (mb_strlen($query) < 2) {
-            wp_send_json_success(array('results' => array()));
+        $query = $this->ns_norm($query);
+        if (mb_strlen($query) < 2) wp_send_json_success(array('results'=>array()));
+        $ck = 'nextsafar_search_'.md5($query.'|'.$uid);
+        $cached = get_transient($ck);
+        if (false !== $cached) wp_send_json_success(array('results'=>$cached,'cached'=>true));
+        $merged = array(); $seen = array();
+        foreach (array_merge($this->search_with_fulltext($query,4), $this->search_with_like($query,4)) as $r) {
+            $k = $r['type'].'|'.$r['title']; if (isset($seen[$k])) continue; $seen[$k]=1; $merged[]=$r;
         }
-
-        $cache_key = 'nextsafar_search_' . md5($query . '|' . $user_id);
-        $cached = get_transient($cache_key);
-        if (false !== $cached) {
-            wp_send_json_success(array('results' => $cached, 'cached' => true));
-        }
-
-        $max_per_type = 3;
-        $type_labels  = $this->search_type_labels();
-
-        $results = $this->search_with_fulltext($query, $max_per_type, $type_labels);
-        if (empty($results)) {
-            $results = $this->search_with_like($query, $max_per_type, $type_labels);
-        }
-
-        $results = array_slice($results, 0, 15);
-        set_transient($cache_key, $results, 15 * MINUTE_IN_SECONDS);
-        wp_send_json_success(array('results' => $results));
+        $merged = array_slice($merged, 0, 20);
+        set_transient($ck, $merged, 5*MINUTE_IN_SECONDS);
+        wp_send_json_success(array('results'=>$merged));
     }
 
-    private function search_with_fulltext($query, $max_per_type, $type_labels) {
-        // ✅ بدون SHOW INDEX در هر درخواست (کش ۱ ساعته + static)
-        if (!$this->has_fulltext_index()) {
-            return array();
-        }
+    private function ns_norm($s) {
+        $s = str_replace(array('ي','ك','‌','ة','أ','إ'), array('ی','ک',' ','ه','ا','ا'), (string)$s);
+        return trim(preg_replace('/\s+/u',' ', $s));
+    }
+    private function ns_sql_norm($col) {
+        return "REPLACE(REPLACE(REPLACE(REPLACE($col,'ي','ی'),'ك','ک'),'‌',' '),'ة','ه')";
+    }
+    private function ns_label($type) {
+        if ($type==='attachment') return 'رسانه';
+        if ($type==='term') return 'دسته‌بندی';
+        if ($type==='user') return 'کاربر';
+        $o = get_post_type_object($type);
+        return $o ? $o->labels->singular_name : ucfirst($type);
+    }
 
-        // ✅ escape مخصوص BOOLEAN MODE (نه esc_like)
-        $ft_query = $this->build_fulltext_query($query);
-        if ('' === $ft_query) {
-            return array();
-        }
-
+    private function search_with_fulltext($query, $max_per_type) {
+        if (!$this->has_fulltext_index()) return array();
+        $ft = $this->build_fulltext_query($query);
+        if ('' === $ft) return array();
         global $wpdb;
-        $post_types   = $this->get_search_post_types();
-        $placeholders = implode(',', array_fill(0, count($post_types), '%s'));
-        $limit        = $max_per_type * count($post_types);
-        $params       = array_merge($post_types, array($ft_query, $ft_query, $limit));
-
+        $types = $this->get_search_post_types();
+        $ph = implode(',', array_fill(0, count($types), '%s'));
+        $limit = $max_per_type * count($types);
+        // ✅ FIX: order = SELECT %s, IN(...), WHERE %s, LIMIT %d
+        $params = array_merge(array($ft), $types, array($ft, $limit));
         $posts = $wpdb->get_results($wpdb->prepare(
-            "SELECT ID, post_title, post_type,
-                    MATCH(post_title) AGAINST(%s IN BOOLEAN MODE) AS relevance
+            "SELECT ID, post_title, post_type, MATCH(post_title) AGAINST(%s IN BOOLEAN MODE) AS relevance
              FROM {$wpdb->posts}
-             WHERE post_type IN ($placeholders)
-               AND post_status IN ('publish', 'draft', 'pending')
+             WHERE post_type IN ($ph) AND post_status IN ('publish','draft','pending','private','future')
                AND MATCH(post_title) AGAINST(%s IN BOOLEAN MODE)
-             ORDER BY relevance DESC
-             LIMIT %d",
-            ...$params
-        ));
-
-        $results = array();
-        if (!empty($posts)) {
-            foreach ($posts as $post) {
-                if (count($results) >= $max_per_type * 2) break;
-                if (!current_user_can('edit_post', $post->ID)) continue;
-                $results[] = array(
-                    'type'       => $post->post_type,
-                    'type_label' => $type_labels[$post->post_type] ?? ucfirst($post->post_type),
-                    'title'      => $post->post_title,
-                    'url'        => get_edit_post_link($post->ID, 'raw'),
-                );
-            }
+             ORDER BY relevance DESC LIMIT %d", ...$params));
+        $out = array(); $per = array();
+        foreach ((array)$posts as $p) {
+            if (!current_user_can('edit_post', $p->ID)) continue;
+            $per[$p->post_type] = ($per[$p->post_type] ?? 0) + 1;
+            if ($per[$p->post_type] > $max_per_type) continue;
+            $out[] = array('type'=>$p->post_type,'type_label'=>$this->ns_label($p->post_type),
+                'title'=>$p->post_title,'url'=>get_edit_post_link($p->ID,'raw'));
         }
-        return $results;
+        return $out;
     }
 
-    private function search_with_like($query, $max_per_type, $type_labels) {
+    private function search_with_like($query, $max_per_type) {
         global $wpdb;
-        $results = array();
-
-        $like_query   = '%' . $wpdb->esc_like($query) . '%';
-        $post_types   = $this->get_search_post_types();
-        $placeholders = implode(',', array_fill(0, count($post_types), '%s'));
-        $limit_posts  = $max_per_type * count($post_types);
-        $params       = array_merge($post_types, array($like_query, $limit_posts));
-
-        $posts = $wpdb->get_results($wpdb->prepare(
-            "SELECT ID, post_title, post_type
-             FROM {$wpdb->posts}
-             WHERE post_type IN ($placeholders)
-               AND post_status IN ('publish', 'draft', 'pending')
-               AND post_title LIKE %s
-             ORDER BY post_modified DESC
-             LIMIT %d",
-            ...$params
-        ));
-
-        if (!empty($posts)) {
-            foreach ($posts as $post) {
-                if (count($results) >= $max_per_type * 2) break;
-                if (!current_user_can('edit_post', $post->ID)) continue;
-                $results[] = array(
-                    'type'       => $post->post_type,
-                    'type_label' => $type_labels[$post->post_type] ?? ucfirst($post->post_type),
-                    'title'      => $post->post_title,
-                    'url'        => get_edit_post_link($post->ID, 'raw'),
-                );
+        $like = '%'.$wpdb->esc_like($query).'%';
+        $types = $this->get_search_post_types();
+        $ph = implode(',', array_fill(0, count($types), '%s'));
+        $nt = $this->ns_sql_norm('p.post_title'); $nm = $this->ns_sql_norm('pm.meta_value');
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTINCT p.ID, p.post_title, p.post_type FROM {$wpdb->posts} p
+             LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+               AND (pm.meta_key LIKE '%%name_en%%' OR pm.meta_key LIKE '%%english%%' OR pm.meta_key LIKE '%%en_name%%')
+             WHERE p.post_type IN ($ph) AND p.post_status IN ('publish','draft','pending','private','future')
+               AND ($nt LIKE %s OR $nm LIKE %s)
+             ORDER BY p.post_modified DESC LIMIT %d",
+            ...array_merge($types, array($like, $like, $max_per_type*count($types)*2))));
+        $out = array(); $per = array();
+        foreach ((array)$rows as $p) {
+            if (!current_user_can('edit_post', $p->ID)) continue;
+            $per[$p->post_type] = ($per[$p->post_type] ?? 0) + 1;
+            if ($per[$p->post_type] > $max_per_type) continue;
+            $out[] = array('type'=>$p->post_type,'type_label'=>$this->ns_label($p->post_type),
+                'title'=>$p->post_title,'url'=>get_edit_post_link($p->ID,'raw'));
+        }
+        // رسانه
+        foreach ((array)$wpdb->get_results($wpdb->prepare(
+            "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type='attachment' AND post_status='inherit' AND {$this->ns_sql_norm('post_title')} LIKE %s LIMIT %d", $like, $max_per_type)) as $a) {
+            $out[] = array('type'=>'attachment','type_label'=>'رسانه','title'=>$a->post_title,'url'=>admin_url('admin.php?page=nextsafar-media'));
+        }
+        // همه ترم‌ها (نه فقط category)
+        $taxes = array_values(get_taxonomies(array('public'=>true), 'names'));
+        if ($taxes) {
+            $tph = implode(',', array_fill(0, count($taxes), '%s'));
+            foreach ((array)$wpdb->get_results($wpdb->prepare(
+                "SELECT t.term_id, t.name, tt.taxonomy FROM {$wpdb->terms} t
+                 JOIN {$wpdb->term_taxonomy} tt ON t.term_id=tt.term_id
+                 WHERE tt.taxonomy IN ($tph) AND {$this->ns_sql_norm('t.name')} LIKE %s LIMIT %d",
+                ...array_merge($taxes, array($like, $max_per_type*2)))) as $t) {
+                $out[] = array('type'=>'term','type_label'=>'دسته‌بندی','title'=>$t->name,
+                    'url'=>admin_url('term.php?taxonomy='.$t->taxonomy.'&tag_ID='.$t->term_id));
             }
         }
-
-        $attachments = $wpdb->get_results($wpdb->prepare(
-            "SELECT ID, post_title
-             FROM {$wpdb->posts}
-             WHERE post_type = 'attachment' AND post_status = 'inherit' AND post_title LIKE %s
-             ORDER BY post_modified DESC
-             LIMIT %d",
-            $like_query,
-            $max_per_type
-        ));
-        if (!empty($attachments)) {
-            foreach ($attachments as $attachment) {
-                $results[] = array(
-                    'type'       => 'attachment',
-                    'type_label' => 'رسانه',
-                    'title'      => $attachment->post_title,
-                    'url'        => admin_url('admin.php?page=nextsafar-media'),
-                );
-            }
-        }
-
-        $categories = $wpdb->get_results($wpdb->prepare(
-            "SELECT t.term_id, t.name
-             FROM {$wpdb->terms} t
-             INNER JOIN {$wpdb->term_taxonomy} tt ON t.term_id = tt.term_id
-             WHERE tt.taxonomy = 'category' AND t.name LIKE %s
-             LIMIT %d",
-            $like_query,
-            $max_per_type
-        ));
-        if (!empty($categories)) {
-            foreach ($categories as $cat) {
-                $results[] = array(
-                    'type'       => 'category',
-                    'type_label' => 'دسته‌بندی',
-                    'title'      => $cat->name,
-                    'url'        => admin_url('admin.php?page=nextsafar-categories'),
-                );
-            }
-        }
-
+        // کاربران
         if (current_user_can('list_users')) {
-            $users = $wpdb->get_results($wpdb->prepare(
-                "SELECT ID, display_name, user_email
-                 FROM {$wpdb->users}
-                 WHERE user_login LIKE %s OR user_email LIKE %s OR display_name LIKE %s
-                 LIMIT %d",
-                $like_query, $like_query, $like_query, $max_per_type
-            ));
-            if (!empty($users)) {
-                foreach ($users as $user) {
-                    $results[] = array(
-                        'type'       => 'user',
-                        'type_label' => 'کاربر',
-                        'title'      => $user->display_name . ' (' . $user->user_email . ')',
-                        'url'        => admin_url('user-edit.php?user_id=' . $user->ID),
-                    );
-                }
+            foreach ((array)$wpdb->get_results($wpdb->prepare(
+                "SELECT ID, display_name, user_email FROM {$wpdb->users}
+                 WHERE user_login LIKE %s OR user_email LIKE %s OR {$this->ns_sql_norm('display_name')} LIKE %s LIMIT %d",
+                $like,$like,$like,$max_per_type)) as $u) {
+                $out[] = array('type'=>'user','type_label'=>'کاربر','title'=>$u->display_name.' ('.$u->user_email.')',
+                    'url'=>admin_url('user-edit.php?user_id='.$u->ID));
             }
         }
-
-        return $results;
+        return $out;
     }
 
     public static function create_fulltext_index() {
@@ -890,14 +823,13 @@ class NextSafar_Admin {
         return implode(' ', $terms);
     }
 
-    private function get_search_post_types() {
-        $types = array('post', 'page');
-        foreach (array('hotel', 'destination', 'restaurant', 'airport', 'hospital', 'visa', 'travelguide', 'travelnews', 'tour') as $pt) {
-            if (post_type_exists($pt)) {
-                $types[] = $pt;
-            }
+    private function get_search_post_types() { // NS-FIX-v1
+        $types = get_post_types(array('public'=>true), 'names');
+        unset($types['attachment']);
+        foreach (array('hotel','destination','restaurant','airport','hospital','visa','travelguide','travelnews','tour','ship','train') as $pt) {
+            if (post_type_exists($pt)) $types[$pt] = $pt;
         }
-        return $types;
+        return array_values($types);
     }
 
     private function search_type_labels() {
