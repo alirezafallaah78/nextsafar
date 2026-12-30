@@ -435,6 +435,11 @@ model Tour {
   secondaryCurrency TourCurrency?
   discounts         Json                @default("{}") // مثال: {"IRR":10,"USD":5}
   fixedPrimaryRates Json?
+  @@index([status])
+  @@index([createdAt])
+  @@index([destinationId])
+  @@index([categoryId])
+  @@index([status, createdAt])
 }
 
 model TourDate {
@@ -456,6 +461,8 @@ model TourDate {
   adjustments       TourDateHotelAdjustment[]
 
   @@index([tourId, startDate])
+  @@index([tourId, status, startDate])
+  @@index([status, startDate])
 }
 
 model TourItinerary {
