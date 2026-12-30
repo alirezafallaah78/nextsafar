@@ -1,0 +1,970 @@
+[
+  {
+    "name_fa": "تهران",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مشهد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "اصفهان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "شیراز",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "تبریز",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کرج",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "اهواز",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "قم",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کرمانشاه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "ارومیه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "رشت",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "زاهدان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "همدان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کرمان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "یزد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "اردبیل",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بندرعباس",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "اراک",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "زنجان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "سنندج",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "قزوین",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "خرم‌آباد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "گرگان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "ساری",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بجنورد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بیرجند",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "ایلام",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "یاسوج",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "شهرکرد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بوشهر",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "سمنان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کاشان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "نیشابور",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "آبادان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "دزفول",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مرودشت",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کیش",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "قشم",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "چابهار",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بم",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "رفسنجان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "جیرفت",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "طبس",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "نوشهر",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "رامسر",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "لاهیجان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "انزلی",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "آستارا",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مراغه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مرند",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "خوی",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مهاباد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "سقز",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "بانه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "پارس‌آباد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "مشگین‌شهر",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "شاهرود",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "دامغان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "تربت حیدریه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "قوچان",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "تایباد",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "سرخس",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "کلات",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "درگز",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "اسفراین",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "جاجرم",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "آشخانه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "فاروج",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "گرمه",
+    "country_fa": "ایران"
+  },
+  {
+    "name_fa": "استانبول",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "آنتالیا",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "آنکارا",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "ازمیر",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "بودروم",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "آلانیا",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "دالامان",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "ترابزون",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "کوش‌آداسی",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "فتحیه",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "کاپادوکیه",
+    "country_fa": "ترکیه"
+  },
+  {
+    "name_fa": "دبی",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "ابوظبی",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "شارجه",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "عجمان",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "راس‌الخیمه",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "فجیره",
+    "country_fa": "امارات"
+  },
+  {
+    "name_fa": "بانکوک",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "پوکت",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "پاتایا",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "چیانگ‌مای",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "ساموی",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "کرابی",
+    "country_fa": "تایلند"
+  },
+  {
+    "name_fa": "مسکو",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "سن‌پترزبورگ",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "سوچی",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "قازان",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "نووسیبیرسک",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "یکاترینبورگ",
+    "country_fa": "روسیه"
+  },
+  {
+    "name_fa": "تفلیس",
+    "country_fa": "گرجستان"
+  },
+  {
+    "name_fa": "باتومی",
+    "country_fa": "گرجستان"
+  },
+  {
+    "name_fa": "کوتائیسی",
+    "country_fa": "گرجستان"
+  },
+  {
+    "name_fa": "ایروان",
+    "country_fa": "ارمنستان"
+  },
+  {
+    "name_fa": "باکو",
+    "country_fa": "آذربایجان"
+  },
+  {
+    "name_fa": "گنجه",
+    "country_fa": "آذربایجان"
+  },
+  {
+    "name_fa": "نخجوان",
+    "country_fa": "آذربایجان"
+  },
+  {
+    "name_fa": "دوحه",
+    "country_fa": "قطر"
+  },
+  {
+    "name_fa": "مسقط",
+    "country_fa": "عمان"
+  },
+  {
+    "name_fa": "صلاله",
+    "country_fa": "عمان"
+  },
+  {
+    "name_fa": "کویت",
+    "country_fa": "کویت"
+  },
+  {
+    "name_fa": "منامه",
+    "country_fa": "بحرین"
+  },
+  {
+    "name_fa": "جده",
+    "country_fa": "عربستان"
+  },
+  {
+    "name_fa": "مدینه",
+    "country_fa": "عربستان"
+  },
+  {
+    "name_fa": "ریاض",
+    "country_fa": "عربستان"
+  },
+  {
+    "name_fa": "دمام",
+    "country_fa": "عربستان"
+  },
+  {
+    "name_fa": "نجف",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "کربلا",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "بغداد",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "بصره",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "اربیل",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "سلیمانیه",
+    "country_fa": "عراق"
+  },
+  {
+    "name_fa": "امان",
+    "country_fa": "اردن"
+  },
+  {
+    "name_fa": "بیروت",
+    "country_fa": "لبنان"
+  },
+  {
+    "name_fa": "قاهره",
+    "country_fa": "مصر"
+  },
+  {
+    "name_fa": "شرم‌الشیخ",
+    "country_fa": "مصر"
+  },
+  {
+    "name_fa": "غردقه",
+    "country_fa": "مصر"
+  },
+  {
+    "name_fa": "اسکندریه",
+    "country_fa": "مصر"
+  },
+  {
+    "name_fa": "دهلی",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "بمبئی",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "گوآ",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "جیپور",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "آگرا",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "بنگلور",
+    "country_fa": "هند"
+  },
+  {
+    "name_fa": "پکن",
+    "country_fa": "چین"
+  },
+  {
+    "name_fa": "شانگهای",
+    "country_fa": "چین"
+  },
+  {
+    "name_fa": "گوانگجو",
+    "country_fa": "چین"
+  },
+  {
+    "name_fa": "شنژن",
+    "country_fa": "چین"
+  },
+  {
+    "name_fa": "چنگدو",
+    "country_fa": "چین"
+  },
+  {
+    "name_fa": "کوالالامپور",
+    "country_fa": "مالزی"
+  },
+  {
+    "name_fa": "پنانگ",
+    "country_fa": "مالزی"
+  },
+  {
+    "name_fa": "لانکاوی",
+    "country_fa": "مالزی"
+  },
+  {
+    "name_fa": "جاکارتا",
+    "country_fa": "اندونزی"
+  },
+  {
+    "name_fa": "بالی",
+    "country_fa": "اندونزی"
+  },
+  {
+    "name_fa": "سنگاپور",
+    "country_fa": "سنگاپور"
+  },
+  {
+    "name_fa": "توکیو",
+    "country_fa": "ژاپن"
+  },
+  {
+    "name_fa": "اوساکا",
+    "country_fa": "ژاپن"
+  },
+  {
+    "name_fa": "کیوتو",
+    "country_fa": "ژاپن"
+  },
+  {
+    "name_fa": "سئول",
+    "country_fa": "کره جنوبی"
+  },
+  {
+    "name_fa": "بوسان",
+    "country_fa": "کره جنوبی"
+  },
+  {
+    "name_fa": "کابل",
+    "country_fa": "افغانستان"
+  },
+  {
+    "name_fa": "هرات",
+    "country_fa": "افغانستان"
+  },
+  {
+    "name_fa": "مزارشریف",
+    "country_fa": "افغانستان"
+  },
+  {
+    "name_fa": "اسلام‌آباد",
+    "country_fa": "پاکستان"
+  },
+  {
+    "name_fa": "کراچی",
+    "country_fa": "پاکستان"
+  },
+  {
+    "name_fa": "لاهور",
+    "country_fa": "پاکستان"
+  },
+  {
+    "name_fa": "تاشکند",
+    "country_fa": "ازبکستان"
+  },
+  {
+    "name_fa": "سمرقند",
+    "country_fa": "ازبکستان"
+  },
+  {
+    "name_fa": "آلماتی",
+    "country_fa": "قزاقستان"
+  },
+  {
+    "name_fa": "آستانه",
+    "country_fa": "قزاقستان"
+  },
+  {
+    "name_fa": "بیشکک",
+    "country_fa": "قرقیزستان"
+  },
+  {
+    "name_fa": "دوشنبه",
+    "country_fa": "تاجیکستان"
+  },
+  {
+    "name_fa": "عشق‌آباد",
+    "country_fa": "ترکمنستان"
+  },
+  {
+    "name_fa": "ماله",
+    "country_fa": "مالدیو"
+  },
+  {
+    "name_fa": "کلمبو",
+    "country_fa": "سریلانکا"
+  },
+  {
+    "name_fa": "کاتماندو",
+    "country_fa": "نپال"
+  },
+  {
+    "name_fa": "داکا",
+    "country_fa": "بنگلادش"
+  },
+  {
+    "name_fa": "لندن",
+    "country_fa": "انگلیس"
+  },
+  {
+    "name_fa": "منچستر",
+    "country_fa": "انگلیس"
+  },
+  {
+    "name_fa": "پاریس",
+    "country_fa": "فرانسه"
+  },
+  {
+    "name_fa": "نیس",
+    "country_fa": "فرانسه"
+  },
+  {
+    "name_fa": "لیون",
+    "country_fa": "فرانسه"
+  },
+  {
+    "name_fa": "فرانکفورت",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "برلین",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "مونیخ",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "هامبورگ",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "دوسلدورف",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "کلن",
+    "country_fa": "آلمان"
+  },
+  {
+    "name_fa": "رم",
+    "country_fa": "ایتالیا"
+  },
+  {
+    "name_fa": "میلان",
+    "country_fa": "ایتالیا"
+  },
+  {
+    "name_fa": "ونیز",
+    "country_fa": "ایتالیا"
+  },
+  {
+    "name_fa": "فلورانس",
+    "country_fa": "ایتالیا"
+  },
+  {
+    "name_fa": "ناپل",
+    "country_fa": "ایتالیا"
+  },
+  {
+    "name_fa": "مادرید",
+    "country_fa": "اسپانیا"
+  },
+  {
+    "name_fa": "بارسلون",
+    "country_fa": "اسپانیا"
+  },
+  {
+    "name_fa": "والنسیا",
+    "country_fa": "اسپانیا"
+  },
+  {
+    "name_fa": "سویا",
+    "country_fa": "اسپانیا"
+  },
+  {
+    "name_fa": "مالاگا",
+    "country_fa": "اسپانیا"
+  },
+  {
+    "name_fa": "آمستردام",
+    "country_fa": "هلند"
+  },
+  {
+    "name_fa": "روتردام",
+    "country_fa": "هلند"
+  },
+  {
+    "name_fa": "وین",
+    "country_fa": "اتریش"
+  },
+  {
+    "name_fa": "زوریخ",
+    "country_fa": "سوئیس"
+  },
+  {
+    "name_fa": "ژنو",
+    "country_fa": "سوئیس"
+  },
+  {
+    "name_fa": "برن",
+    "country_fa": "سوئیس"
+  },
+  {
+    "name_fa": "بروکسل",
+    "country_fa": "بلژیک"
+  },
+  {
+    "name_fa": "استکهلم",
+    "country_fa": "سوئد"
+  },
+  {
+    "name_fa": "اسلو",
+    "country_fa": "نروژ"
+  },
+  {
+    "name_fa": "کپنهاگ",
+    "country_fa": "دانمارک"
+  },
+  {
+    "name_fa": "هلسینکی",
+    "country_fa": "فنلاند"
+  },
+  {
+    "name_fa": "آتن",
+    "country_fa": "یونان"
+  },
+  {
+    "name_fa": "سالونیک",
+    "country_fa": "یونان"
+  },
+  {
+    "name_fa": "بوداپست",
+    "country_fa": "مجارستان"
+  },
+  {
+    "name_fa": "پراگ",
+    "country_fa": "چک"
+  },
+  {
+    "name_fa": "ورشو",
+    "country_fa": "لهستان"
+  },
+  {
+    "name_fa": "کراکوف",
+    "country_fa": "لهستان"
+  },
+  {
+    "name_fa": "بلگراد",
+    "country_fa": "صربستان"
+  },
+  {
+    "name_fa": "سارایوو",
+    "country_fa": "بوسنی"
+  },
+  {
+    "name_fa": "تیرانا",
+    "country_fa": "آلبانی"
+  },
+  {
+    "name_fa": "اسکوپیه",
+    "country_fa": "مقدونیه"
+  },
+  {
+    "name_fa": "زاگرب",
+    "country_fa": "کرواسی"
+  },
+  {
+    "name_fa": "لیسبون",
+    "country_fa": "پرتغال"
+  },
+  {
+    "name_fa": "پورتو",
+    "country_fa": "پرتغال"
+  },
+  {
+    "name_fa": "دوبلین",
+    "country_fa": "ایرلند"
+  },
+  {
+    "name_fa": "لارناکا",
+    "country_fa": "قبرس"
+  },
+  {
+    "name_fa": "نیکوزیا",
+    "country_fa": "قبرس"
+  },
+  {
+    "name_fa": "واله‌تا",
+    "country_fa": "مالت"
+  },
+  {
+    "name_fa": "کی‌یف",
+    "country_fa": "اوکراین"
+  },
+  {
+    "name_fa": "مینسک",
+    "country_fa": "بلاروس"
+  },
+  {
+    "name_fa": "نیویورک",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "لس‌آنجلس",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "واشنگتن",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "شیکاگو",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "سانفرانسیسکو",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "میامی",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "لاس‌وگاس",
+    "country_fa": "آمریکا"
+  },
+  {
+    "name_fa": "تورنتو",
+    "country_fa": "کانادا"
+  },
+  {
+    "name_fa": "ونکوور",
+    "country_fa": "کانادا"
+  },
+  {
+    "name_fa": "مونترال",
+    "country_fa": "کانادا"
+  },
+  {
+    "name_fa": "مکزیکوسیتی",
+    "country_fa": "مکزیک"
+  },
+  {
+    "name_fa": "کانکون",
+    "country_fa": "مکزیک"
+  },
+  {
+    "name_fa": "سائوپائولو",
+    "country_fa": "برزیل"
+  },
+  {
+    "name_fa": "ریودوژانیرو",
+    "country_fa": "برزیل"
+  },
+  {
+    "name_fa": "بوئنوس‌آیرس",
+    "country_fa": "آرژانتین"
+  },
+  {
+    "name_fa": "سیدنی",
+    "country_fa": "استرالیا"
+  },
+  {
+    "name_fa": "ملبورن",
+    "country_fa": "استرالیا"
+  },
+  {
+    "name_fa": "بریزبن",
+    "country_fa": "استرالیا"
+  },
+  {
+    "name_fa": "اوکلند",
+    "country_fa": "نیوزیلند"
+  },
+  {
+    "name_fa": "ژوهانسبورگ",
+    "country_fa": "آفریقای جنوبی"
+  },
+  {
+    "name_fa": "کیپ‌تاون",
+    "country_fa": "آفریقای جنوبی"
+  },
+  {
+    "name_fa": "موریس",
+    "country_fa": "موریس"
+  },
+  {
+    "name_fa": "ماهه",
+    "country_fa": "سیشل"
+  },
+  {
+    "name_fa": "زنگبار",
+    "country_fa": "تانزانیا"
+  },
+  {
+    "name_fa": "نایروبی",
+    "country_fa": "کنیا"
+  },
+  {
+    "name_fa": "کازابلانکا",
+    "country_fa": "مراکش"
+  }
+]

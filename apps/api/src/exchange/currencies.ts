@@ -1,0 +1,28 @@
+export interface CurrencyDef { code: string; nameFa: string; symbols: string[]; matchName?: string; divisor?: number; sortOrder: number }
+
+export const CURRENCY_CATALOG: CurrencyDef[] = [
+  { code: 'USD', nameFa: 'دلار آمریکا', symbols: ['USD'], matchName: 'دلار آمریکا', sortOrder: 1 },
+  { code: 'EUR', nameFa: 'یورو', symbols: ['EUR'], matchName: 'یورو', sortOrder: 2 },
+  { code: 'GBP', nameFa: 'پوند انگلیس', symbols: ['GBP'], matchName: 'پوند انگلیس', sortOrder: 3 },
+  { code: 'AED', nameFa: 'درهم امارات', symbols: ['AED'], matchName: 'درهم امارات', sortOrder: 4 },
+  { code: 'TRY', nameFa: 'لیر ترکیه', symbols: ['TRY'], matchName: 'لیر ترکیه', sortOrder: 5 },
+  { code: 'RUB', nameFa: 'روبل روسیه', symbols: ['RUB'], matchName: 'روبل روسیه', sortOrder: 6 },
+  { code: 'JPY', nameFa: 'ین ژاپن', symbols: ['JPY'], matchName: 'ین ژاپن', sortOrder: 7 },
+  { code: 'SEK', nameFa: 'کرون سوئد', symbols: ['SEK'], matchName: 'کرون سوئد', sortOrder: 8 },
+  { code: 'NOK', nameFa: 'کرون نروژ', symbols: ['NOK'], matchName: 'کرون نروژ', sortOrder: 9 },
+  { code: 'DKK', nameFa: 'کرون دانمارک', symbols: ['DKK'], matchName: 'کرون دانمارک', sortOrder: 10 },
+  { code: 'CHF', nameFa: 'فرانک سوئیس', symbols: ['CHF'], matchName: 'فرانک سوئیس', sortOrder: 11 },
+  { code: 'IQD', nameFa: 'دینار عراق', symbols: ['IQD'], matchName: 'دینار عراق', sortOrder: 12 },
+  { code: 'INR', nameFa: 'روپیه هند', symbols: ['INR'], matchName: 'روپیه هند', sortOrder: 13 },
+  { code: 'PKR', nameFa: 'روپیه پاکستان', symbols: ['PKR'], matchName: 'روپیه پاکستان', sortOrder: 14 },
+  { code: 'SAR', nameFa: 'ریال عربستان', symbols: ['SAR'], matchName: 'ریال عربستان', sortOrder: 15 },
+  { code: 'QAR', nameFa: 'ریال قطر', symbols: ['QAR'], matchName: 'ریال قطر', sortOrder: 16 },
+  { code: 'OMR', nameFa: 'ریال عمان', symbols: ['OMR'], matchName: 'ریال عمان', sortOrder: 17 },
+  { code: 'KWD', nameFa: 'دینار کویت', symbols: ['KWD'], matchName: 'دینار کویت', sortOrder: 18 },
+  { code: 'MYR', nameFa: 'رینگیت مالزی', symbols: ['MYR'], matchName: 'رینگیت مالزی', sortOrder: 19 },
+  { code: 'THB', nameFa: 'بات تایلند', symbols: ['THB'], matchName: 'بات تایلند', sortOrder: 20 },
+  { code: 'AZN', nameFa: 'منات آذربایجان', symbols: ['AZN'], matchName: 'منات آذربایجان', sortOrder: 21 },
+  { code: 'AMD', nameFa: 'درام ارمنستان', symbols: ['AMD'], matchName: 'درام ارمنستان', sortOrder: 22 },
+  { code: 'GEL', nameFa: 'لاری گرجستان', symbols: ['GEL'], matchName: 'لاری گرجستان', sortOrder: 23 },
+  { code: 'KGS', nameFa: 'سوم قرقیزستان', symbols: ['KGS'], matchName: 'سوم قرقیزستان', sortOrder: 24 },
+];

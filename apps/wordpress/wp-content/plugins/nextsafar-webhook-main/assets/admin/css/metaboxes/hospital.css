@@ -1,0 +1,54 @@
+/* =========================================================
+🏥 Hospital Metabox - استایل‌های خاص بیمارستان
+========================================================= */
+
+/* ═══ Hospital Departments ═══ */
+.ns-department-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--ns-bg-sec);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-sm);
+    margin-bottom: 8px;
+    transition: all var(--ns-tr);
+}
+
+.ns-department-item:hover {
+    border-color: var(--ns-primary);
+}
+
+.ns-department-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ns-primary-light-2);
+    color: var(--ns-primary-dark);
+    border-radius: var(--ns-radius-sm);
+    font-size: 18px;
+}
+
+/* ═══ Emergency Info ═══ */
+.ns-emergency-box {
+    background: var(--ns-danger-bg);
+    border: 1px solid var(--ns-danger);
+    border-radius: var(--ns-radius);
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.ns-emergency-box label {
+    color: var(--ns-danger-text);
+    font-weight: 700;
+}
+
+/* ═══ Responsive ═══ */
+@media (max-width: 768px) {
+    .ns-department-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

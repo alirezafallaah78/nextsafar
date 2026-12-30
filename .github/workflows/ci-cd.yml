@@ -1,0 +1,61 @@
+name: NextSafar CI
+
+on:
+  push: { branches: [main, master] }
+  pull_request: { branches: [main, master] }
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: 🌐 Web (build + report)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --no-frozen-lockfile
+      - name: Type check
+        run: pnpm --filter nextsafar-frontend type-check
+      - name: Lint
+        run: pnpm --filter nextsafar-frontend lint
+      - name: Build web
+        env:
+          NEXT_PUBLIC_SITE_URL: https://nextsafar.com
+          NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
+          WP_API_URL: http://localhost:8080/wp-json
+        run: pnpm --filter nextsafar-frontend build
+
+  api:
+    name: 🔨 API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: nextsafar, POSTGRES_PASSWORD: password, POSTGRES_DB: nextsafar_core }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --no-frozen-lockfile
+      - run: cd packages/db && pnpm exec prisma generate
+      - run: cd packages/db && pnpm exec prisma migrate deploy
+        env: { DATABASE_URL: 'postgresql://nextsafar:password@localhost:5432/nextsafar_core' }
+      - run: cd apps/api && pnpm build
+        env:
+          DATABASE_URL: 'postgresql://nextsafar:password@localhost:5432/nextsafar_core'
+          REDIS_HOST: localhost
+          REDIS_PORT: '6379'
+          JWT_SECRET: test-secret

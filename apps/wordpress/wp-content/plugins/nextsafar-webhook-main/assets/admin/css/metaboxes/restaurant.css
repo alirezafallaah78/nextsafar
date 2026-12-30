@@ -1,0 +1,67 @@
+/* =========================================================
+🍽️ Restaurant Metabox - استایل‌های خاص رستوران
+========================================================= */
+
+/* ═══ Restaurant Menu Section ═══ */
+.ns-menu-section {
+    background: var(--ns-bg-sec);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius);
+    padding: 18px;
+    margin-bottom: 16px;
+}
+
+.ns-menu-item-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    background: var(--ns-surface);
+    border: 1px solid var(--ns-border);
+    border-radius: var(--ns-radius-sm);
+    margin-bottom: 8px;
+}
+
+.ns-menu-item-row:hover {
+    border-color: var(--ns-primary);
+}
+
+/* ═══ Restaurant Type Badges ═══ */
+.ns-restaurant-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--ns-bg-sec);
+    border: 1px solid var(--ns-border);
+    cursor: pointer;
+    transition: all var(--ns-tr);
+}
+
+.ns-restaurant-type-badge:hover {
+    border-color: var(--ns-primary);
+    background: var(--ns-primary-light-3);
+}
+
+.ns-restaurant-type-badge.selected {
+    background: var(--ns-primary);
+    border-color: var(--ns-primary);
+    color: white;
+}
+
+/* ═══ Responsive ═══ */
+@media (max-width: 992px) {
+    .ns-menu-item-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .ns-menu-item-row {
+        grid-template-columns: 1fr;
+    }
+}

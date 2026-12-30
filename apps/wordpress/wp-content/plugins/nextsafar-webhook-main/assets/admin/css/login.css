@@ -1,0 +1,55 @@
+@font-face{font-family:'IRANSansX';src:url('../fonts/IRANSansX-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('../fonts/IRANSansX-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('../fonts/IRANSansX-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'IRANSansX';src:url('../fonts/IRANSansX-ExtraBold.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+:root{--ns-primary:#43abff;--ns-primary-dark:#3384c6;--ns-primary-light:#b9e0ff;--ns-primary-lightest:#e8f5fe;--ns-border:#e5e7eb;--ns-text-strong:#0f172a;--ns-text-muted:#6b7280;--ns-text-subtle:#9ca3af;--ns-danger:#ef4444;--ns-warning:#f59e0b;--ns-radius:12px}
+body.login{font-family:'IRANSansX',Tahoma,sans-serif!important;background:#fff;direction:rtl;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;position:relative;overflow-x:hidden}
+body.login *{font-family:'IRANSansX',Tahoma,sans-serif!important}
+.ns-bg{position:fixed;inset:0;pointer-events:none;z-index:0}
+.ns-blob{position:absolute;border-radius:50%;filter:blur(60px)}
+.ns-blob-1{top:-120px;right:-8%;width:440px;height:440px;background:rgba(185,224,255,.5);animation:ns-blob 12s ease-in-out infinite}
+.ns-blob-2{bottom:-18%;left:-10%;width:480px;height:480px;background:var(--ns-primary-lightest);animation:ns-blob-rev 14s ease-in-out infinite}
+.ns-dotgrid{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(67,171,255,.16) 1px,transparent 1px);background-size:22px 22px;opacity:.7;-webkit-mask-image:radial-gradient(ellipse at center,black 25%,transparent 75%);mask-image:radial-gradient(ellipse at center,black 25%,transparent 75%)}
+@keyframes ns-blob{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(26px,-34px) scale(1.08)}66%{transform:translate(-22px,22px) scale(.94)}}
+@keyframes ns-blob-rev{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-30px,26px) scale(1.06)}66%{transform:translate(20px,-20px) scale(.92)}}
+@keyframes ns-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ns-ring{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+.ns-card{position:relative;z-index:1;display:grid;grid-template-columns:1fr;width:100%;max-width:896px;background:#fff;border:1px solid var(--ns-border);border-radius:var(--ns-radius);overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.12);animation:ns-rise .55s cubic-bezier(.22,1,.36,1) both}
+@media(min-width:768px){.ns-card{grid-template-columns:2fr 3fr}}
+.ns-brand{display:none;min-width:0;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px;border-left:1px solid var(--ns-border);background:linear-gradient(to bottom,rgba(232,245,254,.6),#fff,#fff);overflow:hidden}
+@media(min-width:768px){.ns-brand{display:flex}}
+.ns-brand-logo-wrap{position:relative}
+.ns-brand-ring{position:absolute;border:1px solid rgba(67,171,255,.15);animation:ns-ring 3.5s ease-in-out infinite}
+.ns-brand-ring.r1{inset:-20px;border-radius:24px}
+.ns-brand-ring.r2{inset:-10px;border-radius:16px;border-color:rgba(67,171,255,.25)}
+.ns-brand-logo{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--ns-border);border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+.ns-brand-logo img{width:76px;height:76px;object-fit:contain}
+.ns-brand-name{font-size:20px;font-weight:800;color:var(--ns-text-strong);margin-top:12px;text-align:center}
+.ns-brand-en{font-size:12px;font-weight:700;color:var(--ns-primary);direction:ltr}
+.ns-brand-divider{height:1px;width:48px;background:var(--ns-border)}
+.ns-brand-sub{font-size:12px;color:var(--ns-text-muted)}
+#login{position:relative;z-index:1;min-width:0;width:100%;padding:32px;margin:0}
+@media(min-width:768px){#login{padding:48px}}
+#login h1{display:none}
+.ns-form-head{margin-bottom:8px;animation:ns-rise .55s .09s both}
+.ns-form-title{font-size:24px;font-weight:800;color:var(--ns-text-strong);margin:0 0 6px}
+.ns-form-sub{font-size:14px;color:var(--ns-text-muted);margin:0}
+#loginform{margin-top:24px;box-shadow:none!important;border:none!important;padding:0!important;background:transparent!important;animation:ns-rise .55s .18s both}
+#loginform p{margin-bottom:16px}
+#loginform label{font-size:12px;font-weight:700;color:var(--ns-text-muted);display:block;margin-bottom:8px}
+#loginform input[type=text],#loginform input[type=password],#loginform input[type=email]{width:100%;height:48px;border:1px solid var(--ns-border);border-radius:8px;background:#fff;padding:0 14px;font-size:14px;color:var(--ns-text-strong);box-shadow:none;transition:border-color .2s,box-shadow .2s}
+#loginform input[type=text]:focus,#loginform input[type=password]:focus,#loginform input[type=email]:focus{border-color:var(--ns-primary);box-shadow:0 0 0 3px rgba(67,171,255,.25);outline:none}
+#loginform .forgetmenot{display:flex;align-items:center;gap:6px}
+#loginform .forgetmenot label{font-size:12px;margin:0;display:inline}
+#loginform .wp-hide-pw{display:none!important}
+.ns-pass-wrap{position:relative}
+.ns-pass-toggle{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--ns-text-subtle);padding:4px;font-size:16px;line-height:1}
+#wp-submit{width:100%;height:48px;border:none!important;border-radius:8px;background:linear-gradient(to left,var(--ns-primary),var(--ns-primary-dark))!important;color:#fff!important;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(67,171,255,.35);transition:transform .2s,box-shadow .2s;text-shadow:none!important;float:none!important}
+#wp-submit:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(67,171,255,.45)}
+#nav,#backtoblog{text-align:center;margin-top:16px;font-size:12px}
+#nav a,#backtoblog a{color:var(--ns-primary)!important;font-weight:700;text-decoration:none}
+.login .message,.login #login_error,.login .success{border-radius:8px;font-size:13px;border-right-width:4px}
+.login .language-switcher{display:none!important}
+.nextsafar-custom-footer{position:fixed!important;bottom:12px;left:0;right:0;margin:0!important;text-align:center;z-index:1;font-size:12px;color:#64748b}
+.nextsafar-custom-footer a{color:var(--ns-primary);text-decoration:none;font-weight:600}
