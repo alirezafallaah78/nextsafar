@@ -54,10 +54,18 @@ export class VisaService {
   }
 
   /* اسلاگ فارسی: WP آن را percent-encoded ذخیره می‌کند؛ هر سه شکل را بپذیر */
+  private canonSlug(v: any): string {
+    const raw = String(v ?? '');
+    try { return decodeURIComponent(raw); } catch { return raw; }
+  }
+
   private slugVariants(slug: string): string[] {
     const raw = String(slug || '');
-    let dec = raw; try { dec = decodeURIComponent(raw); } catch { /* noop */ }
-    return Array.from(new Set([raw, dec, encodeURIComponent(dec)]));
+    const dec = this.canonSlug(raw);
+    const enc = encodeURIComponent(dec);
+    const encLower = enc.replace(/%[0-9A-F]{2}/g, (x) => x.toLowerCase());
+    const rawUpper = raw.replace(/%[0-9a-f]{2}/g, (x) => x.toUpperCase());
+    return Array.from(new Set([raw, dec, enc, encLower, rawUpper]));
   }
 
   /* عمومی: ویزا + variantهای فعال با شناسه Core (برای فرانت) */
