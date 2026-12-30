@@ -7,12 +7,14 @@ function embedImage(p: any): string | null {
   if (!m || m.media_type !== "image") return null;
   return m?.media_details?.sizes?.large?.source_url ?? m?.source_url ?? null;
 }
+const decSlug = (v: any): string => { const r = String(v ?? ''); try { return decodeURIComponent(r); } catch { return r; } };
+
 function mapVisa(p: any): Visa {
   const info = p?.visa_info ?? {};
   const terms: any[] = p?._embedded?.["wp:term"]?.[0] ?? [];
   const cat = terms.find((t) => t?.taxonomy === "visa_category") ?? terms[0];
   return {
-    id: p.id, slug: p.slug,
+    id: p.id, slug: decSlug(p.slug),
     title: strip(p?.title?.rendered ?? ""), excerpt: strip(p?.excerpt?.rendered ?? ""),
     image: embedImage(p), banner: typeof info.banner === "string" ? info.banner : null,
     category: cat?.name ? strip(cat.name) : null, categorySlug: cat?.slug ?? null,
