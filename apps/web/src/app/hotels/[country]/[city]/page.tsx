@@ -60,7 +60,7 @@ export default async function CityPage({ params }: Props) {
   return (
     <>
       <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-      <link rel="preload" as="image" href={city.banner || city.image} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 768px)" href={city.banner || city.image} fetchPriority="high" />
 
       <CategoryHero
         image={city.banner || city.image}

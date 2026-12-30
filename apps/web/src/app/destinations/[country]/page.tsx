@@ -92,7 +92,7 @@ export default async function CountryOrDestinationPage({ params }: Props) {
     return (
       <>
         <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href={country.banner || country.image} fetchPriority="high" />
+        <link rel="preload" as="image" media="(min-width: 768px)" href={country.banner || country.image} fetchPriority="high" />
 
         <CategoryHero
           image={country.banner || country.image}

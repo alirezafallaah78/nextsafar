@@ -32,7 +32,7 @@ export default async function DestinationsRoute() {
   return (
     <>
       <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-      <link rel="preload" as="image" href={CATEGORY_HERO_IMAGES.destinations} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 768px)" href={CATEGORY_HERO_IMAGES.destinations} fetchPriority="high" />
 
       {destinations.length > 0 && (
         <script

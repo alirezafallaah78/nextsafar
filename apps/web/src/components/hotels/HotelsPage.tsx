@@ -101,10 +101,11 @@ export default function HotelsPage({ data, categoryDescription }: Props) {
           view={view}
           itemLabel="هتل"
           getKey={(hotel) => hotel.id ?? hotel.slug ?? ""}
-          renderCard={(hotel) => (
+          renderCard={(hotel, i) => (
             <HotelGridCard
               hotel={hotel}
               onHover={setHoveredKey}
+              eager={i < 2}
             />
           )}
           renderListCard={(hotel) => (

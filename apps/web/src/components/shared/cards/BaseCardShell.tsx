@@ -25,6 +25,8 @@ interface BaseCardShellProps {
   variant: "grid" | "list";
   children: React.ReactNode;
   topBadge?: React.ReactNode;
+  /** فقط کارت‌های اولِ دیده‌شده در viewport */
+  eager?: boolean;
 }
 
 const BaseCardShell = memo(function BaseCardShell({
@@ -38,6 +40,7 @@ const BaseCardShell = memo(function BaseCardShell({
   variant = "grid",
   children,
   topBadge,
+  eager = false,
 }: BaseCardShellProps) {
   const { has, toggle } = useFavorites();
   const isFavorite = has(`${favoriteSource}-${id}`);
@@ -90,7 +93,7 @@ const BaseCardShell = memo(function BaseCardShell({
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 300px"
               className="object-cover transition-transform duration-500 group-hover:scale-105"
-              priority={currentImageIndex === 0}
+              priority={eager}
             />
           ) : (
             <div className="w-full h-full bg-bg-sec flex items-center justify-center">
@@ -156,7 +159,7 @@ const BaseCardShell = memo(function BaseCardShell({
             fill
             sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, (max-width: 1024px) 176px, 224px"
             className="object-cover transition-all duration-500 group-hover:scale-105"
-            priority={currentImageIndex === 0}
+            priority={eager}
           />
         ) : (
           <div className="w-full h-full bg-bg-sec flex items-center justify-center">

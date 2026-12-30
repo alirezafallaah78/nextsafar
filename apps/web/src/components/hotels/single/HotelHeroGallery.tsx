@@ -1,5 +1,6 @@
 // src/components/hotels/single/HotelHeroGallery.tsx
 "use client";
+import CarouselButton from "@/components/ui/CarouselButton";
 
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
@@ -113,28 +114,14 @@ export default function HotelHeroGallery({ images, title }: Props) {
           {/* Arrows - فقط در تبلت کوچک */}
           {images.length > 1 && (
             <>
-              <button
-                onClick={(e) => {
+              <CarouselButton dir="prev" onClick={(e) => {
                   e.stopPropagation();
                   setMobileIndex((prev) => Math.max(0, prev - 1));
-                }}
-                disabled={mobileIndex === 0}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-md bg-white/95 backdrop-blur-sm flex items-center justify-center text-text-strong shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition z-10"
-                aria-label="عکس قبلی"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-              <button
-                onClick={(e) => {
+                }} size="lg" reveal="always" disabled={mobileIndex === 0} label="عکس قبلی" />
+              <CarouselButton dir="next" onClick={(e) => {
                   e.stopPropagation();
                   setMobileIndex((prev) => Math.min(images.length - 1, prev + 1));
-                }}
-                disabled={mobileIndex === images.length - 1}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-md bg-white/95 backdrop-blur-sm flex items-center justify-center text-text-strong shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition z-10"
-                aria-label="عکس بعدی"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
+                }} size="lg" reveal="always" disabled={mobileIndex === images.length - 1} label="عکس بعدی" />
             </>
           )}
 

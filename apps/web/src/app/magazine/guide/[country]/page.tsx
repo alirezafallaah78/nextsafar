@@ -50,10 +50,36 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: "راهنمای سفر", robots: { index: false } };
 }
 
+/* برچسب‌های فارسی — کلیدهای متاباکس راهنما (guide_info) + کلیدهای قدیمی ns_meta */
 const FACT_LABELS: Record<string, string> = {
-  best_time: "بهترین زمان سفر", duration: "مدت پیشنهادی", language: "زبان", currency: "پول رایج",
-  cost_level: "سطح هزینه", season: "فصل مناسب", climate: "آب‌وهوا", visa_required: "نیاز به ویزا",
-  transport: "حمل‌ونقل", safety: "امنیت",
+  capital: "پایتخت / شهر اصلی",
+  language: "زبان رسمی",
+  currency: "واحد پول",
+  dial_code: "کد بین‌المللی",
+  emergency: "شماره اضطراری",
+  daily_cost_usd: "میانگین هزینه روزانه (دلار)",
+  neighbors: "کشورهای همسایه",
+  visa_required_label: "نیاز به ویزا",
+  safety_level_label: "سطح امنیت",
+  best_season_label: "بهترین فصل سفر",
+  coords: "مختصات جغرافیایی",
+  best_time: "بهترین زمان سفر", duration: "مدت پیشنهادی", cost_level: "سطح هزینه",
+  season: "فصل مناسب", climate: "آب‌وهوا", transport: "حمل‌ونقل", safety: "امنیت",
+  visa_required: "نیاز به ویزا",
+};
+
+/* ترتیب نمایش فیلدهای متاباکس راهنما */
+const GUIDE_INFO_ORDER = [
+  "capital", "language", "currency", "dial_code", "emergency",
+  "daily_cost_usd", "neighbors", "visa_required_label", "safety_level_label",
+  "best_season_label", "coords",
+];
+
+/* ترجمه‌ی مقادیر خامِ سلکت‌ها به فارسی */
+const ENUM_FA: Record<string, string> = {
+  yes: "بله", no: "خیر", on_arrival: "فرودگاهی",
+  safe: "ایمن", moderate: "متوسط", risky: "پرخطر", dangerous: "خطرناک",
+  spring: "بهار", summer: "تابستان", autumn: "پاییز", winter: "زمستان", all_year: "تمام سال",
 };
 
 export default async function GuideCountryPage({ params }: Props) {
@@ -70,7 +96,7 @@ export default async function GuideCountryPage({ params }: Props) {
     return (
       <>
         <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href={heroImage} fetchPriority="high" />
+        <link rel="preload" as="image" media="(min-width: 768px)" href={heroImage} fetchPriority="high" />
         {countryGuides.length > 0 && (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
             "@context": "https://schema.org", "@type": "ItemList",
@@ -99,9 +125,24 @@ export default async function GuideCountryPage({ params }: Props) {
   const facts: { label: string; value: string }[] = [];
   if (guide.country_name) facts.push({ label: "کشور", value: guide.country_name });
   if (guide.city_name) facts.push({ label: "شهر", value: guide.city_name });
-  for (const [k, v] of Object.entries(guide.meta ?? {})) {
-    if (typeof v === "string" && v.trim() && FACT_LABELS[k]) facts.push({ label: FACT_LABELS[k], value: v });
-  }
+
+  const seenLabels = new Set(facts.map((x) => x.label));
+  const pushFact = (key: string, raw: unknown) => {
+    const label = FACT_LABELS[key];
+    if (!label || seenLabels.has(label)) return;
+    if (typeof raw !== "string") return;
+    const v = raw.trim();
+    if (!v) return;
+    facts.push({ label, value: ENUM_FA[v] ?? v });
+    seenLabels.add(label);
+  };
+
+  /* ۱) متاباکس «اطلاعات راهنمای سفر» — فقط فیلدهای پر، با ترتیب مشخص */
+  const guideInfo = guide.guide_info ?? {};
+  for (const key of GUIDE_INFO_ORDER) pushFact(key, guideInfo[key]);
+
+  /* ۲) fallback: کلیدهای قدیمی ns_meta (بدون تکرار برچسب) */
+  for (const [key, val] of Object.entries(guide.meta ?? {})) pushFact(key, val);
 
   const crumbs = [
     { label: "خانه", href: "/", icon: Home },

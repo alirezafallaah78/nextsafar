@@ -1,4 +1,5 @@
 "use client";
+import { useSupportPhone } from "@/hooks/use-support-phone";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -151,6 +152,7 @@ export default function MobileMenu({
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const { open: openModal } = useAuthModal();
+  const support = useSupportPhone();
 
   // ✅ ترکیب منوها برای موبایل
   // اگر mobileMenuItems از WP آمد، استفاده کن
@@ -287,9 +289,9 @@ export default function MobileMenu({
                           <div className="font-bold text-base text-white truncate">
                             {user.display_name}
                           </div>
-                          {user.phone && (
+                          {(user.phone || user.email) && (
                             <div className="text-xs text-white/80 truncate" dir="ltr">
-                              {user.phone}
+                              {user.phone || user.email}
                             </div>
                           )}
                         </div>
@@ -449,13 +451,9 @@ export default function MobileMenu({
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <a
-                      href="tel:02182801754"
-                      dir="ltr"
-                      className="flex items-center justify-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/70 hover:bg-white text-sky-800 hover:text-sky-900 font-medium text-sm transition shadow-sm"
-                    >
+                    <a href={support.telHref} dir="ltr" className="flex items-center justify-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/70 hover:bg-white text-sky-800 hover:text-sky-900 font-medium text-sm transition shadow-sm">
                       <Phone className="w-4 h-4 text-sky-600" />
-                      <span className="font-bold">021-8280 1754</span>
+                      <span className="font-bold">{support.display}</span>
                     </a>
                     <a
                       href="mailto:info@nextsafar.com"

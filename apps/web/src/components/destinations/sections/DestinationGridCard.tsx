@@ -20,11 +20,13 @@ const TYPE_COLORS: Record<string, string> = {
 interface Props {
   destination: Destination;
   onHover?: (key: string | null) => void;
+  eager?: boolean;
 }
 
 const DestinationGridCard = memo(function DestinationGridCard({
   destination,
   onHover,
+  eager = false,
 }: Props) {
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isHoveringRef = useRef(false);
@@ -81,6 +83,7 @@ const DestinationGridCard = memo(function DestinationGridCard({
         }}
         featured={destination.featured}
         variant="grid"
+        eager={eager}
         topBadge={
           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${typeColor}`}>
             {destination.type}

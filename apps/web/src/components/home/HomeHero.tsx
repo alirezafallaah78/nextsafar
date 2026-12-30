@@ -4,14 +4,10 @@ import { ShieldCheck, Zap, Headphones } from "lucide-react";
 import SearchWidget from "./SearchWidget";
 import HeroBackground from "./HeroBackground";
 import { HERO_TABS, HERO_FALLBACK } from "@/lib/constants/hero-images";
-import { useMediaQuery } from "@/hooks/use-media-query";
 
 export default function HomeHero() {
   const [tabId, setTabId] = useState("flight");
   
-  // ✅ استفاده از useMediaQuery با default true برای SSR
-  // در SSR و hydration اولیه، true فرض می‌شود تا تصاویر لود شوند
-  const isDesktop = useMediaQuery("(min-width: 768px)", { defaultMatches: true });
 
   const tab = HERO_TABS[tabId] ?? HERO_FALLBACK;
 

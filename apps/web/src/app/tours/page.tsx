@@ -123,7 +123,7 @@ export default async function ToursPage({
 
   return (
     <>
-      <link rel="preload" as="image" href={TOUR_HERO_IMAGE} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 768px)" href={TOUR_HERO_IMAGE} fetchPriority="high" />
 
       <CategoryHero
         image={TOUR_HERO_IMAGE}

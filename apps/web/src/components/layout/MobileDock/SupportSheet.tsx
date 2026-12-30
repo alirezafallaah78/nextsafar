@@ -5,9 +5,11 @@ import DockSheet from "./DockSheet";
 import { useMobileDock } from "./use-mobile-dock";
 import { openAssistant } from "./assistant-bridge";
 import { SUPPORT, hasWhatsapp, whatsappHref } from "@/lib/constants/support";
+import { useSupportPhone } from "@/hooks/use-support-phone";
 
 export default function SupportSheet() {
   const { supportOpen, closeSheets } = useMobileDock();
+  const support = useSupportPhone();
 
   const rowCls =
     "flex items-center gap-3 rounded-xl border border-border bg-white p-3.5 transition hover:border-primary hover:shadow-card";
@@ -32,13 +34,13 @@ export default function SupportSheet() {
           <ChevronLeft className="w-4 h-4 text-text-subtle shrink-0" />
         </button>
 
-        <a href={`tel:${SUPPORT.phoneIntl}`} className={rowCls}>
+        <a href={support.telHref} className={rowCls}>
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
             <Phone className="w-5 h-5" />
           </span>
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-bold text-text-strong">تماس با پشتیبانی</span>
-            <span className="block text-[11px] text-text-muted" dir="ltr">{SUPPORT.phone}</span>
+            <span className="block text-[11px] text-text-muted" dir="ltr">{support.display}</span>
           </span>
           <ChevronLeft className="w-4 h-4 text-text-subtle shrink-0" />
         </a>

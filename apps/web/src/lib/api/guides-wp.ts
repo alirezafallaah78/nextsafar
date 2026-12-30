@@ -239,6 +239,7 @@ export async function getWpGuideBySlug(slug: string): Promise<Guide | null> {
         modified?: string;
         yoast_head_json?: { title?: string; description?: string; og_image?: { url?: string }[]; robots?: { index?: string } };
         ns_meta?: Record<string, unknown>;
+    guide_info?: Record<string, unknown>;
       };
       const { countries } = await getGuideCategories();
       const countryById = new Map(countries.map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]));
@@ -249,6 +250,7 @@ export async function getWpGuideBySlug(slug: string): Promise<Guide | null> {
         modified: raw.modified ?? null,
         content: raw.content?.rendered ?? null,
         meta: (raw.ns_meta as Record<string, string>) ?? null,
+        guide_info: (raw.guide_info as Record<string, string>) ?? null,
         seo: {
           title: y?.title || null,
           description: y?.description || null,

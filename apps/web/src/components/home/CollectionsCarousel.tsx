@@ -1,4 +1,5 @@
 "use client";
+import CarouselButton from "@/components/ui/CarouselButton";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -60,22 +61,8 @@ export default function CollectionsCarousel({
     <div className="relative">
       {mounted && (
         <>
-          <button
-            onClick={() => scroll(-1)}
-            disabled={!canPrev}
-            aria-label="قبلی"
-            className="hidden md:flex absolute -start-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-md bg-white shadow-card-hover border border-border items-center justify-center text-text hover:text-primary disabled:opacity-40 transition"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => scroll(1)}
-            disabled={!canNext}
-            aria-label="بعدی"
-            className="hidden md:flex absolute -end-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-md bg-white shadow-card-hover border border-border items-center justify-center text-text hover:text-primary disabled:opacity-40 transition"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
+          <CarouselButton variant="rail" dir="prev" onClick={() => scroll(-1)} disabled={!canPrev} label="قبلی" />
+          <CarouselButton variant="rail" dir="next" onClick={() => scroll(1)} disabled={!canNext} label="بعدی" />
         </>
       )}
 

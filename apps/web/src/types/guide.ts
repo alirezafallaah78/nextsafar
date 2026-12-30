@@ -5,6 +5,8 @@ export interface Guide {
   country_slug: string; country_name: string; city_slug: string; city_name: string;
   category: string; readTime: string;
   content?: string | null; seo?: GuideSeo | null; meta?: Record<string, string> | null;
+  /** متاباکس «اطلاعات راهنمای سفر» از پلاگین (فقط فیلدهای پر) */
+  guide_info?: Record<string, string> | null;
 }
 export interface GuideCityTerm { id: number; countryId: number; name: string; slug: string; image: string; banner: string; description: string; count: number }
 export interface GuideCountryTerm { id: number; name: string; slug: string; image: string; banner: string; description: string; count: number; cities: GuideCityTerm[] }

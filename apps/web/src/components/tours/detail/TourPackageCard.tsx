@@ -1,4 +1,5 @@
 "use client";
+import CarouselButton from "@/components/ui/CarouselButton";
 import { useState, useRef } from "react";
 import Image from "next/image";
 import { MapPin, ChevronLeft, ChevronRight, BedDouble } from "lucide-react";
@@ -49,8 +50,8 @@ export default function TourPackageCard({ tour, pkg, index, date }: Props) {
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           {images.length > 1 && (
             <>
-              <button type="button" onClick={next} aria-label="عکس بعدی" className="absolute end-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-white/95 text-text-strong shadow-md backdrop-blur opacity-0 transition-all group-hover:opacity-100 hover:bg-white"><ChevronLeft className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={prev} aria-label="عکس قبلی" className="absolute start-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-white/95 text-text-strong shadow-md backdrop-blur opacity-0 transition-all group-hover:opacity-100 hover:bg-white"><ChevronRight className="h-3.5 w-3.5" /></button>
+              <CarouselButton dir="next" onClick={next} size="md" reveal="always" label="عکس بعدی" />
+              <CarouselButton dir="prev" onClick={prev} size="md" reveal="always" label="عکس قبلی" />
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-2 py-0.5 text-[12px] font-bold tabular-nums text-white backdrop-blur">{faDigits(idx + 1)} / {faDigits(images.length)}</div>
             </>
           )}

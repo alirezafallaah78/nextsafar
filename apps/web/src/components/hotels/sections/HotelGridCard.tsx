@@ -12,12 +12,14 @@ interface Props {
   hotel: Hotel;
   showPrice?: boolean;
   onHover?: (key: string | null) => void;
+  eager?: boolean;
 }
 
 const HotelGridCard = memo(function HotelGridCard({
   hotel,
   showPrice = false,
   onHover,
+  eager = false,
 }: Props) {
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isHoveringRef = useRef(false);
@@ -74,6 +76,7 @@ const HotelGridCard = memo(function HotelGridCard({
         }}
         featured={hotel.featured}
         variant="grid"
+        eager={eager}
       >
         <div className="flex items-start justify-between gap-2 mb-1.5">
           <div className="min-w-0 flex-1">

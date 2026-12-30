@@ -140,8 +140,8 @@ export default function DestinationsPage({ data, categoryDescription }: Props) {
           view={view}
           itemLabel="مقصد"
           getKey={(dest) => dest.id ?? dest.slug ?? ""}
-          renderCard={(dest) => (
-            <DestinationGridCard destination={dest} onHover={setHoveredKey} />
+          renderCard={(dest, i) => (
+            <DestinationGridCard destination={dest} onHover={setHoveredKey} eager={i < 2} />
           )}
           renderListCard={(dest) => (
             <DestinationListItem destination={dest} onHover={setHoveredKey} />

@@ -680,7 +680,7 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
@@ -698,7 +698,7 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   cursor: pointer;
   transition: border-color 0.2s, transform 0.15s;
@@ -851,4 +851,42 @@
 }
 div:has(> .leaflet-container) {
   isolation: isolate;
+}
+
+/* NS-HERO-FADE ═══ فید نرم تعویض هیرو (فقط بعد از اولین رندر) ═══ */
+@keyframes ns-hero-fade-kf {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.ns-hero-fade {
+  animation: ns-hero-fade-kf 300ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns-hero-fade { animation: none; }
+}
+
+/* NS-HERO-MEDIA ═══ هیروی فقط-دسکتاپ ═══
+   مرورگر background-image را فقط برای المانِ رندرشده دانلود می‌کند.
+   ظرف هیرو hidden md:block است ⇒ موبایل display:none ⇒ صفر درخواست.
+   این media هم لایه‌ی محافظت دوم است. */
+.ns-hero-media {
+  background-repeat: no-repeat;
+  background-image: none;
+}
+@media (min-width: 768px) {
+  .ns-hero-media {
+    background-image: var(--ns-hero-img);
+  }
+}
+
+/* NS-HERO-FADE ═══ فید نرم تعویض هیرو (فقط بعد از رندر اول) ═══ */
+@keyframes ns-hero-fade-kf {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.ns-hero-fade {
+  animation: ns-hero-fade-kf 300ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns-hero-fade { animation: none; }
 }

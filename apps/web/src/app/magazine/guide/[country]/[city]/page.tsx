@@ -66,7 +66,7 @@ export default async function GuideCityPage({ params }: Props) {
   return (
     <>
       <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-      <link rel="preload" as="image" href={heroImage} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 768px)" href={heroImage} fetchPriority="high" />
 
       <CategoryHero
         image={heroImage}

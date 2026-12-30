@@ -1,5 +1,6 @@
 // src/components/shared/gallery/ImageGallery.tsx
 "use client";
+import CarouselButton from "@/components/ui/CarouselButton";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -138,20 +139,8 @@ export default function ImageGallery({
 
             {displayImages.length > 1 && (
               <>
-                <button
-                  onClick={(e) => { e.stopPropagation(); prevMobile(); }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md bg-white/95 backdrop-blur-sm flex items-center justify-center text-text-strong shadow-lg z-10"
-                  aria-label="عکس قبلی"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={(e) => { e.stopPropagation(); nextMobile(); }}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-md bg-white/95 backdrop-blur-sm flex items-center justify-center text-text-strong shadow-lg z-10"
-                  aria-label="عکس بعدی"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
+                <CarouselButton dir="prev" onClick={(e) => { e.stopPropagation(); prevMobile(); }} size="md" reveal="always" label="عکس قبلی" />
+                <CarouselButton dir="next" onClick={(e) => { e.stopPropagation(); nextMobile(); }} size="md" reveal="always" label="عکس بعدی" />
               </>
             )}
 
