@@ -4,7 +4,7 @@ import Logo from "@/components/layout/Header/Logo";
 import { Home, Search, ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "صفحه یافت نشد | سفر بعدی ایرانیان",
+  title: "صفحه یافت نشد",
   robots: { index: false, follow: true },
 };
 

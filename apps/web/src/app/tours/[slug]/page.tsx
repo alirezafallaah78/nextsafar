@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tour) return { title: "تور یافت نشد" };
   const img = extractTourImages(tour.images)[0];
   return {
-    title: `${tour.title} | سفر بعدی ایرانیان`,
+    title: `${tour.title}`,
     description: tour.description?.slice(0, 160) || "",
     alternates: { canonical: `${SITE_URL}/tours/${tour.slug}` },
     openGraph: { title: tour.title, description: tour.description?.slice(0, 160) || "", ...(img ? { images: [img] } : {}) },

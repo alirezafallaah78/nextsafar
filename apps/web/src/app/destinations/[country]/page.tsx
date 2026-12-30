@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const destinations = await getWpDestinations();
     const count = destinations.filter((d) => (d.country_slug || d.country) === country.slug).length;
     return {
-      title: `مقاصد گردشگری ${country.name} | سفر بعدی ایرانیان`,
+      title: `مقاصد گردشگری ${country.name}`,
       description: `لیست کامل ${count} مقصد گردشگری در ${country.name} و ${country.cities.length} شهر مختلف.`,
       openGraph: {
         title: `مقاصد گردشگری ${country.name}`,
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const destination = await getWpDestinationBySlug(slug);
   if (destination) {
     return {
-      title: `${destination.title} | سفر بعدی ایرانیان`,
+      title: `${destination.title}`,
       description: destination.description?.slice(0, 160),
       alternates: { canonical: `${SITE.url}/destinations/${destination.slug}` },
       openGraph: {

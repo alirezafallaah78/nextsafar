@@ -20,12 +20,12 @@ export async function generateMetadata({
   const sp = await searchParams;
   const has = Boolean(sp.q || sp.checkIn);
   return {
-    title: "راهنمای جامع هتل‌ها | سفر بعدی ایرانیان",
+    title: "راهنمای جامع هتل‌ها",
     description: "اطلاعات کامل صدها هتل در سراسر جهان.",
     alternates: { canonical: "/hotels" },
     robots: has ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
-      title: "راهنمای جامع هتل‌ها | سفر بعدی ایرانیان",
+      title: "راهنمای جامع هتل‌ها",
       description: "اطلاعات کامل هتل‌های داخلی و خارجی با موقعیت دقیق روی نقشه",
       images: [CATEGORY_HERO_IMAGES.hotels],
     },

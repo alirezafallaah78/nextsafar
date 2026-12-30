@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ).length;
 
   return {
-    title: `مقاصد گردشگری ${city.name}، ${country.name} | سفر بعدی ایرانیان`,
+    title: `مقاصد گردشگری ${city.name}، ${country.name}`,
     description: `لیست کامل ${count} مقصد گردشگری در ${city.name}. بهترین جاذبه‌های طبیعی و تاریخی.`,
     openGraph: {
       title: `مقاصد گردشگری ${city.name}`,

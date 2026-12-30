@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const country = countries.find((c) => c.slug === slug);
   if (country) {
     return {
-      title: `راهنمای سفر به ${country.name} | سفر بعدی ایرانیان`,
+      title: `راهنمای سفر به ${country.name}`,
       description: country.description || `راهنمای کامل سفر به ${country.name}؛ مقالات، نکته‌ها و تجربه‌های سفر`,
       alternates: { canonical: `/magazine/guide/${country.slug}` },
       openGraph: { images: [country.banner || country.image] },
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined },
     };
   }
-  return { title: "راهنمای سفر | سفر بعدی ایرانیان", robots: { index: false } };
+  return { title: "راهنمای سفر", robots: { index: false } };
 }
 
 const FACT_LABELS: Record<string, string> = {

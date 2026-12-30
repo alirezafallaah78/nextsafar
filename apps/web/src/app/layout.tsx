@@ -11,6 +11,8 @@ import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { AuthModalProvider } from '@/lib/auth/AuthModalProvider';
 import { getMenus } from '@/lib/api/menu';
 import { getSiteConfig } from '@/lib/api/site-config';
+import { SITE_URL } from '@/lib/site-url';
+import { SITE } from '@/lib/constants/site';
 
 import { Suspense } from 'react';
 
@@ -39,12 +41,37 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ]);
   const cfg = await getSiteConfig();
   const ga = cfg.seo.googleAnalyticsId;
+  const orgJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: cfg.site.name,
+        alternateName: cfg.site.nameEn,
+        url: SITE_URL,
+        logo: `${SITE_URL}/images/logo.png`,
+        address: { "@type": "PostalAddress", streetAddress: cfg.site.address, addressCountry: "IR" },
+        contactPoint: [{ "@type": "ContactPoint", telephone: cfg.site.phone, contactType: "customer service", areaServed: "IR", availableLanguage: ["fa"] }],
+        sameAs: Object.values(SITE.socials),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: cfg.site.name,
+        inLanguage: "fa-IR",
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+    ],
+  };
 
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/IRANSansX-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/IRANSansX-Bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
       </head>
       <body className="antialiased bg-white text-text min-h-screen flex flex-col">
         {ga && (

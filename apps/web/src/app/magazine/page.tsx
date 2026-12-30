@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description: "مجلهٔ سفر بعدی ایرانیان؛ راهنمای جامع سفر به شهرها و کشورها، تازه‌ترین اخبار گردشگری و به‌زودی خاطرات سفر مسافران.",
   alternates: { canonical: "/magazine" },
   openGraph: {
-    title: "مجله سفر | سفر بعدی ایرانیان",
+    title: "مجله سفر",
     description: "راهنماهای سفر، اخبار گردشگری و تجربه‌های خواندنی",
     type: "website", url: "/magazine",
   },

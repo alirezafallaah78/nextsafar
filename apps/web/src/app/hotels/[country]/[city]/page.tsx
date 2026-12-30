@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ).length;
 
   return {
-    title: `هتل‌های ${city.name}، ${country.name} | سفر بعدی ایرانیان`,
+    title: `هتل‌های ${city.name}، ${country.name}`,
     description: `لیست کامل ${hotelCount} هتل در ${city.name}.`,
     openGraph: {
       title: `هتل‌های ${city.name}`,

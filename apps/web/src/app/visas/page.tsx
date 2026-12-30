@@ -7,9 +7,9 @@ import { getWpVisas, getVisaCategories } from "@/lib/api/visas-wp";
 import type { VisasData } from "@/types/visa";
 
 export const metadata: Metadata = {
-  title: "راهنمای جامع ویزای کشورهای مختلف | سفر بعدی ایرانیان",
+  title: "راهنمای جامع ویزای کشورهای مختلف",
   description: "اطلاعات کامل انواع ویزا، مدارک مورد نیاز، قیمت و زمان صدور ویزای کشورهای مختلف",
-  openGraph: { title: "راهنمای جامع ویزا | سفر بعدی ایرانیان", description: "اطلاعات کامل ویزای کشورهای مختلف", images: [CATEGORY_HERO_IMAGES.visas] },
+  openGraph: { title: "راهنمای جامع ویزا", description: "اطلاعات کامل ویزای کشورهای مختلف", images: [CATEGORY_HERO_IMAGES.visas] },
 };
 
 export default async function VisasRoute() {

@@ -13,7 +13,7 @@ interface Props {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { q } = await searchParams;
   return {
-    title: q ? `جستجوی "${q}" | سفر بعدی` : "جستجو | سفر بعدی",
+    title: q ? `جستجوی "${q}"` : "جستجو",
   };
 }
 

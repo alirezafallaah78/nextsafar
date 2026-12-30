@@ -21,12 +21,12 @@ export async function generateMetadata({
   const sp = await searchParams;
   const has = Boolean(sp.destination || sp.startDateFrom || sp.startDateTo || sp.passengers || sp.flex);
   return {
-    title: "تورهای مسافرتی | سفر بعدی ایرانیان",
+    title: "تورهای مسافرتی",
     description: "بهترین تورهای داخلی و خارجی با قیمت مناسب، راهنمای فارسی و برنامه روزانه کامل.",
     alternates: { canonical: "/tours" },
     robots: has ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
-      title: "تورهای مسافرتی | سفر بعدی ایرانیان",
+      title: "تورهای مسافرتی",
       description: "تورهای داخلی و خارجی با بهترین قیمت و خدمات کامل",
       images: [TOUR_HERO_IMAGE],
     },

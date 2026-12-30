@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const country = countries.find((c) => c.slug === slug);
   if (country) {
     return {
-      title: `هتل‌های ${country.name} | سفر بعدی ایرانیان`,
+      title: `هتل‌های ${country.name}`,
       description: `لیست کامل هتل‌های ${country.name} با قیمت و امکانات`,
       openGraph: { images: [country.banner || country.image] },
     };
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const hotel = await getWpHotelBySlug(slug);
   if (hotel) {
     return {
-      title: `${hotel.title} | رزرو هتل | سفر بعدی ایرانیان`,
+      title: `${hotel.title} | رزرو هتل`,
       description:
         hotel.description.slice(0, 160) ||
         `رزرو ${hotel.title} در ${hotel.city_name || hotel.city}، ${hotel.country_name || hotel.country}`,
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  return { title: "هتل‌ها | سفر بعدی ایرانیان" };
+  return { title: "هتل‌ها" };
 }
 
 export default async function CountryOrHotelPage({ params }: Props) {

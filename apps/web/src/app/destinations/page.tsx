@@ -13,10 +13,10 @@ import { getWpDestinations, getDestinationCategories } from "@/lib/api/destinati
 import type { DestinationsData } from "@/types/destination";
 
 export const metadata: Metadata = {
-  title: "راهنمای جامع مقاصد گردشگری | سفر بعدی ایرانیان",
+  title: "راهنمای جامع مقاصد گردشگری",
   description: "زیباترین جاذبه‌های طبیعی، تاریخی و تفریحی ایران و جهان",
   openGraph: {
-    title: "راهنمای جامع مقاصد گردشگری | سفر بعدی ایرانیان",
+    title: "راهنمای جامع مقاصد گردشگری",
     description: "کشف مقاصد گردشگری، موقعیت دقیق روی نقشه و نظرات مسافران",
     images: [CATEGORY_HERO_IMAGES.destinations],
   },

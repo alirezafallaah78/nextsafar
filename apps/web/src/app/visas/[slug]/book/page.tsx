@@ -9,7 +9,7 @@ import { getExchangeRates } from "@/lib/api/exchange";
 import { toDisplay } from "@/lib/exchange";
 import type { VisaBookingRow } from "@/types/visa";
 
-export const metadata: Metadata = { title: "رزرو ویزا | سفر بعدی ایرانیان", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "رزرو ویزا", robots: { index: false, follow: false } };
 
 const CUR: Record<string, string> = { USD: "دلار", EUR: "یورو", TRY: "لیر", AED: "درهم", GBP: "پوند", CAD: "دلار کانادا", AUD: "دلار استرالیا", CNY: "یوان", JPY: "ین", IRR: "ریال", IRT: "تومان" };
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(Math.round(n));

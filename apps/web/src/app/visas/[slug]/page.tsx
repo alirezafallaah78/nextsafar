@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!visa) return { title: "ویزا یافت نشد" };
   const img = visa.banner || visa.image;
   return {
-    title: `${visa.title} | سفر بعدی ایرانیان`,
+    title: `${visa.title}`,
     description: visa.excerpt || `اطلاعات کامل ${visa.title}، مدارک، قیمت و زمان صدور`,
     alternates: { canonical: `${SITE_URL}/visas/${visa.slug}` },
     openGraph: { title: visa.title, description: visa.excerpt || "", ...(img ? { images: [img] } : {}) },

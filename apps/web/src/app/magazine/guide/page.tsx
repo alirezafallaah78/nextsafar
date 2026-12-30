@@ -13,11 +13,11 @@ import { getWpGuides, getGuideCategories } from "@/lib/api/guides-wp";
 import type { GuidesData } from "@/types/guide";
 
 export const metadata: Metadata = {
-  title: "راهنمای جامع سفر به سراسر جهان | سفر بعدی ایرانیان",
+  title: "راهنمای جامع سفر به سراسر جهان",
   description:
     "با مقالات تخصصی و تجربیات مسافران، بهترین سفر زندگی خود را برنامه‌ریزی کنید؛ راهنمای کامل سفر به شهرها و کشورهای مختلف.",
   openGraph: {
-    title: "راهنمای جامع سفر به سراسر جهان | سفر بعدی ایرانیان",
+    title: "راهنمای جامع سفر به سراسر جهان",
     description: "راهنماهای کامل سفر به شهرها و کشورهای مختلف؛ جاذبه‌ها، هزینه‌ها و نکته‌های کاربردی",
     images: [CATEGORY_HERO_IMAGES.guides],
   },

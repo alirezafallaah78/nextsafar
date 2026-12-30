@@ -13,7 +13,7 @@ export async function generateMetadata({
   const d = first(sp.destination);
   return {
     title:
-      o && d ? `استعلام قیمت پرواز ${o} به ${d} | سفر بعدی` : "استعلام قیمت پرواز | سفر بعدی",
+      o && d ? `استعلام قیمت پرواز ${o} به ${d}` : "استعلام قیمت پرواز",
     description:
       "استعلام قیمت چارتر و سیستمی پرواز توسط کارشناسان؛ پاسخ پیامکی حداکثر ۳۰ دقیقه و پرداخت آنلاین فقط پس از تأیید قیمت.",
     alternates: { canonical: "/flights" },
